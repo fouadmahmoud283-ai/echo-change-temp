@@ -47,7 +47,7 @@ export function AppSidebar() {
   };
 
   return (
-    <Sidebar>
+    <Sidebar side={isRTL ? "right" : "left"}>
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupLabel className="text-primary font-bold text-lg">
