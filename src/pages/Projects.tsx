@@ -1,7 +1,7 @@
 import { useLanguage } from '@/contexts/LanguageContext';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
+import ProjectsTable from '@/components/Projects/ProjectsTable';
 
 export default function Projects() {
   const { language } = useLanguage();
@@ -27,28 +27,8 @@ export default function Projects() {
         </Button>
       </div>
 
-      {/* Projects Content */}
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            {language === 'en' ? 'Your Projects' : 'مشاريعك'}
-          </CardTitle>
-          <CardDescription>
-            {language === 'en' 
-              ? 'All your social impact projects in one place' 
-              : 'جميع مشاريع التأثير الاجتماعي في مكان واحد'
-            }
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="text-center text-muted-foreground py-12">
-            {language === 'en' 
-              ? 'No projects yet. Create your first project to get started!' 
-              : 'لا توجد مشاريع بعد. أنشئ مشروعك الأول للبدء!'
-            }
-          </div>
-        </CardContent>
-      </Card>
+      {/* Projects Table */}
+      <ProjectsTable />
     </div>
   );
 }
