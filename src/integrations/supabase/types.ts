@@ -14,7 +14,339 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      beneficiaries: {
+        Row: {
+          count: number | null
+          created_at: string
+          demographics: Json | null
+          description: string | null
+          group_name: string
+          id: string
+          project_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          count?: number | null
+          created_at?: string
+          demographics?: Json | null
+          description?: string | null
+          group_name: string
+          id?: string
+          project_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          count?: number | null
+          created_at?: string
+          demographics?: Json | null
+          description?: string | null
+          group_name?: string
+          id?: string
+          project_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "beneficiaries_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      indicators: {
+        Row: {
+          actual_value: string | null
+          created_at: string
+          description: string | null
+          esg_indicator: string | null
+          id: string
+          iris_indicator: string | null
+          name: string
+          project_id: string | null
+          sdg_indicator: string | null
+          target_value: string | null
+          type: Database["public"]["Enums"]["indicator_type"]
+          unit: string | null
+          updated_at: string
+        }
+        Insert: {
+          actual_value?: string | null
+          created_at?: string
+          description?: string | null
+          esg_indicator?: string | null
+          id?: string
+          iris_indicator?: string | null
+          name: string
+          project_id?: string | null
+          sdg_indicator?: string | null
+          target_value?: string | null
+          type: Database["public"]["Enums"]["indicator_type"]
+          unit?: string | null
+          updated_at?: string
+        }
+        Update: {
+          actual_value?: string | null
+          created_at?: string
+          description?: string | null
+          esg_indicator?: string | null
+          id?: string
+          iris_indicator?: string | null
+          name?: string
+          project_id?: string | null
+          sdg_indicator?: string | null
+          target_value?: string | null
+          type?: Database["public"]["Enums"]["indicator_type"]
+          unit?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "indicators_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          id: string
+          language_preference: string | null
+          name: string
+          notification_settings: Json | null
+          organization: string | null
+          role: Database["public"]["Enums"]["user_role"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          language_preference?: string | null
+          name: string
+          notification_settings?: Json | null
+          organization?: string | null
+          role?: Database["public"]["Enums"]["user_role"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          language_preference?: string | null
+          name?: string
+          notification_settings?: Json | null
+          organization?: string | null
+          role?: Database["public"]["Enums"]["user_role"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      project_documents: {
+        Row: {
+          created_at: string
+          file_name: string
+          file_path: string
+          file_size: number | null
+          id: string
+          project_id: string | null
+          uploaded_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          file_name: string
+          file_path: string
+          file_size?: number | null
+          id?: string
+          project_id?: string | null
+          uploaded_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          file_name?: string
+          file_path?: string
+          file_size?: number | null
+          id?: string
+          project_id?: string | null
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_documents_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_team: {
+        Row: {
+          created_at: string
+          id: string
+          project_id: string | null
+          responsibilities: string[] | null
+          role: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          project_id?: string | null
+          responsibilities?: string[] | null
+          role: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          project_id?: string | null
+          responsibilities?: string[] | null
+          role?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_team_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      projects: {
+        Row: {
+          budget: number | null
+          created_at: string
+          created_by: string | null
+          currency: string | null
+          description: string | null
+          donor: string | null
+          end_date: string
+          id: string
+          location: Json | null
+          name: string
+          sdgs: number[] | null
+          start_date: string
+          status: Database["public"]["Enums"]["project_status"] | null
+          updated_at: string
+        }
+        Insert: {
+          budget?: number | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string | null
+          description?: string | null
+          donor?: string | null
+          end_date: string
+          id?: string
+          location?: Json | null
+          name: string
+          sdgs?: number[] | null
+          start_date: string
+          status?: Database["public"]["Enums"]["project_status"] | null
+          updated_at?: string
+        }
+        Update: {
+          budget?: number | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string | null
+          description?: string | null
+          donor?: string | null
+          end_date?: string
+          id?: string
+          location?: Json | null
+          name?: string
+          sdgs?: number[] | null
+          start_date?: string
+          status?: Database["public"]["Enums"]["project_status"] | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      survey_responses: {
+        Row: {
+          id: string
+          responses: Json
+          submitted_at: string
+          submitted_by: string | null
+          survey_id: string | null
+        }
+        Insert: {
+          id?: string
+          responses?: Json
+          submitted_at?: string
+          submitted_by?: string | null
+          survey_id?: string | null
+        }
+        Update: {
+          id?: string
+          responses?: Json
+          submitted_at?: string
+          submitted_by?: string | null
+          survey_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "survey_responses_survey_id_fkey"
+            columns: ["survey_id"]
+            isOneToOne: false
+            referencedRelation: "surveys"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      surveys: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          project_id: string | null
+          questions: Json
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          project_id?: string | null
+          questions?: Json
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          project_id?: string | null
+          questions?: Json
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "surveys_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +355,20 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      indicator_type: "numeric" | "percentage" | "qualitative"
+      project_status:
+        | "planning"
+        | "active"
+        | "completed"
+        | "on_hold"
+        | "cancelled"
+      survey_question_type:
+        | "text"
+        | "multiple_choice"
+        | "scale"
+        | "numeric"
+        | "date"
+      user_role: "admin" | "project_manager" | "field_staff" | "donor"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +495,23 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      indicator_type: ["numeric", "percentage", "qualitative"],
+      project_status: [
+        "planning",
+        "active",
+        "completed",
+        "on_hold",
+        "cancelled",
+      ],
+      survey_question_type: [
+        "text",
+        "multiple_choice",
+        "scale",
+        "numeric",
+        "date",
+      ],
+      user_role: ["admin", "project_manager", "field_staff", "donor"],
+    },
   },
 } as const
