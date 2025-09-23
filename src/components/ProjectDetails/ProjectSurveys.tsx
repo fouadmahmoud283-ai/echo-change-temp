@@ -528,10 +528,10 @@ export default function ProjectSurveys({ project }: ProjectSurveysProps) {
                       className="mb-2"
                     />
                     <div className="space-y-1">
-                      <Input defaultValue="Very Satisfied" size="sm" />
-                      <Input defaultValue="Satisfied" size="sm" />
-                      <Input defaultValue="Neutral" size="sm" />
-                      <Input defaultValue="Dissatisfied" size="sm" />
+                      <Input defaultValue="Very Satisfied" className="h-8" />
+                      <Input defaultValue="Satisfied" className="h-8" />
+                      <Input defaultValue="Neutral" className="h-8" />
+                      <Input defaultValue="Dissatisfied" className="h-8" />
                     </div>
                   </CardContent>
                 </Card>
