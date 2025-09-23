@@ -12,6 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
+import { useProjects } from '@/hooks/useProjects';
 import { supabase } from '@/integrations/supabase/client';
 import { Plus, CalendarIcon, Upload, X, MapPin } from 'lucide-react';
 import { format } from 'date-fns';
@@ -75,6 +76,7 @@ interface AddProjectDialogProps {
 
 export default function AddProjectDialog({ children }: AddProjectDialogProps) {
   const { language } = useLanguage();
+  const { createProject } = useProjects();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
