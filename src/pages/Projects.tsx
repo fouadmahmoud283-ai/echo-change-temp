@@ -2,6 +2,8 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 import ProjectsTable from '@/components/Projects/ProjectsTable';
+import AddProjectDialog from '@/components/Projects/AddProjectDialog';
+import AuthGuard from '@/components/Projects/AuthGuard';
 
 export default function Projects() {
   const { language } = useLanguage();
@@ -21,10 +23,21 @@ export default function Projects() {
             }
           </p>
         </div>
-        <Button>
-          <Plus className="h-4 w-4 mr-2" />
-          {language === 'en' ? 'Add Project' : 'إضافة مشروع'}
-        </Button>
+        <AuthGuard
+          fallback={
+            <Button disabled>
+              <Plus className="h-4 w-4 mr-2" />
+              {language === 'en' ? 'Add Project' : 'إضافة مشروع'}
+            </Button>
+          }
+        >
+          <AddProjectDialog>
+            <Button>
+              <Plus className="h-4 w-4 mr-2" />
+              {language === 'en' ? 'Add Project' : 'إضافة مشروع'}
+            </Button>
+          </AddProjectDialog>
+        </AuthGuard>
       </div>
 
       {/* Projects Table */}
