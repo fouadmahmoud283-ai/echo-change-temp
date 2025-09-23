@@ -78,8 +78,7 @@ export default function ProjectsTable() {
   };
 
   const formatCurrency = (amount: number, currency: string) => {
-    const locale = language === 'en' ? 'en-US' : 'ar-SA';
-    return new Intl.NumberFormat(locale, {
+    return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: currency,
       minimumFractionDigits: 0,
@@ -88,7 +87,7 @@ export default function ProjectsTable() {
   };
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString(language === 'en' ? 'en-US' : 'ar-SA', {
+    return new Date(dateString).toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',
       day: 'numeric'
@@ -222,10 +221,10 @@ export default function ProjectsTable() {
                   <TableCell>{formatCurrency(project.budget, project.currency)}</TableCell>
                   <TableCell>
                     <Button asChild size="sm" variant="outline">
-                       <Link to={`/projects/${project.id}`}>
-                         <Eye className="h-4 w-4 mr-2" />
-                         {language === 'en' ? 'View Details' : 'عرض التفاصيل'}
-                       </Link>
+                      <Link to={`/projects/${project.id}`}>
+                        <Eye className="h-4 w-4 mr-2" />
+                        {language === 'en' ? 'View Details' : 'عرض التفاصيل'}
+                      </Link>
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -245,15 +244,15 @@ export default function ProjectsTable() {
             </div>
             
             <div className="flex items-center gap-2">
-               <Button
-                 variant="outline"
-                 size="sm"
-                 onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                 disabled={currentPage === 1}
-               >
-                 <ChevronLeft className="h-4 w-4" />
-                 {language === 'en' ? 'Previous' : 'السابق'}
-               </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                disabled={currentPage === 1}
+              >
+                <ChevronLeft className="h-4 w-4" />
+                {language === 'en' ? 'Previous' : 'السابق'}
+              </Button>
               
               <div className="flex items-center gap-1">
                 {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
@@ -269,15 +268,15 @@ export default function ProjectsTable() {
                 ))}
               </div>
               
-               <Button
-                 variant="outline"
-                 size="sm"
-                 onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                 disabled={currentPage === totalPages}
-               >
-                 {language === 'en' ? 'Next' : 'التالي'}
-                 <ChevronRight className="h-4 w-4" />
-               </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                disabled={currentPage === totalPages}
+              >
+                {language === 'en' ? 'Next' : 'التالي'}
+                <ChevronRight className="h-4 w-4" />
+              </Button>
             </div>
           </div>
         )}

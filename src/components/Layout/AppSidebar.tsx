@@ -59,7 +59,7 @@ export function AppSidebar() {
               {menuItems.map((item) => (
                 <SidebarMenuItem key={item.title.en}>
                   <SidebarMenuButton asChild>
-                     <NavLink 
+                    <NavLink 
                       to={item.url} 
                       end 
                       className={({ isActive }) => getNavCls({ isActive })}
@@ -80,7 +80,7 @@ export function AppSidebar() {
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton asChild>
-                   <NavLink 
+                  <NavLink 
                     to="/settings" 
                     className={({ isActive }) => getNavCls({ isActive })}
                   >
