@@ -6,7 +6,8 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Search, Filter, ChevronLeft, ChevronRight, ArrowUpDown } from 'lucide-react';
+import { Search, Filter, ChevronLeft, ChevronRight, ArrowUpDown, Eye } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { demoProjects, DemoProject } from '@/data/demoProjects';
 
 type SortField = 'name' | 'startDate' | 'endDate' | 'status' | 'beneficiaries' | 'budget';
@@ -197,6 +198,7 @@ export default function ProjectsTable() {
                     <ArrowUpDown className="ml-2 h-4 w-4" />
                   </Button>
                 </TableHead>
+                <TableHead>{language === 'en' ? 'Actions' : 'الإجراءات'}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -217,6 +219,14 @@ export default function ProjectsTable() {
                   <TableCell>{project.beneficiaries.toLocaleString()}</TableCell>
                   <TableCell>{project.indicatorsCount}</TableCell>
                   <TableCell>{formatCurrency(project.budget, project.currency)}</TableCell>
+                  <TableCell>
+                    <Button asChild size="sm" variant="outline">
+                      <Link to={`/projects/${project.id}`}>
+                        <Eye className="h-4 w-4 mr-2" />
+                        {language === 'en' ? 'View Details' : 'عرض التفاصيل'}
+                      </Link>
+                    </Button>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
