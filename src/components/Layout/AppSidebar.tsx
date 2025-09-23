@@ -59,12 +59,12 @@ export function AppSidebar() {
               {menuItems.map((item) => (
                 <SidebarMenuItem key={item.title.en}>
                   <SidebarMenuButton asChild>
-                    <NavLink 
+                     <NavLink 
                       to={item.url} 
                       end 
                       className={({ isActive }) => getNavCls({ isActive })}
                     >
-                      <item.icon className={`h-4 w-4 ${isRTL ? 'ml-2' : 'mr-2'}`} />
+                      <item.icon className="h-4 w-4 mr-2" />
                       {open && <span>{item.title[language]}</span>}
                     </NavLink>
                   </SidebarMenuButton>
@@ -80,11 +80,11 @@ export function AppSidebar() {
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton asChild>
-                  <NavLink 
+                   <NavLink 
                     to="/settings" 
                     className={({ isActive }) => getNavCls({ isActive })}
                   >
-                    <Settings className={`h-4 w-4 ${isRTL ? 'ml-2' : 'mr-2'}`} />
+                    <Settings className="h-4 w-4 mr-2" />
                     {open && <span>{language === 'en' ? 'Settings' : 'الإعدادات'}</span>}
                   </NavLink>
                 </SidebarMenuButton>
@@ -92,14 +92,14 @@ export function AppSidebar() {
               
               <SidebarMenuItem>
                 <SidebarMenuButton onClick={toggleLanguage}>
-                  <Globe className={`h-4 w-4 ${isRTL ? 'ml-2' : 'mr-2'}`} />
+                  <Globe className="h-4 w-4 mr-2" />
                   {open && <span>{language === 'en' ? 'العربية' : 'English'}</span>}
                 </SidebarMenuButton>
               </SidebarMenuItem>
               
               <SidebarMenuItem>
                 <SidebarMenuButton onClick={handleSignOut}>
-                  <LogOut className={`h-4 w-4 ${isRTL ? 'ml-2' : 'mr-2'}`} />
+                  <LogOut className="h-4 w-4 mr-2" />
                   {open && <span>{language === 'en' ? 'Sign Out' : 'تسجيل الخروج'}</span>}
                 </SidebarMenuButton>
               </SidebarMenuItem>
