@@ -183,11 +183,14 @@ export default function ProjectOverview({ project }: ProjectOverviewProps) {
               <CardContent>
                 <div className="text-2xl font-bold">{kpi.value}</div>
                 <p className={`text-xs ${
-                  kpi.changeType === 'positive' ? 'text-green-600' : 
                   kpi.changeType === 'neutral' ? 'text-muted-foreground' : 
-                  'text-red-600'
+                  'text-muted-foreground'
                 }`}>
-                  {kpi.change} {language === 'en' ? 'from last month' : 'من الشهر الماضي'}
+                  {kpi.change && (
+                    <>
+                      {kpi.change} {language === 'en' ? 'from last month' : 'من الشهر الماضي'}
+                    </>
+                  )}
                 </p>
               </CardContent>
             </Card>
