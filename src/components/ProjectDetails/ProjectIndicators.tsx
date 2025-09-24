@@ -44,7 +44,7 @@ export default function ProjectIndicators({ project }: ProjectIndicatorsProps) {
                          (indicator.sdg_indicator && indicator.sdg_indicator.toLowerCase().includes(searchTerm.toLowerCase())) ||
                          (indicator.iris_indicator && indicator.iris_indicator.toLowerCase().includes(searchTerm.toLowerCase())) ||
                          (indicator.esg_indicator && indicator.esg_indicator.toLowerCase().includes(searchTerm.toLowerCase()));
-    const matchesSource = sourceFilter === 'all' || indicator.source_library === sourceFilter;
+    const matchesSource = sourceFilter === 'all' || (indicator as any).source_library === sourceFilter;
     return matchesSearch && matchesSource;
   });
 
@@ -360,8 +360,8 @@ export default function ProjectIndicators({ project }: ProjectIndicatorsProps) {
                         </TableCell>
                         <TableCell>
                           <div>
-                            <Badge className={getSourceColor(indicator.source_library)}>
-                              {indicator.source_library.toUpperCase()}
+                            <Badge className={getSourceColor((indicator as any).source_library || 'custom')}>
+                              {((indicator as any).source_library || 'custom').toUpperCase()}
                             </Badge>
                             {(indicator.sdg_indicator || indicator.iris_indicator || indicator.esg_indicator) && (
                               <div className="text-xs text-muted-foreground mt-1">
@@ -372,10 +372,10 @@ export default function ProjectIndicators({ project }: ProjectIndicatorsProps) {
                         </TableCell>
                         <TableCell>
                           <div className="text-sm capitalize">
-                            {language === 'en' ? indicator.calculation_type : 
-                             indicator.calculation_type === 'sum' ? 'مجموع' :
-                             indicator.calculation_type === 'average' ? 'متوسط' :
-                             indicator.calculation_type === 'median' ? 'وسيط' : 'آخر نتيجة'}
+                            {language === 'en' ? ((indicator as any).calculation_type || 'sum') : 
+                             ((indicator as any).calculation_type || 'sum') === 'sum' ? 'مجموع' :
+                             (indicator as any).calculation_type === 'average' ? 'متوسط' :
+                             (indicator as any).calculation_type === 'median' ? 'وسيط' : 'آخر نتيجة'}
                           </div>
                         </TableCell>
                         <TableCell>
@@ -383,7 +383,7 @@ export default function ProjectIndicators({ project }: ProjectIndicatorsProps) {
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => handleEdit(indicator)}
+                              onClick={() => handleEdit(indicator as Indicator)}
                             >
                               <Edit className="h-4 w-4" />
                             </Button>

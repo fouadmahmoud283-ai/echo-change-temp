@@ -81,6 +81,7 @@ export type Database = {
       indicators: {
         Row: {
           actual_value: string | null
+          calculation_type: string | null
           created_at: string
           description: string | null
           esg_indicator: string | null
@@ -89,6 +90,7 @@ export type Database = {
           name: string
           project_id: string | null
           sdg_indicator: string | null
+          source_library: string | null
           target_value: string | null
           type: Database["public"]["Enums"]["indicator_type"]
           unit: string | null
@@ -96,6 +98,7 @@ export type Database = {
         }
         Insert: {
           actual_value?: string | null
+          calculation_type?: string | null
           created_at?: string
           description?: string | null
           esg_indicator?: string | null
@@ -104,6 +107,7 @@ export type Database = {
           name: string
           project_id?: string | null
           sdg_indicator?: string | null
+          source_library?: string | null
           target_value?: string | null
           type: Database["public"]["Enums"]["indicator_type"]
           unit?: string | null
@@ -111,6 +115,7 @@ export type Database = {
         }
         Update: {
           actual_value?: string | null
+          calculation_type?: string | null
           created_at?: string
           description?: string | null
           esg_indicator?: string | null
@@ -119,6 +124,7 @@ export type Database = {
           name?: string
           project_id?: string | null
           sdg_indicator?: string | null
+          source_library?: string | null
           target_value?: string | null
           type?: Database["public"]["Enums"]["indicator_type"]
           unit?: string | null
@@ -602,7 +608,7 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      indicator_type: "numeric" | "percentage" | "qualitative"
+      indicator_type: "numeric" | "percentage" | "qualitative" | "text"
       project_status:
         | "planning"
         | "active"
@@ -743,7 +749,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      indicator_type: ["numeric", "percentage", "qualitative"],
+      indicator_type: ["numeric", "percentage", "qualitative", "text"],
       project_status: [
         "planning",
         "active",

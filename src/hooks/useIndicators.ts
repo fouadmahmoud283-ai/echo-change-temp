@@ -14,9 +14,9 @@ export interface Indicator {
   description?: string;
   created_at: string;
   updated_at: string;
-  // Custom fields for the UI
-  source_library: 'sdg' | 'iris' | 'esg' | 'custom';
-  calculation_type: 'sum' | 'average' | 'median' | 'last_collected';
+  // Optional fields for the UI (might not be in database yet)
+  source_library?: 'sdg' | 'iris' | 'esg' | 'custom';
+  calculation_type?: 'sum' | 'average' | 'median' | 'last_collected';
   sdg_indicator?: string;
   iris_indicator?: string;
   esg_indicator?: string;
@@ -47,12 +47,21 @@ export const useIndicators = (projectId: string) => {
 
   const createIndicator = useMutation({
     mutationFn: async (newIndicator: Omit<Indicator, 'id' | 'created_at' | 'updated_at'>) => {
+      // Extract only the fields that exist in the database
+      const { source_library, calculation_type, ...dbFields } = newIndicator;
+      
+      const insertData: any = {
+        ...dbFields,
+        project_id: projectId,
+      };
+
+      // Add new fields if they exist in the database schema
+      if (source_library) insertData.source_library = source_library;
+      if (calculation_type) insertData.calculation_type = calculation_type;
+
       const { data, error } = await supabase
         .from('indicators')
-        .insert([{
-          ...newIndicator,
-          project_id: projectId,
-        }])
+        .insert([insertData])
         .select()
         .single();
 
@@ -76,10 +85,17 @@ export const useIndicators = (projectId: string) => {
   });
 
   const updateIndicator = useMutation({
-    mutationFn: async ({ id, ...updates }: Partial<Indicator> & { id: string }) => {
+    mutationFn: async ({ id, source_library, calculation_type, ...updates }: Partial<Indicator> & { id: string }) => {
+      // Create update object with only database fields
+      const updateData: any = { ...updates };
+      
+      // Add new fields if they exist in the database schema
+      if (source_library) updateData.source_library = source_library;
+      if (calculation_type) updateData.calculation_type = calculation_type;
+
       const { data, error } = await supabase
         .from('indicators')
-        .update(updates)
+        .update(updateData)
         .eq('id', id)
         .select()
         .single();
