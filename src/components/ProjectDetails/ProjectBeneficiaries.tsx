@@ -4,98 +4,185 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Edit, Trash2, MapPin, Users, Search } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { Plus, Edit, Trash2, MapPin, Users, Search, X } from 'lucide-react';
 import { DemoProject } from '@/data/demoProjects';
+import { useBeneficiaries } from '@/hooks/useBeneficiaries';
+import { useToast } from '@/hooks/use-toast';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 
 interface ProjectBeneficiariesProps {
   project: DemoProject;
 }
 
-interface Beneficiary {
-  id: string;
-  groupName: string;
-  description: string;
-  count: number;
-  location: string;
-  demographics: {
-    ageRange: string;
-    gender: string;
-    vulnerabilityStatus: string;
-  };
-}
-
-// Demo beneficiaries data
-const demoBeneficiaries: Beneficiary[] = [
-  {
-    id: '1',
-    groupName: 'School Children',
-    description: 'Primary school students aged 6-12 receiving educational support',
-    count: 1500,
-    location: 'Central District',
-    demographics: {
-      ageRange: '6-12 years',
-      gender: '52% Female, 48% Male',
-      vulnerabilityStatus: 'High vulnerability'
-    }
-  },
-  {
-    id: '2',
-    groupName: 'Women Entrepreneurs',
-    description: 'Women participating in microfinance and business development programs',
-    count: 350,
-    location: 'Urban Areas',
-    demographics: {
-      ageRange: '25-45 years',
-      gender: '100% Female',
-      vulnerabilityStatus: 'Medium vulnerability'
-    }
-  },
-  {
-    id: '3',
-    groupName: 'Rural Farmers',
-    description: 'Small-scale farmers receiving agricultural training and support',
-    count: 650,
-    location: 'Rural Communities',
-    demographics: {
-      ageRange: '30-60 years',
-      gender: '35% Female, 65% Male',
-      vulnerabilityStatus: 'Medium vulnerability'
-    }
-  }
+// UN SDGs list
+const UN_SDGS = [
+  'SDG 1: No Poverty',
+  'SDG 2: Zero Hunger', 
+  'SDG 3: Good Health and Well-being',
+  'SDG 4: Quality Education',
+  'SDG 5: Gender Equality',
+  'SDG 6: Clean Water and Sanitation',
+  'SDG 7: Affordable and Clean Energy',
+  'SDG 8: Decent Work and Economic Growth',
+  'SDG 9: Industry, Innovation and Infrastructure',
+  'SDG 10: Reduced Inequalities',
+  'SDG 11: Sustainable Cities and Communities',
+  'SDG 12: Responsible Consumption and Production',
+  'SDG 13: Climate Action',
+  'SDG 14: Life Below Water',
+  'SDG 15: Life on Land',
+  'SDG 16: Peace, Justice and Strong Institutions',
+  'SDG 17: Partnerships for the Goals'
 ];
+
+// Categories for beneficiaries
+const BENEFICIARY_CATEGORIES = [
+  'Youth',
+  'Women',
+  'Children', 
+  'Elderly',
+  'Farmers',
+  'Refugees',
+  'Displaced Persons',
+  'Students',
+  'Entrepreneurs',
+  'Vulnerable Groups',
+  'Rural Communities',
+  'Urban Communities',
+  'Other'
+];
+
+// Form validation schema
+const beneficiarySchema = z.object({
+  group_name: z.string().min(1, 'Group name is required'),
+  description: z.string().optional(),
+  count: z.number().int().min(0, 'Count must be a positive number'),
+  location: z.string().min(1, 'Location is required'),
+  category: z.string().optional(),
+  sdgs: z.array(z.string()).optional(),
+});
+
+type BeneficiaryFormData = z.infer<typeof beneficiarySchema>;
+
 
 export default function ProjectBeneficiaries({ project }: ProjectBeneficiariesProps) {
   const { language } = useLanguage();
-  const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>(demoBeneficiaries);
+  const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedBeneficiary, setSelectedBeneficiary] = useState<Beneficiary | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  
+  const { beneficiaries, isLoading, createBeneficiary, updateBeneficiary, deleteBeneficiary } = useBeneficiaries(project.id);
+  
+  const form = useForm<BeneficiaryFormData>({
+    resolver: zodResolver(beneficiarySchema),
+    defaultValues: {
+      group_name: '',
+      description: '',
+      count: 0,
+      location: '',
+      category: '',
+      sdgs: [],
+    },
+  });
 
   const filteredBeneficiaries = beneficiaries.filter(b =>
-    b.groupName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    b.location.toLowerCase().includes(searchTerm.toLowerCase())
+    b.group_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    b.location?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    b.category?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const totalBeneficiaries = beneficiaries.reduce((sum, b) => sum + b.count, 0);
+  const totalBeneficiaries = beneficiaries.reduce((sum, b) => sum + (b.count || 0), 0);
 
   const handleAdd = () => {
-    setSelectedBeneficiary(null);
+    form.reset();
+    setSelectedId(null);
     setIsEditing(false);
     setIsDialogOpen(true);
   };
 
-  const handleEdit = (beneficiary: Beneficiary) => {
-    setSelectedBeneficiary(beneficiary);
+  const handleEdit = (beneficiary: any) => {
+    form.reset({
+      group_name: beneficiary.group_name || '',
+      description: beneficiary.description || '',
+      count: beneficiary.count || 0,
+      location: beneficiary.location || '',
+      category: beneficiary.category || '',
+      sdgs: beneficiary.sdgs || [],
+    });
+    setSelectedId(beneficiary.id);
     setIsEditing(true);
     setIsDialogOpen(true);
   };
 
-  const handleDelete = (id: string) => {
-    setBeneficiaries(prev => prev.filter(b => b.id !== id));
+  const handleDelete = async (id: string) => {
+    try {
+      await deleteBeneficiary.mutateAsync(id);
+      toast({
+        title: language === 'en' ? 'Success' : 'نجح',
+        description: language === 'en' ? 'Beneficiary group deleted successfully' : 'تم حذف مجموعة المستفيدين بنجاح',
+      });
+    } catch (error) {
+      toast({
+        title: language === 'en' ? 'Error' : 'خطأ',
+        description: language === 'en' ? 'Failed to delete beneficiary group' : 'فشل في حذف مجموعة المستفيدين',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const onSubmit = async (data: BeneficiaryFormData) => {
+    try {
+      // Ensure group_name is provided
+      if (!data.group_name) {
+        toast({
+          title: language === 'en' ? 'Error' : 'خطأ',
+          description: language === 'en' ? 'Group name is required' : 'اسم المجموعة مطلوب',
+          variant: 'destructive',
+        });
+        return;
+      }
+
+      const beneficiaryData = {
+        group_name: data.group_name,
+        description: data.description,
+        count: data.count,
+        location: data.location,
+        category: data.category,
+        sdgs: data.sdgs || [],
+      };
+
+      if (isEditing && selectedId) {
+        await updateBeneficiary.mutateAsync({ id: selectedId, ...beneficiaryData });
+        toast({
+          title: language === 'en' ? 'Success' : 'نجح',
+          description: language === 'en' ? 'Beneficiary group updated successfully' : 'تم تحديث مجموعة المستفيدين بنجاح',
+        });
+      } else {
+        await createBeneficiary.mutateAsync(beneficiaryData);
+        toast({
+          title: language === 'en' ? 'Success' : 'نجح',
+          description: language === 'en' ? 'Beneficiary group added successfully' : 'تم إضافة مجموعة المستفيدين بنجاح',
+        });
+      }
+      setIsDialogOpen(false);
+      form.reset();
+    } catch (error) {
+      toast({
+        title: language === 'en' ? 'Error' : 'خطأ',
+        description: language === 'en' ? 'Failed to save beneficiary group' : 'فشل في حفظ مجموعة المستفيدين',
+        variant: 'destructive',
+      });
+    }
   };
 
   return (
@@ -181,48 +268,80 @@ export default function ProjectBeneficiaries({ project }: ProjectBeneficiariesPr
                   <TableHead>{language === 'en' ? 'Description' : 'الوصف'}</TableHead>
                   <TableHead>{language === 'en' ? 'Count' : 'العدد'}</TableHead>
                   <TableHead>{language === 'en' ? 'Location' : 'الموقع'}</TableHead>
-                  <TableHead>{language === 'en' ? 'Demographics' : 'الديموغرافيا'}</TableHead>
+                  <TableHead>{language === 'en' ? 'Category' : 'الفئة'}</TableHead>
+                  <TableHead>{language === 'en' ? 'SDGs' : 'أهداف التنمية المستدامة'}</TableHead>
                   <TableHead>{language === 'en' ? 'Actions' : 'الإجراءات'}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredBeneficiaries.map((beneficiary) => (
-                  <TableRow key={beneficiary.id}>
-                    <TableCell className="font-medium">{beneficiary.groupName}</TableCell>
-                    <TableCell className="max-w-xs truncate" title={beneficiary.description}>
-                      {beneficiary.description}
-                    </TableCell>
-                    <TableCell className="font-semibold">
-                      {beneficiary.count.toLocaleString()}
-                    </TableCell>
-                    <TableCell>{beneficiary.location}</TableCell>
-                    <TableCell className="text-sm">
-                      <div>{beneficiary.demographics.ageRange}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {beneficiary.demographics.gender}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleEdit(beneficiary)}
-                        >
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleDelete(beneficiary.id)}
-                          className="text-red-600 hover:text-red-700"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
+                {isLoading ? (
+                  <TableRow>
+                    <TableCell colSpan={7} className="text-center py-4">
+                      {language === 'en' ? 'Loading...' : 'جاري التحميل...'}
                     </TableCell>
                   </TableRow>
-                ))}
+                ) : filteredBeneficiaries.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={7} className="text-center py-4 text-muted-foreground">
+                      {language === 'en' ? 'No beneficiary groups found' : 'لم يتم العثور على مجموعات مستفيدين'}
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredBeneficiaries.map((beneficiary) => (
+                    <TableRow key={beneficiary.id}>
+                      <TableCell className="font-medium">{beneficiary.group_name}</TableCell>
+                      <TableCell className="max-w-xs truncate" title={beneficiary.description || ''}>
+                        {beneficiary.description || '-'}
+                      </TableCell>
+                      <TableCell className="font-semibold">
+                        {(beneficiary.count || 0).toLocaleString()}
+                      </TableCell>
+                      <TableCell>{beneficiary.location || '-'}</TableCell>
+                      <TableCell>
+                        {beneficiary.category ? (
+                          <Badge variant="secondary">{beneficiary.category}</Badge>
+                        ) : '-'}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap gap-1">
+                          {beneficiary.sdgs && beneficiary.sdgs.length > 0 ? (
+                            beneficiary.sdgs.slice(0, 2).map((sdg, index) => (
+                              <Badge key={index} variant="outline" className="text-xs">
+                                {sdg.split(':')[0]}
+                              </Badge>
+                            ))
+                          ) : (
+                            <span className="text-muted-foreground">-</span>
+                          )}
+                          {beneficiary.sdgs && beneficiary.sdgs.length > 2 && (
+                            <Badge variant="outline" className="text-xs">
+                              +{beneficiary.sdgs.length - 2}
+                            </Badge>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleEdit(beneficiary)}
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleDelete(beneficiary.id)}
+                            className="text-destructive hover:text-destructive"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
               </TableBody>
             </Table>
           </div>
@@ -231,7 +350,7 @@ export default function ProjectBeneficiaries({ project }: ProjectBeneficiariesPr
 
       {/* Add/Edit Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {isEditing 
@@ -246,61 +365,189 @@ export default function ProjectBeneficiaries({ project }: ProjectBeneficiariesPr
               }
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="groupName" className="text-right">
-                {language === 'en' ? 'Group Name' : 'اسم المجموعة'}
-              </Label>
-              <Input
-                id="groupName"
-                defaultValue={selectedBeneficiary?.groupName || ''}
-                className="col-span-3"
-                placeholder={language === 'en' ? 'Enter group name' : 'أدخل اسم المجموعة'}
+          
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <FormField
+                  control={form.control}
+                  name="group_name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="required">
+                        {language === 'en' ? 'Group Name' : 'اسم المجموعة'}
+                      </FormLabel>
+                      <FormControl>
+                        <Input 
+                          placeholder={language === 'en' ? 'Enter group name' : 'أدخل اسم المجموعة'}
+                          {...field} 
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={form.control}
+                  name="count"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="required">
+                        {language === 'en' ? 'Number of Beneficiaries' : 'عدد المستفيدين'}
+                      </FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="number"
+                          min="0"
+                          placeholder={language === 'en' ? 'Enter count' : 'أدخل العدد'}
+                          {...field}
+                          onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={form.control}
+                  name="location"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="required">
+                        {language === 'en' ? 'Location' : 'الموقع'}
+                      </FormLabel>
+                      <FormControl>
+                        <Input 
+                          placeholder={language === 'en' ? 'Geographic location' : 'الموقع الجغرافي'}
+                          {...field} 
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={form.control}
+                  name="category"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        {language === 'en' ? 'Category/Type' : 'الفئة/النوع'}
+                      </FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder={language === 'en' ? 'Select category' : 'اختر الفئة'} />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {BENEFICIARY_CATEGORIES.map((category) => (
+                            <SelectItem key={category} value={category}>
+                              {category}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              
+              <FormField
+                control={form.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      {language === 'en' ? 'Description' : 'الوصف'}
+                    </FormLabel>
+                    <FormControl>
+                      <Textarea 
+                        placeholder={language === 'en' ? 'Describe this beneficiary group' : 'وصف مجموعة المستفيدين'}
+                        className="min-h-[100px]"
+                        {...field} 
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
-            </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="description" className="text-right">
-                {language === 'en' ? 'Description' : 'الوصف'}
-              </Label>
-              <Textarea
-                id="description"
-                defaultValue={selectedBeneficiary?.description || ''}
-                className="col-span-3"
-                placeholder={language === 'en' ? 'Describe this beneficiary group' : 'وصف هذه المجموعة من المستفيدين'}
+              
+              <FormField
+                control={form.control}
+                name="sdgs"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      {language === 'en' ? 'Linked SDGs' : 'أهداف التنمية المستدامة المرتبطة'}
+                    </FormLabel>
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap gap-2">
+                        {field.value?.map((sdg, index) => (
+                          <Badge key={index} variant="secondary" className="gap-1">
+                            {sdg.split(':')[0]}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const newSdgs = field.value?.filter((_, i) => i !== index) || [];
+                                field.onChange(newSdgs);
+                              }}
+                              className="ml-1 hover:bg-destructive hover:text-destructive-foreground rounded-full"
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          </Badge>
+                        ))}
+                      </div>
+                      <Select
+                        onValueChange={(value) => {
+                          const currentSdgs = field.value || [];
+                          if (!currentSdgs.includes(value)) {
+                            field.onChange([...currentSdgs, value]);
+                          }
+                        }}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder={language === 'en' ? 'Add SDG' : 'أضف هدف تنمية'} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {UN_SDGS.filter(sdg => !field.value?.includes(sdg)).map((sdg) => (
+                            <SelectItem key={sdg} value={sdg}>
+                              {sdg}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
-            </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="count" className="text-right">
-                {language === 'en' ? 'Count' : 'العدد'}
-              </Label>
-              <Input
-                id="count"
-                type="number"
-                defaultValue={selectedBeneficiary?.count || ''}
-                className="col-span-3"
-                placeholder={language === 'en' ? 'Number of beneficiaries' : 'عدد المستفيدين'}
-              />
-            </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="location" className="text-right">
-                {language === 'en' ? 'Location' : 'الموقع'}
-              </Label>
-              <Input
-                id="location"
-                defaultValue={selectedBeneficiary?.location || ''}
-                className="col-span-3"
-                placeholder={language === 'en' ? 'Geographic location' : 'الموقع الجغرافي'}
-              />
-            </div>
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
-              {language === 'en' ? 'Cancel' : 'إلغاء'}
-            </Button>
-            <Button onClick={() => setIsDialogOpen(false)}>
-              {language === 'en' ? 'Save' : 'حفظ'}
-            </Button>
-          </div>
+              
+              <div className="flex justify-end gap-3 pt-4">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={() => setIsDialogOpen(false)}
+                >
+                  {language === 'en' ? 'Cancel' : 'إلغاء'}
+                </Button>
+                <Button 
+                  type="submit"
+                  disabled={createBeneficiary.isPending || updateBeneficiary.isPending}
+                >
+                  {createBeneficiary.isPending || updateBeneficiary.isPending
+                    ? (language === 'en' ? 'Saving...' : 'جاري الحفظ...')
+                    : (language === 'en' ? 'Save' : 'حفظ')
+                  }
+                </Button>
+              </div>
+            </form>
+          </Form>
         </DialogContent>
       </Dialog>
     </div>

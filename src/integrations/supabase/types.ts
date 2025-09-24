@@ -16,33 +16,42 @@ export type Database = {
     Tables: {
       beneficiaries: {
         Row: {
+          category: string | null
           count: number | null
           created_at: string
           demographics: Json | null
           description: string | null
           group_name: string
           id: string
+          location: string | null
           project_id: string | null
+          sdgs: string[] | null
           updated_at: string
         }
         Insert: {
+          category?: string | null
           count?: number | null
           created_at?: string
           demographics?: Json | null
           description?: string | null
           group_name: string
           id?: string
+          location?: string | null
           project_id?: string | null
+          sdgs?: string[] | null
           updated_at?: string
         }
         Update: {
+          category?: string | null
           count?: number | null
           created_at?: string
           demographics?: Json | null
           description?: string | null
           group_name?: string
           id?: string
+          location?: string | null
           project_id?: string | null
+          sdgs?: string[] | null
           updated_at?: string
         }
         Relationships: [
@@ -55,6 +64,13 @@ export type Database = {
           },
           {
             foreignKeyName: "fk_beneficiaries_project"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_beneficiaries_project_id"
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"
