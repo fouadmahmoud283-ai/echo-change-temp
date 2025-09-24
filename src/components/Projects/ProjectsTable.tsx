@@ -6,15 +6,20 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Search, Filter, ChevronLeft, ChevronRight, ArrowUpDown, Eye } from 'lucide-react';
+import { Search, Filter, ChevronLeft, ChevronRight, ArrowUpDown, Eye, Loader2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { demoProjects, DemoProject } from '@/data/demoProjects';
+import { useProjects } from '@/hooks/useProjects';
+import { Skeleton } from '@/components/ui/skeleton';
+import type { Database } from '@/integrations/supabase/types';
 
-type SortField = 'name' | 'startDate' | 'endDate' | 'status' | 'beneficiaries' | 'budget';
+type Project = Database['public']['Tables']['projects']['Row'];
+
+type SortField = 'name' | 'startDate' | 'endDate' | 'status' | 'budget';
 type SortDirection = 'asc' | 'desc';
 
 export default function ProjectsTable() {
   const { language } = useLanguage();
+  const { projects, isLoading, error } = useProjects();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [sortField, setSortField] = useState<SortField>('name');
@@ -24,33 +29,64 @@ export default function ProjectsTable() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'Ongoing':
+      case 'active':
+      case 'ongoing':
         return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300';
-      case 'Completed':
+      case 'completed':
         return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
-      case 'Planned':
+      case 'planning':
+      case 'planned':
         return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
+      case 'on_hold':
+        return 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-300';
+      case 'cancelled':
+        return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
       default:
         return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-300';
     }
   };
 
+  const getStatusLabel = (status: string) => {
+    const statusMap: Record<string, { en: string; ar: string }> = {
+      'planning': { en: 'Planning', ar: 'التخطيط' },
+      'active': { en: 'Active', ar: 'نشط' },
+      'on_hold': { en: 'On Hold', ar: 'معلق' },
+      'completed': { en: 'Completed', ar: 'مكتمل' },
+      'cancelled': { en: 'Cancelled', ar: 'ملغي' }
+    };
+    return statusMap[status] || { en: status, ar: status };
+  };
+
   const filteredAndSortedProjects = useMemo(() => {
-    let filtered = demoProjects.filter(project => {
+    if (!projects) return [];
+    
+    let filtered = projects.filter(project => {
       const matchesSearch = project.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                           project.owner.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                           project.projectId.toLowerCase().includes(searchTerm.toLowerCase());
+                           (project.donor && project.donor.toLowerCase().includes(searchTerm.toLowerCase())) ||
+                           project.id.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesStatus = statusFilter === 'all' || project.status === statusFilter;
       return matchesSearch && matchesStatus;
     });
 
     filtered.sort((a, b) => {
-      let aValue: any = a[sortField];
-      let bValue: any = b[sortField];
+      let aValue: any;
+      let bValue: any;
 
-      if (sortField === 'startDate' || sortField === 'endDate') {
-        aValue = new Date(aValue);
-        bValue = new Date(bValue);
+      if (sortField === 'name') {
+        aValue = a.name;
+        bValue = b.name;
+      } else if (sortField === 'startDate') {
+        aValue = new Date(a.start_date);
+        bValue = new Date(b.start_date);
+      } else if (sortField === 'endDate') {
+        aValue = new Date(a.end_date);
+        bValue = new Date(b.end_date);
+      } else if (sortField === 'status') {
+        aValue = a.status;
+        bValue = b.status;
+      } else if (sortField === 'budget') {
+        aValue = a.budget || 0;
+        bValue = b.budget || 0;
       }
 
       if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1;
@@ -59,7 +95,7 @@ export default function ProjectsTable() {
     });
 
     return filtered;
-  }, [searchTerm, statusFilter, sortField, sortDirection]);
+  }, [projects, searchTerm, statusFilter, sortField, sortDirection]);
 
   const paginatedProjects = useMemo(() => {
     const startIndex = (currentPage - 1) * itemsPerPage;
@@ -120,9 +156,11 @@ export default function ProjectsTable() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{language === 'en' ? 'All Status' : 'جميع الحالات'}</SelectItem>
-              <SelectItem value="Ongoing">{language === 'en' ? 'Ongoing' : 'جاري'}</SelectItem>
-              <SelectItem value="Completed">{language === 'en' ? 'Completed' : 'مكتمل'}</SelectItem>
-              <SelectItem value="Planned">{language === 'en' ? 'Planned' : 'مخطط'}</SelectItem>
+              <SelectItem value="planning">{language === 'en' ? 'Planning' : 'التخطيط'}</SelectItem>
+              <SelectItem value="active">{language === 'en' ? 'Active' : 'نشط'}</SelectItem>
+              <SelectItem value="on_hold">{language === 'en' ? 'On Hold' : 'معلق'}</SelectItem>
+              <SelectItem value="completed">{language === 'en' ? 'Completed' : 'مكتمل'}</SelectItem>
+              <SelectItem value="cancelled">{language === 'en' ? 'Cancelled' : 'ملغي'}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -156,7 +194,9 @@ export default function ProjectsTable() {
                     <ArrowUpDown className="ml-2 h-4 w-4" />
                   </Button>
                 </TableHead>
-                <TableHead>{language === 'en' ? 'Owner' : 'المسؤول'}</TableHead>
+                 <TableHead>
+                   {language === 'en' ? 'Donor' : 'المانح'}
+                 </TableHead>
                 <TableHead>
                   <Button
                     variant="ghost"
@@ -177,17 +217,8 @@ export default function ProjectsTable() {
                     <ArrowUpDown className="ml-2 h-4 w-4" />
                   </Button>
                 </TableHead>
-                <TableHead>
-                  <Button
-                    variant="ghost"
-                    onClick={() => handleSort('beneficiaries')}
-                    className="h-auto p-0 font-semibold hover:bg-transparent"
-                  >
-                    {language === 'en' ? 'Beneficiaries' : 'المستفيدون'}
-                    <ArrowUpDown className="ml-2 h-4 w-4" />
-                  </Button>
-                </TableHead>
-                <TableHead>{language === 'en' ? 'Indicators' : 'المؤشرات'}</TableHead>
+                 <TableHead>{language === 'en' ? 'Location' : 'الموقع'}</TableHead>
+                 <TableHead>{language === 'en' ? 'SDGs' : 'أهداف التنمية المستدامة'}</TableHead>
                 <TableHead>
                   <Button
                     variant="ghost"
@@ -202,33 +233,79 @@ export default function ProjectsTable() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {paginatedProjects.map((project) => (
-                <TableRow key={project.id} className="hover:bg-muted/50">
-                  <TableCell className="font-mono text-sm">{project.projectId}</TableCell>
-                  <TableCell className="font-medium">{project.name}</TableCell>
-                  <TableCell>
-                    <Badge className={getStatusColor(project.status)}>
-                      {language === 'en' ? project.status : 
-                       project.status === 'Ongoing' ? 'جاري' :
-                       project.status === 'Completed' ? 'مكتمل' : 'مخطط'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>{project.owner}</TableCell>
-                  <TableCell>{formatDate(project.startDate)}</TableCell>
-                  <TableCell>{formatDate(project.endDate)}</TableCell>
-                  <TableCell>{project.beneficiaries.toLocaleString()}</TableCell>
-                  <TableCell>{project.indicatorsCount}</TableCell>
-                  <TableCell>{formatCurrency(project.budget, project.currency)}</TableCell>
-                  <TableCell>
-                    <Button asChild size="sm" variant="outline">
-                      <Link to={`/projects/${project.id}`}>
-                        <Eye className="h-4 w-4 mr-2" />
-                        {language === 'en' ? 'View Details' : 'عرض التفاصيل'}
-                      </Link>
-                    </Button>
+              {isLoading ? (
+                // Loading skeleton
+                Array.from({ length: itemsPerPage }).map((_, index) => (
+                  <TableRow key={index}>
+                    <TableCell><Skeleton className="h-4 w-20" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-40" /></TableCell>
+                    <TableCell><Skeleton className="h-6 w-20" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                    <TableCell><Skeleton className="h-8 w-24" /></TableCell>
+                  </TableRow>
+                ))
+              ) : error ? (
+                <TableRow>
+                  <TableCell colSpan={10} className="text-center text-red-500 py-8">
+                    {language === 'en' ? 'Error loading projects' : 'خطأ في تحميل المشاريع'}: {error.message}
                   </TableCell>
                 </TableRow>
-              ))}
+              ) : paginatedProjects.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={10} className="text-center text-muted-foreground py-8">
+                    {language === 'en' ? 'No projects found' : 'لم يتم العثور على مشاريع'}
+                  </TableCell>
+                </TableRow>
+              ) : (
+                paginatedProjects.map((project) => {
+                  const statusLabel = getStatusLabel(project.status || 'planning');
+                  return (
+                    <TableRow key={project.id} className="hover:bg-muted/50">
+                      <TableCell className="font-mono text-sm">{project.id.slice(0, 8)}...</TableCell>
+                      <TableCell className="font-medium">{project.name}</TableCell>
+                      <TableCell>
+                        <Badge className={getStatusColor(project.status || 'planning')}>
+                          {language === 'en' ? statusLabel.en : statusLabel.ar}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>{project.donor || 'N/A'}</TableCell>
+                      <TableCell>{formatDate(project.start_date)}</TableCell>
+                      <TableCell>{formatDate(project.end_date)}</TableCell>
+                      <TableCell>
+                        {project.location ? 
+                          (typeof project.location === 'string' ? 
+                            project.location : 
+                            `${(project.location as any)?.city || ''}, ${(project.location as any)?.country || ''}`.replace(/^,\s*/, '').replace(/,\s*$/, '') || 'N/A'
+                          ) : 'N/A'
+                        }
+                      </TableCell>
+                      <TableCell>
+                        {project.sdgs && project.sdgs.length > 0 ? (
+                          <span className="text-sm">
+                            {project.sdgs.slice(0, 2).join(', ')}{project.sdgs.length > 2 && '...'}
+                          </span>
+                        ) : 'N/A'}
+                      </TableCell>
+                      <TableCell>
+                        {project.budget ? formatCurrency(Number(project.budget), project.currency || 'USD') : 'N/A'}
+                      </TableCell>
+                      <TableCell>
+                        <Button asChild size="sm" variant="outline">
+                          <Link to={`/projects/${project.id}`}>
+                            <Eye className="h-4 w-4 mr-2" />
+                            {language === 'en' ? 'View Details' : 'عرض التفاصيل'}
+                          </Link>
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
             </TableBody>
           </Table>
         </div>
