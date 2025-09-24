@@ -6,13 +6,13 @@ import { toast } from '@/hooks/use-toast';
 export interface LogframeItem {
   id: string;
   project_id: string;
-  level: 'goal' | 'outcome' | 'output' | 'activity';
-  statement: string;
-  description?: string;
-  assumptions?: string;
-  indicator_id?: string;
-  parent_id?: string;
-  order_index: number;
+  type: string; // Database returns string, will be 'Goal' | 'Outcome' | 'Output' | 'Activity'
+  name: string;
+  description?: string | null;
+  assumptions?: string | null;
+  linked_indicator_id?: string | null;
+  parent_id?: string | null;
+  order_index: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -32,7 +32,7 @@ export const useLogframe = (projectId: string) => {
         .from('logframe')
         .select('*')
         .eq('project_id', projectId)
-        .order('level', { ascending: true })
+        .order('type', { ascending: true })
         .order('order_index', { ascending: true });
 
       if (error) throw error;
@@ -126,8 +126,8 @@ export const useLogframe = (projectId: string) => {
   });
 
   // Helper functions for hierarchy
-  const getItemsByLevel = (level: string) => {
-    return logframeItems.filter(item => item.level === level);
+  const getItemsByType = (type: string) => {
+    return logframeItems.filter(item => item.type === type);
   };
 
   const getChildren = (parentId: string) => {
@@ -135,18 +135,41 @@ export const useLogframe = (projectId: string) => {
   };
 
   const getHierarchy = () => {
-    const goals = getItemsByLevel('goal');
+    const goals = getItemsByType('Goal');
     return goals.map(goal => ({
       ...goal,
-      children: getItemsByLevel('outcome').filter(outcome => outcome.parent_id === goal.id).map(outcome => ({
+      children: getItemsByType('Outcome').filter(outcome => outcome.parent_id === goal.id).map(outcome => ({
         ...outcome,
-        children: getItemsByLevel('output').filter(output => output.parent_id === outcome.id).map(output => ({
+        children: getItemsByType('Output').filter(output => output.parent_id === outcome.id).map(output => ({
           ...output,
-          children: getItemsByLevel('activity').filter(activity => activity.parent_id === output.id)
+          children: getItemsByType('Activity').filter(activity => activity.parent_id === output.id)
         }))
       }))
     }));
   };
+
+  // Cascading delete function
+  const deleteLogframeItemCascade = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc('delete_logframe_cascade', { logframe_id: id });
+      if (error) throw error;
+      return id;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['logframe', projectId] });
+      toast({
+        title: "Success",
+        description: "Logframe item and its children deleted successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete logframe item",
+        variant: "destructive",
+      });
+    },
+  });
 
   return {
     logframeItems,
@@ -155,7 +178,8 @@ export const useLogframe = (projectId: string) => {
     createLogframeItem,
     updateLogframeItem,
     deleteLogframeItem,
-    getItemsByLevel,
+    deleteLogframeItemCascade,
+    getItemsByType,
     getChildren,
     getHierarchy,
   };

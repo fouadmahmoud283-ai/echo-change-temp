@@ -11,13 +11,13 @@ import { LogframeItem } from '@/hooks/useLogframe';
 import { z } from 'zod';
 
 const logframeSchema = z.object({
-  level: z.enum(['goal', 'outcome', 'output', 'activity']),
-  statement: z.string().min(1, 'Statement is required'),
-  description: z.string().optional(),
-  assumptions: z.string().optional(),
-  indicator_id: z.string().optional(),
-  parent_id: z.string().optional(),
-  order_index: z.number().default(0),
+  type: z.enum(['Goal', 'Outcome', 'Output', 'Activity']),
+  name: z.string().min(1, 'Name is required'),
+  description: z.string().optional().nullable(),
+  assumptions: z.string().optional().nullable(),
+  linked_indicator_id: z.string().optional().nullable(),
+  parent_id: z.string().optional().nullable(),
+  order_index: z.number().default(0).nullable(),
 });
 
 interface LogframeFormProps {
@@ -43,11 +43,11 @@ export default function LogframeForm({
   const { indicators } = useIndicators(projectId);
   
   const [formData, setFormData] = useState({
-    level: item?.level || 'activity',
-    statement: item?.statement || '',
+    type: item?.type || 'Activity',
+    name: item?.name || '',
     description: item?.description || '',
     assumptions: item?.assumptions || '',
-    indicator_id: item?.indicator_id || '',
+    linked_indicator_id: item?.linked_indicator_id || '',
     parent_id: item?.parent_id || '',
     order_index: item?.order_index || 0,
   });
@@ -57,21 +57,21 @@ export default function LogframeForm({
   useEffect(() => {
     if (item) {
       setFormData({
-        level: item.level,
-        statement: item.statement,
+        type: item.type,
+        name: item.name,
         description: item.description || '',
         assumptions: item.assumptions || '',
-        indicator_id: item.indicator_id || '',
+        linked_indicator_id: item.linked_indicator_id || '',
         parent_id: item.parent_id || '',
         order_index: item.order_index,
       });
     } else {
       setFormData({
-        level: 'activity',
-        statement: '',
+        type: 'Activity',
+        name: '',
         description: '',
         assumptions: '',
-        indicator_id: '',
+        linked_indicator_id: '',
         parent_id: '',
         order_index: 0,
       });
@@ -98,31 +98,31 @@ export default function LogframeForm({
     }
   };
 
-  const getAvailableParentsByLevel = () => {
-    switch (formData.level) {
-      case 'outcome':
-        return availableParents.filter(p => p.level === 'goal');
-      case 'output':
-        return availableParents.filter(p => p.level === 'outcome');
-      case 'activity':
-        return availableParents.filter(p => p.level === 'output');
+  const getAvailableParentsByType = () => {
+    switch (formData.type) {
+      case 'Outcome':
+        return availableParents.filter(p => p.type === 'Goal');
+      case 'Output':
+        return availableParents.filter(p => p.type === 'Outcome');
+      case 'Activity':
+        return availableParents.filter(p => p.type === 'Output');
       default:
         return [];
     }
   };
 
-  const levelLabels = {
+  const typeLabels = {
     en: {
-      goal: 'Goal',
-      outcome: 'Outcome', 
-      output: 'Output',
-      activity: 'Activity'
+      Goal: 'Goal',
+      Outcome: 'Outcome', 
+      Output: 'Output',
+      Activity: 'Activity'
     },
     ar: {
-      goal: 'الهدف',
-      outcome: 'النتيجة',
-      output: 'المخرج',
-      activity: 'النشاط'
+      Goal: 'الهدف',
+      Outcome: 'النتيجة',
+      Output: 'المخرج',
+      Activity: 'النشاط'
     }
   };
 
@@ -145,28 +145,28 @@ export default function LogframeForm({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Level Selection */}
+          {/* Type Selection */}
           <div className="space-y-2">
-            <Label>{language === 'en' ? 'Level' : 'المستوى'}</Label>
+            <Label>{language === 'en' ? 'Type' : 'النوع'}</Label>
             <Select 
-              value={formData.level} 
-              onValueChange={(value: any) => setFormData({ ...formData, level: value, parent_id: '' })}
+              value={formData.type} 
+              onValueChange={(value: any) => setFormData({ ...formData, type: value, parent_id: '' })}
             >
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="goal">{levelLabels[language].goal}</SelectItem>
-                <SelectItem value="outcome">{levelLabels[language].outcome}</SelectItem>
-                <SelectItem value="output">{levelLabels[language].output}</SelectItem>
-                <SelectItem value="activity">{levelLabels[language].activity}</SelectItem>
+                <SelectItem value="Goal">{typeLabels[language].Goal}</SelectItem>
+                <SelectItem value="Outcome">{typeLabels[language].Outcome}</SelectItem>
+                <SelectItem value="Output">{typeLabels[language].Output}</SelectItem>
+                <SelectItem value="Activity">{typeLabels[language].Activity}</SelectItem>
               </SelectContent>
             </Select>
-            {errors.level && <p className="text-sm text-red-600">{errors.level}</p>}
+            {errors.type && <p className="text-sm text-red-600">{errors.type}</p>}
           </div>
 
           {/* Parent Selection */}
-          {formData.level !== 'goal' && (
+          {formData.type !== 'Goal' && (
             <div className="space-y-2">
               <Label>{language === 'en' ? 'Parent Item' : 'العنصر الأصلي'}</Label>
               <Select 
@@ -177,9 +177,9 @@ export default function LogframeForm({
                   <SelectValue placeholder={language === 'en' ? 'Select parent' : 'اختر العنصر الأصلي'} />
                 </SelectTrigger>
                 <SelectContent>
-                  {getAvailableParentsByLevel().map((parent) => (
+                  {getAvailableParentsByType().map((parent) => (
                     <SelectItem key={parent.id} value={parent.id}>
-                      {parent.statement}
+                      {parent.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -187,19 +187,19 @@ export default function LogframeForm({
             </div>
           )}
 
-          {/* Statement */}
+          {/* Name */}
           <div className="space-y-2">
-            <Label>{language === 'en' ? 'Statement' : 'البيان'}</Label>
+            <Label>{language === 'en' ? 'Name' : 'الاسم'}</Label>
             <Textarea
-              value={formData.statement}
-              onChange={(e) => setFormData({ ...formData, statement: e.target.value })}
+              value={formData.name}
+              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               placeholder={language === 'en' 
-                ? 'Enter the logframe statement...' 
-                : 'أدخل بيان الإطار المنطقي...'
+                ? 'Enter the logframe name...' 
+                : 'أدخل اسم الإطار المنطقي...'
               }
               className="min-h-[80px]"
             />
-            {errors.statement && <p className="text-sm text-red-600">{errors.statement}</p>}
+            {errors.name && <p className="text-sm text-red-600">{errors.name}</p>}
           </div>
 
           {/* Description */}
@@ -234,8 +234,8 @@ export default function LogframeForm({
           <div className="space-y-2">
             <Label>{language === 'en' ? 'Linked Indicator' : 'المؤشر المرتبط'}</Label>
             <Select 
-              value={formData.indicator_id} 
-              onValueChange={(value) => setFormData({ ...formData, indicator_id: value })}
+              value={formData.linked_indicator_id} 
+              onValueChange={(value) => setFormData({ ...formData, linked_indicator_id: value })}
             >
               <SelectTrigger>
                 <SelectValue placeholder={language === 'en' ? 'Select indicator (optional)' : 'اختر مؤشر (اختياري)'} />
