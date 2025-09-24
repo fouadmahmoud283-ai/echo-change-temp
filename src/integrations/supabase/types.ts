@@ -149,7 +149,9 @@ export type Database = {
       }
       logframe: {
         Row: {
+          assumptions: string | null
           created_at: string
+          description: string | null
           id: string
           indicator_id: string | null
           level: string
@@ -160,7 +162,9 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          assumptions?: string | null
           created_at?: string
+          description?: string | null
           id?: string
           indicator_id?: string | null
           level: string
@@ -171,7 +175,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          assumptions?: string | null
           created_at?: string
+          description?: string | null
           id?: string
           indicator_id?: string | null
           level?: string
