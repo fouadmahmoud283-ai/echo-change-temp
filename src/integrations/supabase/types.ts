@@ -153,12 +153,12 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
-          indicator_id: string | null
-          level: string
+          linked_indicator_id: string | null
+          name: string
           order_index: number | null
           parent_id: string | null
           project_id: string
-          statement: string
+          type: string
           updated_at: string
         }
         Insert: {
@@ -166,12 +166,12 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
-          indicator_id?: string | null
-          level: string
+          linked_indicator_id?: string | null
+          name: string
           order_index?: number | null
           parent_id?: string | null
           project_id: string
-          statement: string
+          type: string
           updated_at?: string
         }
         Update: {
@@ -179,18 +179,18 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
-          indicator_id?: string | null
-          level?: string
+          linked_indicator_id?: string | null
+          name?: string
           order_index?: number | null
           parent_id?: string | null
           project_id?: string
-          statement?: string
+          type?: string
           updated_at?: string
         }
         Relationships: [
           {
             foreignKeyName: "fk_logframe_indicator"
-            columns: ["indicator_id"]
+            columns: ["linked_indicator_id"]
             isOneToOne: false
             referencedRelation: "indicators"
             referencedColumns: ["id"]
@@ -204,6 +204,20 @@ export type Database = {
           },
           {
             foreignKeyName: "fk_logframe_project"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "logframe_linked_indicator_id_fkey"
+            columns: ["linked_indicator_id"]
+            isOneToOne: false
+            referencedRelation: "indicators"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "logframe_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"
@@ -611,7 +625,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      delete_logframe_cascade: {
+        Args: { logframe_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       indicator_type: "numeric" | "percentage" | "qualitative" | "text"
