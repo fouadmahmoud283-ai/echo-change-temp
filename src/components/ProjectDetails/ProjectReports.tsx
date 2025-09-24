@@ -10,10 +10,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Progress } from '@/components/ui/progress';
 import { FileText, Download, Calendar, BarChart3, Users, Target, Share, Plus, Eye, Filter } from 'lucide-react';
-import { DemoProject } from '@/data/demoProjects';
-
 interface ProjectReportsProps {
-  project: DemoProject;
+  project: {
+    id: string;
+    name: string;
+    [key: string]: any;
+  };
 }
 
 interface Report {

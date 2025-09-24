@@ -3,10 +3,22 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { MapPin, Calendar, DollarSign, Users, Target, TrendingUp } from 'lucide-react';
-import { DemoProject } from '@/data/demoProjects';
 
 interface ProjectOverviewProps {
-  project: DemoProject;
+  project: {
+    id: string;
+    name: string;
+    description?: string;
+    start_date: string;
+    end_date: string;
+    budget?: number;
+    currency?: string;
+    donor?: string;
+    status?: string;
+    sdgs?: number[];
+    location?: any;
+    [key: string]: any;
+  };
 }
 
 export default function ProjectOverview({ project }: ProjectOverviewProps) {
@@ -29,22 +41,41 @@ export default function ProjectOverview({ project }: ProjectOverviewProps) {
     });
   };
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status?: string) => {
     switch (status) {
-      case 'Ongoing':
+      case 'active':
         return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300';
-      case 'Completed':
+      case 'completed':
         return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
-      case 'Planned':
+      case 'planning':
         return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
+      case 'cancelled':
+        return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
       default:
         return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-300';
     }
   };
 
-  // Calculate project progress (demo calculation)
-  const startDate = new Date(project.startDate);
-  const endDate = new Date(project.endDate);
+  const getStatusText = (status?: string) => {
+    const statusMap: Record<string, { en: string; ar: string }> = {
+      planning: { en: 'Planning', ar: 'التخطيط' },
+      active: { en: 'Active', ar: 'نشط' },
+      completed: { en: 'Completed', ar: 'مكتمل' },
+      cancelled: { en: 'Cancelled', ar: 'ملغي' }
+    };
+    return statusMap[status || 'planning']?.[language] || (status || 'Planning');
+  };
+
+  const getLocationText = () => {
+    if (typeof project.location === 'object' && project.location) {
+      return project.location.city || project.location.address || 'Location';
+    }
+    return project.location || 'Not specified';
+  };
+
+  // Calculate project progress
+  const startDate = new Date(project.start_date);
+  const endDate = new Date(project.end_date);
   const currentDate = new Date();
   const totalDuration = endDate.getTime() - startDate.getTime();
   const elapsedDuration = currentDate.getTime() - startDate.getTime();
@@ -52,31 +83,31 @@ export default function ProjectOverview({ project }: ProjectOverviewProps) {
 
   const kpiData = [
     {
-      title: language === 'en' ? 'Total Beneficiaries' : 'إجمالي المستفيدين',
-      value: project.beneficiaries.toLocaleString(),
-      icon: Users,
-      change: '+12%',
-      changeType: 'positive' as const
-    },
-    {
-      title: language === 'en' ? 'Active Indicators' : 'المؤشرات النشطة',
-      value: project.indicatorsCount,
-      icon: Target,
-      change: '+2',
-      changeType: 'positive' as const
-    },
-    {
-      title: language === 'en' ? 'Budget Utilization' : 'استخدام الميزانية',
-      value: '68%',
+      title: language === 'en' ? 'Total Budget' : 'إجمالي الميزانية',
+      value: project.budget ? formatCurrency(project.budget, project.currency || 'USD') : 'N/A',
       icon: DollarSign,
-      change: '+5%',
-      changeType: 'positive' as const
+      change: '',
+      changeType: 'neutral' as const
     },
     {
       title: language === 'en' ? 'Project Progress' : 'تقدم المشروع',
       value: `${Math.round(progressPercentage)}%`,
       icon: TrendingUp,
-      change: 'On Track',
+      change: project.status === 'active' ? (language === 'en' ? 'On Track' : 'على المسار الصحيح') : getStatusText(project.status),
+      changeType: 'neutral' as const
+    },
+    {
+      title: language === 'en' ? 'Duration' : 'المدة',
+      value: `${Math.ceil(totalDuration / (1000 * 60 * 60 * 24))} days`,
+      icon: Calendar,
+      change: '',
+      changeType: 'neutral' as const
+    },
+    {
+      title: language === 'en' ? 'SDGs' : 'أهداف التنمية',
+      value: project.sdgs?.length || 0,
+      icon: Target,
+      change: '',
       changeType: 'neutral' as const
     }
   ];
@@ -91,16 +122,14 @@ export default function ProjectOverview({ project }: ProjectOverviewProps) {
               {language === 'en' ? 'Project Status' : 'حالة المشروع'}
             </CardTitle>
             <Badge className={getStatusColor(project.status)}>
-              {language === 'en' ? project.status : 
-               project.status === 'Ongoing' ? 'جاري' :
-               project.status === 'Completed' ? 'مكتمل' : 'مخطط'}
+              {getStatusText(project.status)}
             </Badge>
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
               <div className="flex items-center text-sm text-muted-foreground">
                 <Calendar className="mr-2 h-4 w-4" />
-                {formatDate(project.startDate)} - {formatDate(project.endDate)}
+                {formatDate(project.start_date)} - {formatDate(project.end_date)}
               </div>
               <Progress value={progressPercentage} className="h-2" />
               <p className="text-xs text-muted-foreground">
@@ -113,14 +142,14 @@ export default function ProjectOverview({ project }: ProjectOverviewProps) {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              {language === 'en' ? 'Project Manager' : 'مدير المشروع'}
+              {language === 'en' ? 'Donor/Funder' : 'المانح/الممول'}
             </CardTitle>
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-lg font-semibold">{project.owner}</div>
+            <div className="text-lg font-semibold">{project.donor || 'Not specified'}</div>
             <p className="text-xs text-muted-foreground">
-              {language === 'en' ? 'Lead Manager' : 'المدير الرئيسي'}
+              {language === 'en' ? 'Project Funder' : 'ممول المشروع'}
             </p>
           </CardContent>
         </Card>
@@ -133,7 +162,7 @@ export default function ProjectOverview({ project }: ProjectOverviewProps) {
             <MapPin className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-lg font-semibold">{project.location}</div>
+            <div className="text-lg font-semibold">{getLocationText()}</div>
             <p className="text-xs text-muted-foreground">
               {language === 'en' ? 'Primary Location' : 'الموقع الأساسي'}
             </p>
@@ -178,24 +207,24 @@ export default function ProjectOverview({ project }: ProjectOverviewProps) {
                 {language === 'en' ? 'Description' : 'الوصف'}
               </label>
               <p className="mt-1">
-                {language === 'en' 
-                  ? `This project aims to create sustainable impact in ${project.location} through comprehensive implementation of social development initiatives.`
-                  : `يهدف هذا المشروع إلى خلق تأثير مستدام في ${project.location} من خلال التنفيذ الشامل لمبادرات التنمية الاجتماعية.`
-                }
+                {project.description || (language === 'en' 
+                  ? `This project aims to create sustainable impact in ${getLocationText()} through comprehensive implementation of social development initiatives.`
+                  : `يهدف هذا المشروع إلى خلق تأثير مستدام في ${getLocationText()} من خلال التنفيذ الشامل لمبادرات التنمية الاجتماعية.`
+                )}
               </p>
             </div>
             <div>
               <label className="text-sm font-medium text-muted-foreground">
                 {language === 'en' ? 'Donor' : 'المانح'}
               </label>
-              <p className="mt-1 font-medium">{project.donor}</p>
+              <p className="mt-1 font-medium">{project.donor || 'Not specified'}</p>
             </div>
             <div>
               <label className="text-sm font-medium text-muted-foreground">
                 {language === 'en' ? 'Total Budget' : 'إجمالي الميزانية'}
               </label>
               <p className="mt-1 text-lg font-semibold">
-                {formatCurrency(project.budget, project.currency)}
+                {project.budget ? formatCurrency(project.budget, project.currency || 'USD') : 'Not specified'}
               </p>
             </div>
           </CardContent>
@@ -207,17 +236,39 @@ export default function ProjectOverview({ project }: ProjectOverviewProps) {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 gap-2">
-              {/* Demo SDGs - in real app this would come from project data */}
-              {[
-                { id: 1, name: 'No Poverty' },
-                { id: 3, name: 'Good Health' },
-                { id: 4, name: 'Quality Education' },
-                { id: 6, name: 'Clean Water' }
-              ].map((sdg) => (
-                <Badge key={sdg.id} variant="outline" className="justify-center p-2">
-                  SDG {sdg.id}: {sdg.name}
-                </Badge>
-              ))}
+              {project.sdgs && project.sdgs.length > 0 ? (
+                project.sdgs.map((sdgId) => {
+                  const sdgNames: Record<number, string> = {
+                    1: 'No Poverty',
+                    2: 'Zero Hunger',
+                    3: 'Good Health',
+                    4: 'Quality Education',
+                    5: 'Gender Equality',
+                    6: 'Clean Water',
+                    7: 'Clean Energy',
+                    8: 'Decent Work',
+                    9: 'Innovation',
+                    10: 'Reduced Inequalities',
+                    11: 'Sustainable Cities',
+                    12: 'Responsible Consumption',
+                    13: 'Climate Action',
+                    14: 'Life Below Water',
+                    15: 'Life on Land',
+                    16: 'Peace & Justice',
+                    17: 'Partnerships'
+                  };
+                  
+                  return (
+                    <Badge key={sdgId} variant="outline" className="justify-center p-2">
+                      SDG {sdgId}: {sdgNames[sdgId] || `Goal ${sdgId}`}
+                    </Badge>
+                  );
+                })
+              ) : (
+                <p className="text-muted-foreground text-sm col-span-2 text-center py-4">
+                  {language === 'en' ? 'No SDGs specified' : 'لم يتم تحديد أهداف التنمية المستدامة'}
+                </p>
+              )}
             </div>
           </CardContent>
         </Card>

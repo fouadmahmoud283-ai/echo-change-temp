@@ -10,7 +10,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Plus, Edit, Trash2, MapPin, Users, Search, X } from 'lucide-react';
-import { DemoProject } from '@/data/demoProjects';
 import { useBeneficiaries } from '@/hooks/useBeneficiaries';
 import { useToast } from '@/hooks/use-toast';
 import { useForm } from 'react-hook-form';
@@ -19,7 +18,11 @@ import { z } from 'zod';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 
 interface ProjectBeneficiariesProps {
-  project: DemoProject;
+  project: {
+    id: string;
+    name: string;
+    [key: string]: any;
+  };
 }
 
 // UN SDGs list
@@ -142,22 +145,40 @@ export default function ProjectBeneficiaries({ project }: ProjectBeneficiariesPr
 
   const onSubmit = async (data: BeneficiaryFormData) => {
     try {
-      // Ensure group_name is provided
-      if (!data.group_name) {
+      // Validate required fields
+      if (!data.group_name?.trim()) {
         toast({
-          title: language === 'en' ? 'Error' : 'خطأ',
+          title: language === 'en' ? 'Validation Error' : 'خطأ في التحقق',
           description: language === 'en' ? 'Group name is required' : 'اسم المجموعة مطلوب',
           variant: 'destructive',
         });
         return;
       }
 
+      if (!data.location?.trim()) {
+        toast({
+          title: language === 'en' ? 'Validation Error' : 'خطأ في التحقق',
+          description: language === 'en' ? 'Location is required' : 'الموقع مطلوب',
+          variant: 'destructive',
+        });
+        return;
+      }
+
+      if (!data.count || data.count < 1) {
+        toast({
+          title: language === 'en' ? 'Validation Error' : 'خطأ في التحقق',
+          description: language === 'en' ? 'Count must be at least 1' : 'العدد يجب أن يكون 1 على الأقل',
+          variant: 'destructive',
+        });
+        return;
+      }
+
       const beneficiaryData = {
-        group_name: data.group_name,
-        description: data.description,
+        group_name: data.group_name.trim(),
+        description: data.description?.trim() || null,
         count: data.count,
-        location: data.location,
-        category: data.category,
+        location: data.location.trim(),
+        category: data.category || null,
         sdgs: data.sdgs || [],
       };
 
@@ -176,10 +197,29 @@ export default function ProjectBeneficiaries({ project }: ProjectBeneficiariesPr
       }
       setIsDialogOpen(false);
       form.reset();
-    } catch (error) {
+    } catch (error: any) {
+      console.error('Beneficiary save error:', error);
+      
+      let errorMessage = language === 'en' ? 'Failed to save beneficiary group' : 'فشل في حفظ مجموعة المستفيدين';
+      
+      // Handle specific error cases
+      if (error?.message?.includes('invalid input syntax for type uuid')) {
+        errorMessage = language === 'en' 
+          ? 'Invalid project ID. Please refresh the page and try again.' 
+          : 'معرف المشروع غير صحيح. يرجى تحديث الصفحة والمحاولة مرة أخرى.';
+      } else if (error?.message?.includes('violates foreign key constraint')) {
+        errorMessage = language === 'en' 
+          ? 'Project not found. Please return to projects page.' 
+          : 'المشروع غير موجود. يرجى العودة إلى صفحة المشاريع.';
+      } else if (error?.message?.includes('duplicate key')) {
+        errorMessage = language === 'en' 
+          ? 'A beneficiary group with this name already exists.' 
+          : 'مجموعة المستفيدين بهذا الاسم موجودة بالفعل.';
+      }
+
       toast({
         title: language === 'en' ? 'Error' : 'خطأ',
-        description: language === 'en' ? 'Failed to save beneficiary group' : 'فشل في حفظ مجموعة المستفيدين',
+        description: errorMessage,
         variant: 'destructive',
       });
     }

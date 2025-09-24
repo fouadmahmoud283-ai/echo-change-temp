@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useProject } from '@/hooks/useProjects';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowLeft, BarChart3, Users, Target, Workflow, UserCheck, FileText, Download } from 'lucide-react';
-import { demoProjects } from '@/data/demoProjects';
 
 // Import tab components
 import ProjectOverview from '@/components/ProjectDetails/ProjectOverview';
@@ -22,15 +23,36 @@ export default function ProjectDetails() {
   const { language } = useLanguage();
   const [activeTab, setActiveTab] = useState('overview');
 
-  // Find project by ID
-  const project = demoProjects.find(p => p.id === id);
+  // Get project from database
+  const { project, isLoading, error } = useProject(id || '');
 
-  if (!project) {
+  if (isLoading) {
+    return (
+      <div className="p-6 space-y-6">
+        <div className="flex items-center gap-4">
+          <Skeleton className="h-10 w-32" />
+          <div className="space-y-2">
+            <Skeleton className="h-8 w-64" />
+            <Skeleton className="h-4 w-32" />
+          </div>
+        </div>
+        <Skeleton className="h-96 w-full" />
+      </div>
+    );
+  }
+
+  if (error || !project) {
     return (
       <div className="p-6 text-center">
         <h1 className="text-2xl font-bold mb-4">
           {language === 'en' ? 'Project Not Found' : 'لم يتم العثور على المشروع'}
         </h1>
+        <p className="text-muted-foreground mb-4">
+          {language === 'en' 
+            ? 'The project you are looking for does not exist or you do not have access to it.'
+            : 'المشروع الذي تبحث عنه غير موجود أو ليس لديك صلاحية للوصول إليه.'
+          }
+        </p>
         <Button asChild>
           <Link to="/projects">
             {language === 'en' ? 'Back to Projects' : 'العودة إلى المشاريع'}
@@ -98,7 +120,9 @@ export default function ProjectDetails() {
           </Button>
           <div>
             <h1 className="text-3xl font-bold tracking-tight">{project.name}</h1>
-            <p className="text-muted-foreground">{project.projectId}</p>
+            <p className="text-muted-foreground">
+              {language === 'en' ? 'Project ID:' : 'معرف المشروع:'} {project.id}
+            </p>
           </div>
         </div>
       </div>

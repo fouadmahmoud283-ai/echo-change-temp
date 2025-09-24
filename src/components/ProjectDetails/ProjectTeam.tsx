@@ -11,10 +11,12 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Plus, Edit, Trash2, Users, UserCheck, Mail, Phone, Search } from 'lucide-react';
-import { DemoProject } from '@/data/demoProjects';
-
 interface ProjectTeamProps {
-  project: DemoProject;
+  project: {
+    id: string;
+    name: string;
+    [key: string]: any;
+  };
 }
 
 interface TeamMember {

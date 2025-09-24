@@ -10,10 +10,12 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Edit, Trash2, FileText, Users, BarChart3, Bot, Search, Play, Pause, Eye } from 'lucide-react';
-import { DemoProject } from '@/data/demoProjects';
-
 interface ProjectSurveysProps {
-  project: DemoProject;
+  project: {
+    id: string;
+    name: string;
+    [key: string]: any;
+  };
 }
 
 interface Survey {
