@@ -1,0 +1,343 @@
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { useReportData } from '@/hooks/useReportData';
+import { SavedReport } from '@/hooks/useSavedReports';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from 'recharts';
+import { format } from 'date-fns';
+import { Download, ArrowLeft, Calendar, Users, Target, FileText, Sparkles } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
+import { toast } from 'sonner';
+
+interface ReportViewProps {
+  report: SavedReport;
+  onBack: () => void;
+}
+
+const COLORS = ['hsl(var(--primary))', 'hsl(var(--secondary))', 'hsl(var(--accent))', 'hsl(var(--muted))'];
+
+export const ReportView = ({ report, onBack }: ReportViewProps) => {
+  const { language, t } = useLanguage();
+  const { data: reportData, isLoading } = useReportData(report.project_id, report.filters);
+
+  const handleExport = (format: 'pdf' | 'excel' | 'word') => {
+    toast.info(t(`Exporting to ${format.toUpperCase()}...`));
+  };
+
+  const handleGenerateAINarrative = () => {
+    toast.info(t('Generating AI narrative...'));
+  };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="flex justify-between items-center">
+          <Skeleton className="h-8 w-64" />
+          <div className="flex gap-2">
+            <Skeleton className="h-10 w-20" />
+            <Skeleton className="h-10 w-20" />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          {[...Array(4)].map((_, i) => (
+            <Card key={i}>
+              <CardContent className="p-6">
+                <Skeleton className="h-12 w-12 mb-4" />
+                <Skeleton className="h-6 w-16 mb-2" />
+                <Skeleton className="h-4 w-24" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (!reportData) return null;
+
+  const avgProgress = reportData.indicators.length > 0
+    ? Math.round(reportData.indicators.reduce((sum, ind) => sum + ind.progress, 0) / reportData.indicators.length)
+    : 0;
+
+  return (
+    <div className={`space-y-6 ${language === 'ar' ? 'rtl' : 'ltr'}`}>
+      {/* Report Header */}
+      <div className="flex justify-between items-start">
+        <div>
+          <Button variant="ghost" onClick={onBack} className="mb-4 flex items-center gap-2">
+            <ArrowLeft className="h-4 w-4" />
+            {t('Back to Reports')}
+          </Button>
+          <div className="space-y-2">
+            <h1 className="text-2xl font-bold">{report.title}</h1>
+            {report.description && (
+              <p className="text-muted-foreground">{report.description}</p>
+            )}
+            <div className="flex items-center gap-4 text-sm text-muted-foreground">
+              <div className="flex items-center gap-1">
+                <Calendar className="h-4 w-4" />
+                {format(new Date(report.created_at), 'PPP')}
+              </div>
+              {report.filters.dateRange?.from && (
+                <div className="flex items-center gap-1">
+                  <span>Data from:</span>
+                  <span>{format(new Date(report.filters.dateRange.from), 'PPP')}</span>
+                  {report.filters.dateRange.to && (
+                    <>
+                      <span>to</span>
+                      <span>{format(new Date(report.filters.dateRange.to), 'PPP')}</span>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={handleGenerateAINarrative} className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4" />
+            {t('AI Summary')}
+          </Button>
+          <Button onClick={() => handleExport('pdf')} className="flex items-center gap-2">
+            <Download className="h-4 w-4" />
+            {t('Export')}
+          </Button>
+        </div>
+      </div>
+
+      {/* Key Metrics */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Card className="bg-gradient-to-br from-primary/10 to-primary/5">
+          <CardContent className="p-6">
+            <div className="flex items-center space-x-2">
+              <Users className="h-8 w-8 text-primary" />
+              <div>
+                <p className="text-2xl font-bold">{reportData.beneficiaries.total.toLocaleString()}</p>
+                <p className="text-sm text-muted-foreground">{t('Total Beneficiaries')}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-secondary/10 to-secondary/5">
+          <CardContent className="p-6">
+            <div className="flex items-center space-x-2">
+              <Target className="h-8 w-8 text-secondary" />
+              <div>
+                <p className="text-2xl font-bold">{reportData.indicators.length}</p>
+                <p className="text-sm text-muted-foreground">{t('Indicators')}</p>
+                <div className="mt-2">
+                  <Progress value={avgProgress} className="h-2" />
+                  <p className="text-xs text-muted-foreground mt-1">{avgProgress}% {t('Average Progress')}</p>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-accent/10 to-accent/5">
+          <CardContent className="p-6">
+            <div className="flex items-center space-x-2">
+              <FileText className="h-8 w-8 text-accent" />
+              <div>
+                <p className="text-2xl font-bold">{reportData.surveys.responses}</p>
+                <p className="text-sm text-muted-foreground">{t('Survey Responses')}</p>
+                <p className="text-xs text-muted-foreground">
+                  {reportData.surveys.completionRate}% {t('Completion Rate')}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-muted/10 to-muted/5">
+          <CardContent className="p-6">
+            <div className="flex items-center space-x-2">
+              <Users className="h-8 w-8 text-muted-foreground" />
+              <div>
+                <p className="text-2xl font-bold">{reportData.team.total}</p>
+                <p className="text-sm text-muted-foreground">{t('Team Members')}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Project Overview */}
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('Project Overview')}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div>
+              <h4 className="font-semibold mb-3">{t('Project Details')}</h4>
+              <div className="space-y-2 text-sm">
+                <div><span className="font-medium">{t('Status')}:</span> <Badge>{reportData.project.status}</Badge></div>
+                <div><span className="font-medium">{t('Start Date')}:</span> {format(new Date(reportData.project.start_date), 'PPP')}</div>
+                <div><span className="font-medium">{t('End Date')}:</span> {format(new Date(reportData.project.end_date), 'PPP')}</div>
+                {reportData.project.budget && (
+                  <div><span className="font-medium">{t('Budget')}:</span> {reportData.project.budget.toLocaleString()} {reportData.project.currency}</div>
+                )}
+              </div>
+            </div>
+            
+            <div>
+              <h4 className="font-semibold mb-3">{t('Logframe Elements')}</h4>
+              <div className="space-y-2 text-sm">
+                <div>{t('Goals')}: {reportData.logframe.goals}</div>
+                <div>{t('Outcomes')}: {reportData.logframe.outcomes}</div>
+                <div>{t('Outputs')}: {reportData.logframe.outputs}</div>
+                <div>{t('Activities')}: {reportData.logframe.activities}</div>
+              </div>
+            </div>
+
+            <div>
+              <h4 className="font-semibold mb-3">{t('Data Collection')}</h4>
+              <div className="space-y-2 text-sm">
+                <div>{t('Active Surveys')}: {reportData.surveys.total}</div>
+                <div>{t('Total Responses')}: {reportData.surveys.responses}</div>
+                <div>{t('Completion Rate')}: {reportData.surveys.completionRate}%</div>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Charts Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Beneficiaries by Category */}
+        {reportData.beneficiaries.byCategory.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">{t('Beneficiaries by Category')}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={reportData.beneficiaries.byCategory}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="category" />
+                  <YAxis />
+                  <Tooltip />
+                  <Bar dataKey="count" fill="hsl(var(--primary))" />
+                </BarChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Team Composition */}
+        {reportData.team.byRole.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">{t('Team Composition')}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={300}>
+                <PieChart>
+                  <Pie
+                    data={reportData.team.byRole}
+                    cx="50%"
+                    cy="50%"
+                    labelLine={false}
+                    label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                    outerRadius={80}
+                    fill="#8884d8"
+                    dataKey="count"
+                  >
+                    {reportData.team.byRole.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+
+      {/* Indicators Progress Table */}
+      {reportData.indicators.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('Indicators Performance')}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t('Indicator')}</TableHead>
+                    <TableHead>{t('Type')}</TableHead>
+                    <TableHead>{t('Target')}</TableHead>
+                    <TableHead>{t('Actual')}</TableHead>
+                    <TableHead>{t('Progress')}</TableHead>
+                    <TableHead>{t('Status')}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {reportData.indicators.map((indicator) => (
+                    <TableRow key={indicator.id}>
+                      <TableCell className="font-medium">{indicator.name}</TableCell>
+                      <TableCell>
+                        <Badge variant="outline">{indicator.type}</Badge>
+                      </TableCell>
+                      <TableCell>{indicator.target_value} {indicator.unit}</TableCell>
+                      <TableCell>{indicator.actual_value} {indicator.unit}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Progress value={indicator.progress} className="w-16 h-2" />
+                          <span className="text-sm">{indicator.progress}%</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge 
+                          variant={
+                            indicator.progress >= 80 ? 'default' : 
+                            indicator.progress >= 50 ? 'secondary' : 
+                            'destructive'
+                          }
+                        >
+                          {indicator.progress >= 80 ? t('On Track') : 
+                           indicator.progress >= 50 ? t('At Risk') : 
+                           t('Behind')}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Export Options */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">{t('Export Options')}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-wrap gap-3">
+            <Button onClick={() => handleExport('pdf')} className="flex items-center gap-2">
+              <Download className="h-4 w-4" />
+              {t('Export as PDF')}
+            </Button>
+            <Button onClick={() => handleExport('excel')} variant="outline" className="flex items-center gap-2">
+              <Download className="h-4 w-4" />
+              {t('Export as Excel')}
+            </Button>
+            <Button onClick={() => handleExport('word')} variant="outline" className="flex items-center gap-2">
+              <Download className="h-4 w-4" />
+              {t('Export as Word')}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
