@@ -37,8 +37,8 @@ export const ReportBuilder = ({ projectId, onClose, editingReport }: ReportBuild
   const [title, setTitle] = useState(editingReport?.title || '');
   const [description, setDescription] = useState(editingReport?.description || '');
   const [dateRange, setDateRange] = useState<{ from?: Date; to?: Date }>({
-    from: editingReport?.filters.dateRange?.from,
-    to: editingReport?.filters.dateRange?.to,
+    from: editingReport?.filters.dateRange?.from ? new Date(editingReport.filters.dateRange.from) : undefined,
+    to: editingReport?.filters.dateRange?.to ? new Date(editingReport.filters.dateRange.to) : undefined,
   });
   const [selectedIndicators, setSelectedIndicators] = useState<string[]>(
     editingReport?.filters.indicators || []
@@ -55,7 +55,10 @@ export const ReportBuilder = ({ projectId, onClose, editingReport }: ReportBuild
   const [reportFormat, setReportFormat] = useState<'table' | 'charts' | 'narrative'>('table');
 
   const { data: reportData } = useReportData(projectId, {
-    dateRange,
+    dateRange: {
+      from: dateRange.from?.toISOString(),
+      to: dateRange.to?.toISOString(),
+    },
     indicators: selectedIndicators,
     beneficiaries: selectedBeneficiaries,
     surveys: selectedSurveys,
@@ -93,7 +96,10 @@ export const ReportBuilder = ({ projectId, onClose, editingReport }: ReportBuild
       title: title.trim(),
       description: description.trim(),
       filters: {
-        dateRange,
+        dateRange: {
+          from: dateRange.from?.toISOString(),
+          to: dateRange.to?.toISOString(),
+        },
         indicators: selectedIndicators,
         beneficiaries: selectedBeneficiaries,
         surveys: selectedSurveys,

@@ -18,7 +18,8 @@ interface SavedReportsListProps {
 }
 
 export const SavedReportsList = ({ projectId, onEditReport, onViewReport }: SavedReportsListProps) => {
-  const { language, t } = useLanguage();
+  const { language } = useLanguage();
+  const t = (key: string) => key; // Temporary translation function
   const { savedReports, isLoading, deleteSavedReport } = useSavedReports(projectId);
   
   const [searchTerm, setSearchTerm] = useState('');

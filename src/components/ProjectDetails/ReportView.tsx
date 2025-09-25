@@ -20,7 +20,8 @@ interface ReportViewProps {
 const COLORS = ['hsl(var(--primary))', 'hsl(var(--secondary))', 'hsl(var(--accent))', 'hsl(var(--muted))'];
 
 export const ReportView = ({ report, onBack }: ReportViewProps) => {
-  const { language, t } = useLanguage();
+  const { language } = useLanguage();
+  const t = (key: string) => key; // Temporary translation function
   const { data: reportData, isLoading } = useReportData(report.project_id, report.filters);
 
   const handleExport = (format: 'pdf' | 'excel' | 'word') => {

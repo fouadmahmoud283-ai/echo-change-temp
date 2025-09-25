@@ -17,7 +17,8 @@ interface ReportsDashboardProps {
 const COLORS = ['hsl(var(--primary))', 'hsl(var(--secondary))', 'hsl(var(--accent))', 'hsl(var(--muted))'];
 
 export const ReportsDashboard = ({ projectId, onOpenReportBuilder, onOpenSavedReports }: ReportsDashboardProps) => {
-  const { language, t } = useLanguage();
+  const { language } = useLanguage();
+  const t = (key: string) => key; // Temporary translation function
   const { data: reportData, isLoading } = useReportData(projectId);
 
   if (isLoading) {

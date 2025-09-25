@@ -197,7 +197,7 @@ export const useReportData = (projectId: string, filters?: SavedReport['filters'
           status: project.status,
           budget: project.budget,
           currency: project.currency,
-          sdgs: project.sdgs || [],
+          sdgs: project.sdgs?.map(String) || [],
         },
         beneficiaries: {
           total: totalBeneficiaries,
