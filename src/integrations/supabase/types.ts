@@ -503,6 +503,45 @@ export type Database = {
         }
         Relationships: []
       }
+      survey_answers: {
+        Row: {
+          answer_value: Json
+          created_at: string
+          id: string
+          question_id: string
+          response_id: string
+        }
+        Insert: {
+          answer_value?: Json
+          created_at?: string
+          id?: string
+          question_id: string
+          response_id: string
+        }
+        Update: {
+          answer_value?: Json
+          created_at?: string
+          id?: string
+          question_id?: string
+          response_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "survey_answers_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "survey_questions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "survey_answers_response_id_fkey"
+            columns: ["response_id"]
+            isOneToOne: false
+            referencedRelation: "survey_responses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       survey_questions: {
         Row: {
           created_at: string
@@ -599,6 +638,7 @@ export type Database = {
           is_active: boolean | null
           project_id: string | null
           questions: Json
+          status: string
           title: string
           updated_at: string
         }
@@ -610,6 +650,7 @@ export type Database = {
           is_active?: boolean | null
           project_id?: string | null
           questions?: Json
+          status?: string
           title: string
           updated_at?: string
         }
@@ -621,6 +662,7 @@ export type Database = {
           is_active?: boolean | null
           project_id?: string | null
           questions?: Json
+          status?: string
           title?: string
           updated_at?: string
         }

@@ -1,0 +1,570 @@
+import { useState } from 'react';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { Plus, Edit, Trash2, GripVertical, Eye, Save, Sparkles } from 'lucide-react';
+import { useSurvey, CreateQuestionData, SurveyQuestion } from '@/hooks/useSurveys';
+
+interface SurveyBuilderProps {
+  surveyId: string;
+}
+
+export default function SurveyBuilder({ surveyId }: SurveyBuilderProps) {
+  const { language } = useLanguage();
+  const [isAddingQuestion, setIsAddingQuestion] = useState(false);
+  const [editingQuestion, setEditingQuestion] = useState<SurveyQuestion | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
+
+  const {
+    survey,
+    isLoading,
+    addQuestion,
+    updateQuestion,
+    deleteQuestion
+  } = useSurvey(surveyId);
+
+  if (isLoading) {
+    return <div className="animate-pulse space-y-4">
+      {[...Array(3)].map((_, i) => (
+        <div key={i} className="h-24 bg-muted rounded-lg"></div>
+      ))}
+    </div>;
+  }
+
+  if (!survey) {
+    return <div className="text-center py-8">
+      <p className="text-muted-foreground">
+        {language === 'en' ? 'Survey not found' : 'لم يتم العثور على الاستطلاع'}
+      </p>
+    </div>;
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Survey Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold">{survey.title}</h2>
+          <p className="text-muted-foreground">{survey.description}</p>
+          <Badge variant={survey.status === 'published' ? 'default' : 'secondary'} className="mt-2">
+            {survey.status === 'draft' ? (language === 'en' ? 'Draft' : 'مسودة') :
+             survey.status === 'published' ? (language === 'en' ? 'Published' : 'منشور') :
+             (language === 'en' ? 'Closed' : 'مغلق')}
+          </Badge>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setShowPreview(true)}>
+            <Eye className="h-4 w-4 mr-2" />
+            {language === 'en' ? 'Preview' : 'معاينة'}
+          </Button>
+          <Button>
+            <Save className="h-4 w-4 mr-2" />
+            {language === 'en' ? 'Save & Publish' : 'حفظ ونشر'}
+          </Button>
+        </div>
+      </div>
+
+      {/* AI Assistant */}
+      <Card className="border-dashed border-2 border-primary/20">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-primary" />
+            {language === 'en' ? 'AI Survey Assistant' : 'مساعد الاستطلاع الذكي'}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground mb-4">
+            {language === 'en' 
+              ? 'Let AI help you create survey questions based on your project indicators and logframe.'
+              : 'دع الذكاء الاصطناعي يساعدك في إنشاء أسئلة الاستطلاع بناءً على مؤشرات المشروع والإطار المنطقي.'
+            }
+          </p>
+          <Button variant="outline" size="sm">
+            <Sparkles className="h-4 w-4 mr-2" />
+            {language === 'en' ? 'Generate Questions' : 'توليد الأسئلة'}
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* Questions List */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-semibold">
+            {language === 'en' ? 'Survey Questions' : 'أسئلة الاستطلاع'}
+          </h3>
+          <Button onClick={() => setIsAddingQuestion(true)}>
+            <Plus className="h-4 w-4 mr-2" />
+            {language === 'en' ? 'Add Question' : 'إضافة سؤال'}
+          </Button>
+        </div>
+
+        {survey.questions?.length === 0 ? (
+          <Card className="border-dashed border-2">
+            <CardContent className="flex flex-col items-center justify-center py-12">
+              <p className="text-muted-foreground mb-4">
+                {language === 'en' 
+                  ? 'No questions added yet. Start building your survey!'
+                  : 'لم تتم إضافة أسئلة بعد. ابدأ في بناء استطلاعك!'
+                }
+              </p>
+              <Button onClick={() => setIsAddingQuestion(true)}>
+                <Plus className="h-4 w-4 mr-2" />
+                {language === 'en' ? 'Add Your First Question' : 'أضف سؤالك الأول'}
+              </Button>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="space-y-3">
+            {survey.questions?.map((question, index) => (
+              <QuestionCard
+                key={question.id}
+                question={question}
+                index={index}
+                onEdit={setEditingQuestion}
+                onDelete={(id) => deleteQuestion.mutate(id)}
+                language={language}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Add/Edit Question Dialog */}
+      <QuestionDialog
+        isOpen={isAddingQuestion || !!editingQuestion}
+        onClose={() => {
+          setIsAddingQuestion(false);
+          setEditingQuestion(null);
+        }}
+        onSubmit={(data) => {
+          if (editingQuestion) {
+            updateQuestion.mutate({ questionId: editingQuestion.id, updates: data });
+        } else {
+          const newQuestion: CreateQuestionData = {
+            question_text: data.question_text || '',
+            question_type: data.question_type || 'text',
+            is_required: data.is_required || false,
+            options: data.options,
+            order_index: survey.questions?.length || 0
+          };
+          addQuestion.mutate(newQuestion);
+        }
+        }}
+        question={editingQuestion}
+        isLoading={addQuestion.isPending || updateQuestion.isPending}
+        language={language}
+      />
+
+      {/* Survey Preview Dialog */}
+      <SurveyPreview
+        isOpen={showPreview}
+        onClose={() => setShowPreview(false)}
+        survey={survey}
+        language={language}
+      />
+    </div>
+  );
+}
+
+interface QuestionCardProps {
+  question: SurveyQuestion;
+  index: number;
+  onEdit: (question: SurveyQuestion) => void;
+  onDelete: (id: string) => void;
+  language: string;
+}
+
+function QuestionCard({ question, index, onEdit, onDelete, language }: QuestionCardProps) {
+  return (
+    <Card className="group hover:shadow-md transition-shadow">
+      <CardContent className="p-4">
+        <div className="flex items-start gap-4">
+          <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+            <GripVertical className="h-4 w-4 text-muted-foreground cursor-move" />
+          </div>
+          
+          <div className="flex-1">
+            <div className="flex items-center gap-2 mb-2">
+              <Badge variant="outline" className="text-xs">
+                {index + 1}
+              </Badge>
+              <Badge variant="secondary" className="text-xs">
+                {getQuestionTypeLabel(question.question_type, language)}
+              </Badge>
+              {question.is_required && (
+                <Badge variant="destructive" className="text-xs">
+                  {language === 'en' ? 'Required' : 'مطلوب'}
+                </Badge>
+              )}
+            </div>
+            
+            <h4 className="font-medium mb-2">{question.question_text}</h4>
+            
+            {question.options && question.options.length > 0 && (
+              <div className="flex flex-wrap gap-1">
+                {question.options.map((option: string, i: number) => (
+                  <Badge key={i} variant="outline" className="text-xs">
+                    {option}
+                  </Badge>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+            <Button variant="ghost" size="sm" onClick={() => onEdit(question)}>
+              <Edit className="h-4 w-4" />
+            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="ghost" size="sm" className="text-red-600 hover:text-red-700">
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>
+                    {language === 'en' ? 'Delete Question' : 'حذف السؤال'}
+                  </AlertDialogTitle>
+                  <AlertDialogDescription>
+                    {language === 'en'
+                      ? 'Are you sure you want to delete this question? This action cannot be undone.'
+                      : 'هل أنت متأكد من حذف هذا السؤال؟ لا يمكن التراجع عن هذا الإجراء.'
+                    }
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>
+                    {language === 'en' ? 'Cancel' : 'إلغاء'}
+                  </AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() => onDelete(question.id)}
+                    className="bg-red-600 hover:bg-red-700"
+                  >
+                    {language === 'en' ? 'Delete' : 'حذف'}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+interface QuestionDialogProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSubmit: (data: Partial<CreateQuestionData>) => void;
+  question?: SurveyQuestion | null;
+  isLoading?: boolean;
+  language: string;
+}
+
+function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, language }: QuestionDialogProps) {
+  const [questionText, setQuestionText] = useState(question?.question_text || '');
+  const [questionType, setQuestionType] = useState<SurveyQuestion['question_type']>(question?.question_type || 'text');
+  const [isRequired, setIsRequired] = useState(question?.is_required || false);
+  const [options, setOptions] = useState<string[]>(question?.options || []);
+  const [newOption, setNewOption] = useState('');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    const data: Partial<CreateQuestionData> = {
+      question_text: questionText,
+      question_type: questionType as any,
+      is_required: isRequired,
+      options: needsOptions(questionType) ? options : undefined
+    };
+
+    onSubmit(data);
+    
+    if (!question) {
+      setQuestionText('');
+      setQuestionType('text');
+      setIsRequired(false);
+      setOptions([]);
+    }
+    onClose();
+  };
+
+  const addOption = () => {
+    if (newOption.trim()) {
+      setOptions([...options, newOption.trim()]);
+      setNewOption('');
+    }
+  };
+
+  const removeOption = (index: number) => {
+    setOptions(options.filter((_, i) => i !== index));
+  };
+
+  const needsOptions = (type: string) => {
+    return ['multiple_choice', 'checkbox', 'likert_scale'].includes(type);
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>
+            {question 
+              ? (language === 'en' ? 'Edit Question' : 'تعديل السؤال')
+              : (language === 'en' ? 'Add Question' : 'إضافة سؤال')
+            }
+          </DialogTitle>
+          <DialogDescription>
+            {language === 'en'
+              ? 'Create or edit a survey question with different response types.'
+              : 'إنشاء أو تعديل سؤال الاستطلاع مع أنواع استجابة مختلفة.'
+            }
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="questionText">
+              {language === 'en' ? 'Question Text' : 'نص السؤال'}
+            </Label>
+            <Textarea
+              id="questionText"
+              value={questionText}
+              onChange={(e) => setQuestionText(e.target.value)}
+              placeholder={language === 'en' ? 'Enter your question...' : 'أدخل سؤالك...'}
+              required
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="questionType">
+              {language === 'en' ? 'Question Type' : 'نوع السؤال'}
+            </Label>
+            <Select value={questionType} onValueChange={(value) => setQuestionType(value as SurveyQuestion['question_type'])}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="text">{language === 'en' ? 'Text' : 'نص'}</SelectItem>
+                <SelectItem value="numeric">{language === 'en' ? 'Number' : 'رقم'}</SelectItem>
+                <SelectItem value="percentage">{language === 'en' ? 'Percentage' : 'نسبة مئوية'}</SelectItem>
+                <SelectItem value="date">{language === 'en' ? 'Date' : 'تاريخ'}</SelectItem>
+                <SelectItem value="yes_no">{language === 'en' ? 'Yes/No' : 'نعم/لا'}</SelectItem>
+                <SelectItem value="multiple_choice">{language === 'en' ? 'Multiple Choice' : 'اختيار متعدد'}</SelectItem>
+                <SelectItem value="checkbox">{language === 'en' ? 'Checkbox' : 'مربع اختيار'}</SelectItem>
+                <SelectItem value="likert_scale">{language === 'en' ? 'Likert Scale' : 'مقياس ليكرت'}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {needsOptions(questionType) && (
+            <div className="space-y-2">
+              <Label>
+                {language === 'en' ? 'Options' : 'الخيارات'}
+              </Label>
+              <div className="space-y-2">
+                {options.map((option, index) => (
+                  <div key={index} className="flex items-center gap-2">
+                    <Input value={option} readOnly />
+                    <Button 
+                      type="button" 
+                      variant="ghost" 
+                      size="sm"
+                      onClick={() => removeOption(index)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))}
+                <div className="flex gap-2">
+                  <Input
+                    value={newOption}
+                    onChange={(e) => setNewOption(e.target.value)}
+                    placeholder={language === 'en' ? 'Add option...' : 'إضافة خيار...'}
+                    onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addOption())}
+                  />
+                  <Button type="button" onClick={addOption} variant="outline">
+                    <Plus className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="flex items-center space-x-2">
+            <Switch
+              id="required"
+              checked={isRequired}
+              onCheckedChange={setIsRequired}
+            />
+            <Label htmlFor="required">
+              {language === 'en' ? 'Required question' : 'سؤال مطلوب'}
+            </Label>
+          </div>
+
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={onClose}>
+              {language === 'en' ? 'Cancel' : 'إلغاء'}
+            </Button>
+            <Button type="submit" disabled={isLoading}>
+              {isLoading 
+                ? (language === 'en' ? 'Saving...' : 'جاري الحفظ...')
+                : question
+                  ? (language === 'en' ? 'Update' : 'تحديث')
+                  : (language === 'en' ? 'Add Question' : 'إضافة سؤال')
+              }
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+interface SurveyPreviewProps {
+  isOpen: boolean;
+  onClose: () => void;
+  survey: any;
+  language: string;
+}
+
+function SurveyPreview({ isOpen, onClose, survey, language }: SurveyPreviewProps) {
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>
+            {language === 'en' ? 'Survey Preview' : 'معاينة الاستطلاع'}
+          </DialogTitle>
+          <DialogDescription>
+            {language === 'en'
+              ? 'This is how your survey will appear to respondents.'
+              : 'هذه هي الطريقة التي سيظهر بها الاستطلاع للمستجيبين.'
+            }
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-6">
+          <div>
+            <h2 className="text-xl font-bold mb-2">{survey.title}</h2>
+            {survey.description && (
+              <p className="text-muted-foreground">{survey.description}</p>
+            )}
+          </div>
+
+          <div className="space-y-4">
+            {survey.questions?.map((question: SurveyQuestion, index: number) => (
+              <Card key={question.id}>
+                <CardContent className="p-4">
+                  <div className="flex items-start gap-2 mb-3">
+                    <span className="text-sm font-medium">{index + 1}.</span>
+                    <div className="flex-1">
+                      <p className="font-medium">{question.question_text}</p>
+                      {question.is_required && (
+                        <span className="text-red-500 text-sm">*</span>
+                      )}
+                    </div>
+                  </div>
+                  
+                  <div className="ml-6">
+                    {renderPreviewInput(question, language)}
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          <div className="flex justify-end">
+            <Button onClick={onClose}>
+              {language === 'en' ? 'Close Preview' : 'إغلاق المعاينة'}
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function renderPreviewInput(question: SurveyQuestion, language: string) {
+  switch (question.question_type) {
+    case 'text':
+      return <Input placeholder={language === 'en' ? 'Type your answer...' : 'اكتب إجابتك...'} disabled />;
+    case 'numeric':
+    case 'percentage':
+      return <Input type="number" placeholder="0" disabled />;
+    case 'date':
+      return <Input type="date" disabled />;
+    case 'yes_no':
+      return (
+        <div className="space-y-2">
+          <label className="flex items-center gap-2">
+            <input type="radio" name={question.id} disabled />
+            {language === 'en' ? 'Yes' : 'نعم'}
+          </label>
+          <label className="flex items-center gap-2">
+            <input type="radio" name={question.id} disabled />
+            {language === 'en' ? 'No' : 'لا'}
+          </label>
+        </div>
+      );
+    case 'multiple_choice':
+      return (
+        <div className="space-y-2">
+          {question.options?.map((option: string, i: number) => (
+            <label key={i} className="flex items-center gap-2">
+              <input type="radio" name={question.id} disabled />
+              {option}
+            </label>
+          ))}
+        </div>
+      );
+    case 'checkbox':
+      return (
+        <div className="space-y-2">
+          {question.options?.map((option: string, i: number) => (
+            <label key={i} className="flex items-center gap-2">
+              <input type="checkbox" disabled />
+              {option}
+            </label>
+          ))}
+        </div>
+      );
+    case 'likert_scale':
+      return (
+        <div className="flex justify-between items-center">
+          {['1', '2', '3', '4', '5'].map(value => (
+            <label key={value} className="flex flex-col items-center gap-1">
+              <input type="radio" name={question.id} disabled />
+              <span className="text-sm">{value}</span>
+            </label>
+          ))}
+        </div>
+      );
+    default:
+      return <Input placeholder={language === 'en' ? 'Type your answer...' : 'اكتب إجابتك...'} disabled />;
+  }
+}
+
+function getQuestionTypeLabel(type: string, language: string): string {
+  const labels: Record<string, Record<string, string>> = {
+    text: { en: 'Text', ar: 'نص' },
+    numeric: { en: 'Number', ar: 'رقم' },
+    percentage: { en: 'Percentage', ar: 'نسبة مئوية' },
+    date: { en: 'Date', ar: 'تاريخ' },
+    yes_no: { en: 'Yes/No', ar: 'نعم/لا' },
+    multiple_choice: { en: 'Multiple Choice', ar: 'اختيار متعدد' },
+    checkbox: { en: 'Checkbox', ar: 'مربع اختيار' },
+    likert_scale: { en: 'Likert Scale', ar: 'مقياس ليكرت' }
+  };
+
+  return labels[type]?.[language] || type;
+}
