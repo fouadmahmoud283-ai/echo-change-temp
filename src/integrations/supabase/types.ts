@@ -315,27 +315,27 @@ export type Database = {
       }
       project_team: {
         Row: {
-          created_at: string
           id: string
+          joined_at: string
           project_id: string | null
           responsibilities: string[] | null
-          role: string
+          role_id: string
           user_id: string | null
         }
         Insert: {
-          created_at?: string
           id?: string
+          joined_at?: string
           project_id?: string | null
           responsibilities?: string[] | null
-          role: string
+          role_id: string
           user_id?: string | null
         }
         Update: {
-          created_at?: string
           id?: string
+          joined_at?: string
           project_id?: string | null
           responsibilities?: string[] | null
-          role?: string
+          role_id?: string
           user_id?: string | null
         }
         Relationships: [
@@ -358,6 +358,13 @@ export type Database = {
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_team_role_id_fkey"
+            columns: ["role_id"]
+            isOneToOne: false
+            referencedRelation: "roles"
             referencedColumns: ["id"]
           },
         ]
@@ -474,6 +481,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      roles: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          permissions: Json
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          permissions?: Json
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          permissions?: Json
+        }
+        Relationships: []
       }
       survey_questions: {
         Row: {
