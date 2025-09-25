@@ -73,27 +73,27 @@ export default function Auth() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 to-secondary/10 p-4">
-      <div className="w-full max-w-md space-y-6">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 to-secondary/10 p-3 sm:p-4 md:p-6 lg:p-8 transition-all duration-300">
+      <div className="w-full max-w-sm sm:max-w-md lg:max-w-lg space-y-4 sm:space-y-6">
         {/* Language Toggle */}
         <div className="flex justify-center">
           <Button 
             variant="outline" 
             size="sm" 
             onClick={toggleLanguage}
-            className="mb-4"
+            className="mb-3 sm:mb-4 transition-all duration-200 hover:scale-105 min-w-[120px]"
           >
-            <Globe className="h-4 w-4 mr-2" />
+            <Globe className="h-4 w-4 mr-2 rtl:ml-2 rtl:mr-0" />
             {language === 'en' ? 'العربية' : 'English'}
           </Button>
         </div>
 
-        <Card>
-          <CardHeader className="text-center">
-            <CardTitle className="text-2xl font-bold">
+        <Card className="transition-all duration-300 hover:shadow-lg border-border/50">
+          <CardHeader className="text-center pb-4 sm:pb-6">
+            <CardTitle className="text-xl sm:text-2xl lg:text-3xl font-bold transition-all duration-300">
               {language === 'en' ? 'Inpakt Platform' : 'منصة إنباكت'}
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-sm sm:text-base lg:text-lg mt-2">
               {language === 'en' 
                 ? 'Social Impact Tracking Platform' 
                 : 'منصة تتبع التأثير الاجتماعي'
@@ -101,21 +101,30 @@ export default function Auth() {
             </CardDescription>
           </CardHeader>
           
-          <CardContent>
+          <CardContent className="px-4 sm:px-6 lg:px-8">
             <Tabs defaultValue="signin" className="w-full">
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="signin">
+              <TabsList className="grid w-full grid-cols-2 mb-4 sm:mb-6 h-10 sm:h-11">
+                <TabsTrigger 
+                  value="signin" 
+                  className="text-xs sm:text-sm transition-all duration-200 data-[state=active]:scale-105"
+                >
                   {language === 'en' ? 'Sign In' : 'تسجيل الدخول'}
                 </TabsTrigger>
-                <TabsTrigger value="signup">
+                <TabsTrigger 
+                  value="signup"
+                  className="text-xs sm:text-sm transition-all duration-200 data-[state=active]:scale-105"
+                >
                   {language === 'en' ? 'Sign Up' : 'إنشاء حساب'}
                 </TabsTrigger>
               </TabsList>
               
-              <TabsContent value="signin">
-                <form onSubmit={handleSignIn} className="space-y-4">
+              <TabsContent value="signin" className="space-y-0">
+                <form onSubmit={handleSignIn} className="space-y-4 sm:space-y-5">
                   <div className="space-y-2">
-                    <Label htmlFor="signin-email">
+                    <Label 
+                      htmlFor="signin-email" 
+                      className="text-sm sm:text-base font-medium transition-colors duration-200"
+                    >
                       {language === 'en' ? 'Email' : 'البريد الإلكتروني'}
                     </Label>
                     <Input
@@ -124,13 +133,17 @@ export default function Auth() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
-                      className="w-full"
+                      className="w-full h-10 sm:h-11 transition-all duration-200 focus:scale-[1.02] text-sm sm:text-base"
                       dir={isRTL ? 'rtl' : 'ltr'}
+                      placeholder={language === 'en' ? 'Enter your email' : 'أدخل بريدك الإلكتروني'}
                     />
                   </div>
                   
                   <div className="space-y-2">
-                    <Label htmlFor="signin-password">
+                    <Label 
+                      htmlFor="signin-password"
+                      className="text-sm sm:text-base font-medium transition-colors duration-200"
+                    >
                       {language === 'en' ? 'Password' : 'كلمة المرور'}
                     </Label>
                     <Input
@@ -139,14 +152,15 @@ export default function Auth() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
-                      className="w-full"
+                      className="w-full h-10 sm:h-11 transition-all duration-200 focus:scale-[1.02] text-sm sm:text-base"
                       dir={isRTL ? 'rtl' : 'ltr'}
+                      placeholder={language === 'en' ? 'Enter your password' : 'أدخل كلمة المرور'}
                     />
                   </div>
                   
                   <Button 
                     type="submit" 
-                    className="w-full" 
+                    className="w-full h-10 sm:h-11 mt-6 text-sm sm:text-base font-medium transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]" 
                     disabled={loading}
                   >
                     {loading 
@@ -157,10 +171,13 @@ export default function Auth() {
                 </form>
               </TabsContent>
               
-              <TabsContent value="signup">
-                <form onSubmit={handleSignUp} className="space-y-4">
+              <TabsContent value="signup" className="space-y-0">
+                <form onSubmit={handleSignUp} className="space-y-4 sm:space-y-5">
                   <div className="space-y-2">
-                    <Label htmlFor="signup-name">
+                    <Label 
+                      htmlFor="signup-name"
+                      className="text-sm sm:text-base font-medium transition-colors duration-200"
+                    >
                       {language === 'en' ? 'Full Name' : 'الاسم الكامل'}
                     </Label>
                     <Input
@@ -169,13 +186,17 @@ export default function Auth() {
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       required
-                      className="w-full"
+                      className="w-full h-10 sm:h-11 transition-all duration-200 focus:scale-[1.02] text-sm sm:text-base"
                       dir={isRTL ? 'rtl' : 'ltr'}
+                      placeholder={language === 'en' ? 'Enter your full name' : 'أدخل اسمك الكامل'}
                     />
                   </div>
                   
                   <div className="space-y-2">
-                    <Label htmlFor="signup-email">
+                    <Label 
+                      htmlFor="signup-email"
+                      className="text-sm sm:text-base font-medium transition-colors duration-200"
+                    >
                       {language === 'en' ? 'Email' : 'البريد الإلكتروني'}
                     </Label>
                     <Input
@@ -184,13 +205,17 @@ export default function Auth() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
-                      className="w-full"
+                      className="w-full h-10 sm:h-11 transition-all duration-200 focus:scale-[1.02] text-sm sm:text-base"
                       dir={isRTL ? 'rtl' : 'ltr'}
+                      placeholder={language === 'en' ? 'Enter your email' : 'أدخل بريدك الإلكتروني'}
                     />
                   </div>
                   
                   <div className="space-y-2">
-                    <Label htmlFor="signup-password">
+                    <Label 
+                      htmlFor="signup-password"
+                      className="text-sm sm:text-base font-medium transition-colors duration-200"
+                    >
                       {language === 'en' ? 'Password' : 'كلمة المرور'}
                     </Label>
                     <Input
@@ -199,14 +224,15 @@ export default function Auth() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
-                      className="w-full"
+                      className="w-full h-10 sm:h-11 transition-all duration-200 focus:scale-[1.02] text-sm sm:text-base"
                       dir={isRTL ? 'rtl' : 'ltr'}
+                      placeholder={language === 'en' ? 'Create a password' : 'أنشئ كلمة مرور'}
                     />
                   </div>
                   
                   <Button 
                     type="submit" 
-                    className="w-full" 
+                    className="w-full h-10 sm:h-11 mt-6 text-sm sm:text-base font-medium transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]" 
                     disabled={loading}
                   >
                     {loading 
@@ -219,6 +245,14 @@ export default function Auth() {
             </Tabs>
           </CardContent>
         </Card>
+        
+        {/* Footer text for mobile */}
+        <div className="text-center text-xs sm:text-sm text-muted-foreground px-4">
+          {language === 'en' 
+            ? 'By signing up, you agree to our Terms of Service and Privacy Policy'
+            : 'بالتسجيل، أنت توافق على شروط الخدمة وسياسة الخصوصية الخاصة بنا'
+          }
+        </div>
       </div>
     </div>
   );
