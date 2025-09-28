@@ -234,14 +234,14 @@ export default function LogframeForm({
           <div className="space-y-2">
             <Label>{language === 'en' ? 'Linked Indicator' : 'المؤشر المرتبط'}</Label>
             <Select 
-              value={formData.linked_indicator_id} 
-              onValueChange={(value) => setFormData({ ...formData, linked_indicator_id: value })}
+              value={formData.linked_indicator_id || 'none'} 
+              onValueChange={(value) => setFormData({ ...formData, linked_indicator_id: value === 'none' ? '' : value })}
             >
               <SelectTrigger>
                 <SelectValue placeholder={language === 'en' ? 'Select indicator (optional)' : 'اختر مؤشر (اختياري)'} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">{language === 'en' ? 'No indicator' : 'بدون مؤشر'}</SelectItem>
+                <SelectItem value="none">{language === 'en' ? 'No indicator' : 'بدون مؤشر'}</SelectItem>
                 {indicators.map((indicator) => (
                   <SelectItem key={indicator.id} value={indicator.id}>
                     {indicator.name}
