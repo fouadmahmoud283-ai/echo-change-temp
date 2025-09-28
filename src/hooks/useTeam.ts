@@ -67,13 +67,27 @@ export function useTeam(projectId: string) {
     enabled: !!user
   });
 
-  // Fetch available users (profiles)
+  // Fetch available users from organization only
   const { data: availableUsers = [] } = useQuery({
-    queryKey: ['profiles'],
+    queryKey: ['organization-profiles', user?.id],
     queryFn: async () => {
+      if (!user?.id) return [];
+      
+      // First get the current user's organization
+      const { data: currentUserProfile, error: profileError } = await supabase
+        .from('profiles')
+        .select('organization_id')
+        .eq('user_id', user.id)
+        .single();
+
+      if (profileError) throw profileError;
+
+      // Then get all users from the same organization
       const { data, error } = await supabase
         .from('profiles')
         .select('user_id, name')
+        .eq('organization_id', currentUserProfile.organization_id)
+        .eq('status', 'active')
         .order('name');
 
       if (error) throw error;
