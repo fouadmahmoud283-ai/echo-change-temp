@@ -43,12 +43,17 @@ export const useLogframe = (projectId: string) => {
 
   const createLogframeItem = useMutation({
     mutationFn: async (newItem: Omit<LogframeItem, 'id' | 'created_at' | 'updated_at'>) => {
+      // Clean UUID fields: convert empty strings to null
+      const cleanedItem = {
+        ...newItem,
+        project_id: projectId,
+        linked_indicator_id: newItem.linked_indicator_id || null,
+        parent_id: newItem.parent_id || null,
+      };
+      
       const { data, error } = await supabase
         .from('logframe')
-        .insert([{
-          ...newItem,
-          project_id: projectId,
-        }])
+        .insert([cleanedItem])
         .select()
         .single();
 
@@ -73,9 +78,16 @@ export const useLogframe = (projectId: string) => {
 
   const updateLogframeItem = useMutation({
     mutationFn: async ({ id, ...updates }: Partial<LogframeItem> & { id: string }) => {
+      // Clean UUID fields: convert empty strings to null
+      const cleanedUpdates = {
+        ...updates,
+        linked_indicator_id: updates.linked_indicator_id || null,
+        parent_id: updates.parent_id || null,
+      };
+      
       const { data, error } = await supabase
         .from('logframe')
-        .update(updates)
+        .update(cleanedUpdates)
         .eq('id', id)
         .select()
         .single();

@@ -83,7 +83,16 @@ export default function LogframeForm({
     e.preventDefault();
     
     try {
-      const validatedData = logframeSchema.parse(formData);
+      // Clean UUID fields: convert empty strings to null
+      const cleanedData = {
+        ...formData,
+        linked_indicator_id: formData.linked_indicator_id?.trim() || null,
+        parent_id: formData.parent_id?.trim() || null,
+        description: formData.description?.trim() || null,
+        assumptions: formData.assumptions?.trim() || null,
+      };
+      
+      const validatedData = logframeSchema.parse(cleanedData);
       onSave(validatedData);
     } catch (error) {
       if (error instanceof z.ZodError) {
