@@ -119,40 +119,26 @@ export function useOrganizationTeam() {
     mutationFn: async (userData: AddUserData) => {
       if (!userProfile?.organization_id) throw new Error('No organization found');
 
-      // First create auth user (this would typically involve invitation flow)
-      // For now, we'll create a profile directly with invited status
-      const { data: newProfile, error: profileError } = await supabase
-        .from('profiles')
-        .insert({
+      const { data, error } = await supabase.functions.invoke('add-organization-user', {
+        body: {
           name: userData.name,
-          organization_id: userProfile.organization_id,
-          status: 'invited',
-          language_preference: userData.language_preference,
-          user_id: crypto.randomUUID() // Temporary - in real app this would come from auth
-        })
-        .select()
-        .single();
-
-      if (profileError) throw profileError;
-
-      // Assign role
-      const { error: roleError } = await supabase
-        .from('user_roles')
-        .insert({
-          user_id: newProfile.user_id,
+          email: userData.email,
           role_id: userData.role_id,
-          assigned_by: user?.id
-        });
+          organization_id: userProfile.organization_id,
+          language_preference: userData.language_preference
+        }
+      });
 
-      if (roleError) throw roleError;
+      if (error) throw error;
+      if (data.error) throw new Error(data.error);
 
-      return newProfile;
+      return data.user;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['organization-users'] });
       toast({
         title: "User added successfully",
-        description: "The user has been added to your organization."
+        description: `${data.name} has been added. Temporary password: ${data.temporary_password}`
       });
     },
     onError: (error: any) => {

@@ -30,6 +30,12 @@ export function AddUserDialog({ roles }: AddUserDialogProps) {
       return;
     }
 
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(formData.email)) {
+      return;
+    }
+
     try {
       await addUser.mutateAsync(formData);
       setFormData({ name: '', email: '', role_id: '', language_preference: 'en' });
