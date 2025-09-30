@@ -831,6 +831,10 @@ export type Database = {
         Args: { logframe_id: string }
         Returns: undefined
       }
+      is_org_admin: {
+        Args: { check_org_id: string; check_user_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
       indicator_type: "numeric" | "percentage" | "qualitative" | "text"
