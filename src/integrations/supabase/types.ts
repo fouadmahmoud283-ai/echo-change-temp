@@ -282,39 +282,51 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          job_title: string | null
           language_preference: string | null
           name: string
           notification_settings: Json | null
           organization: string | null
           organization_id: string | null
+          phone: string | null
+          profile_picture_url: string | null
           role: Database["public"]["Enums"]["user_role"]
           status: string | null
+          timezone: string | null
           updated_at: string
           user_id: string
         }
         Insert: {
           created_at?: string
           id?: string
+          job_title?: string | null
           language_preference?: string | null
           name: string
           notification_settings?: Json | null
           organization?: string | null
           organization_id?: string | null
+          phone?: string | null
+          profile_picture_url?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           status?: string | null
+          timezone?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
           created_at?: string
           id?: string
+          job_title?: string | null
           language_preference?: string | null
           name?: string
           notification_settings?: Json | null
           organization?: string | null
           organization_id?: string | null
+          phone?: string | null
+          profile_picture_url?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           status?: string | null
+          timezone?: string | null
           updated_at?: string
           user_id?: string
         }

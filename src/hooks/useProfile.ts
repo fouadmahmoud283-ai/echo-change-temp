@@ -12,6 +12,10 @@ interface Profile {
   notification_settings: any;
   created_at: string;
   updated_at: string;
+  phone?: string;
+  job_title?: string;
+  timezone?: string;
+  profile_picture_url?: string;
 }
 
 export const useProfile = () => {
