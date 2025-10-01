@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { MapPin, Calendar, DollarSign, Users, Target, TrendingUp } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { MapPin, Calendar, DollarSign, Users, Target, TrendingUp, Pencil } from 'lucide-react';
+import EditProjectDialog from './EditProjectDialog';
 
 interface ProjectOverviewProps {
   project: {
@@ -23,6 +26,7 @@ interface ProjectOverviewProps {
 
 export default function ProjectOverview({ project }: ProjectOverviewProps) {
   const { language } = useLanguage();
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
 
   const formatCurrency = (amount: number, currency: string) => {
     return new Intl.NumberFormat('en-US', {
@@ -201,8 +205,16 @@ export default function ProjectOverview({ project }: ProjectOverviewProps) {
       {/* Project Details */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
-          <CardHeader>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0">
             <CardTitle>{language === 'en' ? 'Project Information' : 'معلومات المشروع'}</CardTitle>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setEditDialogOpen(true)}
+            >
+              <Pencil className="h-4 w-4 mr-2" />
+              {language === 'en' ? 'Edit' : 'تعديل'}
+            </Button>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
@@ -276,6 +288,13 @@ export default function ProjectOverview({ project }: ProjectOverviewProps) {
           </CardContent>
         </Card>
       </div>
+
+      {/* Edit Project Dialog */}
+      <EditProjectDialog
+        open={editDialogOpen}
+        onOpenChange={setEditDialogOpen}
+        project={project}
+      />
     </div>
   );
 }
