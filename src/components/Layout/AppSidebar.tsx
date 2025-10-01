@@ -6,7 +6,8 @@ import {
   Users, 
   Settings,
   LogOut,
-  Globe
+  Globe,
+  Bell
 } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -29,6 +30,7 @@ const menuItems = [
   { title: { en: "Surveys", ar: "الاستطلاعات" }, url: "/surveys", icon: ClipboardList },
   { title: { en: "Reports", ar: "التقارير" }, url: "/reports", icon: BarChart3 },
   { title: { en: "Team", ar: "الفريق" }, url: "/team", icon: Users },
+  { title: { en: "Notifications", ar: "الإشعارات" }, url: "/notifications", icon: Bell },
 ];
 
 export function AppSidebar() {

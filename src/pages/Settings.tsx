@@ -11,7 +11,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 import ProfilePictureUpload from '@/components/Profile/ProfilePictureUpload';
 import PasswordChangeForm from '@/components/Profile/PasswordChangeForm';
-import { User, Settings as SettingsIcon, Lock, Globe } from 'lucide-react';
+import { NotificationPreferences } from '@/components/Notifications/NotificationPreferences';
+import { User, Settings as SettingsIcon, Lock, Globe, Bell } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 
 // Timezone options
@@ -108,7 +109,7 @@ export default function Settings() {
       </div>
 
       <Tabs defaultValue="profile" className="w-full">
-        <TabsList className="grid w-full grid-cols-3 lg:w-[400px]">
+        <TabsList className="grid w-full grid-cols-4 lg:w-[600px]">
           <TabsTrigger value="profile" className="flex items-center gap-2">
             <User className="h-4 w-4" />
             {language === 'en' ? 'Profile' : 'الملف'}
@@ -116,6 +117,10 @@ export default function Settings() {
           <TabsTrigger value="preferences" className="flex items-center gap-2">
             <Globe className="h-4 w-4" />
             {language === 'en' ? 'Preferences' : 'التفضيلات'}
+          </TabsTrigger>
+          <TabsTrigger value="notifications" className="flex items-center gap-2">
+            <Bell className="h-4 w-4" />
+            {language === 'en' ? 'Notifications' : 'الإشعارات'}
           </TabsTrigger>
           <TabsTrigger value="security" className="flex items-center gap-2">
             <Lock className="h-4 w-4" />
@@ -338,6 +343,11 @@ export default function Settings() {
               </CardContent>
             </Card>
           </div>
+        </TabsContent>
+
+        {/* Notifications Tab */}
+        <TabsContent value="notifications" className="space-y-6">
+          <NotificationPreferences />
         </TabsContent>
 
         {/* Security Tab */}
