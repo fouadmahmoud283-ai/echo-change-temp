@@ -10,9 +10,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Plus, Edit, Trash2, Target, TrendingUp, Bot, Search } from 'lucide-react';
+import { Plus, Edit, Trash2, Target, TrendingUp, Bot, Search, Upload } from 'lucide-react';
 import { useIndicators, type Indicator } from '@/hooks/useIndicators';
 import IndicatorForm from './IndicatorForm';
+import BulkUploadIndicatorsDialog from './BulkUploadIndicatorsDialog';
 interface ProjectIndicatorsProps {
   project: {
     id: string;
@@ -38,6 +39,7 @@ export default function ProjectIndicators({ project }: ProjectIndicatorsProps) {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [showAIDialog, setShowAIDialog] = useState(false);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [showBulkUpload, setShowBulkUpload] = useState(false);
 
   const filteredIndicators = indicators.filter(indicator => {
     const matchesSearch = indicator.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -118,6 +120,12 @@ export default function ProjectIndicators({ project }: ProjectIndicatorsProps) {
     if (deleteConfirmId) {
       await deleteIndicator.mutateAsync(deleteConfirmId);
       setDeleteConfirmId(null);
+    }
+  };
+
+  const handleBulkUpload = async (indicators: Partial<Indicator>[]) => {
+    for (const indicator of indicators) {
+      await createIndicator.mutateAsync(indicator as any);
     }
   };
 
@@ -277,6 +285,10 @@ export default function ProjectIndicators({ project }: ProjectIndicatorsProps) {
           <Button variant="outline" onClick={() => setShowAIDialog(true)}>
             <Bot className="h-4 w-4 mr-2" />
             {language === 'en' ? 'AI Suggestions' : 'اقتراحات الذكي'}
+          </Button>
+          <Button variant="outline" onClick={() => setShowBulkUpload(true)}>
+            <Upload className="h-4 w-4 mr-2" />
+            {language === 'en' ? 'Bulk Upload' : 'تحميل جماعي'}
           </Button>
           <Button onClick={handleAdd}>
             <Plus className="h-4 w-4 mr-2" />
@@ -504,6 +516,13 @@ export default function ProjectIndicators({ project }: ProjectIndicatorsProps) {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Bulk Upload Dialog */}
+      <BulkUploadIndicatorsDialog
+        open={showBulkUpload}
+        onOpenChange={setShowBulkUpload}
+        onUpload={handleBulkUpload}
+      />
     </div>
   );
 }
