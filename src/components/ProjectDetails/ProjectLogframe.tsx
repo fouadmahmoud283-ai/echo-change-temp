@@ -4,10 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Edit, Trash2, Bot, Eye, Network } from 'lucide-react';
+import { Plus, Edit, Trash2, Bot, Eye, Network, Workflow } from 'lucide-react';
 import { useLogframe, LogframeItem } from '@/hooks/useLogframe';
 import { useIndicators } from '@/hooks/useIndicators';
 import LogframeForm from './LogframeForm';
+import LogframeVisualizer from './LogframeVisualizer';
 import { toast } from '@/hooks/use-toast';
 
 interface ProjectLogframeProps {
@@ -33,7 +34,7 @@ export default function ProjectLogframe({ project }: ProjectLogframeProps) {
   const [selectedItem, setSelectedItem] = useState<LogframeItem | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  const [viewMode, setViewMode] = useState<'tree' | 'table'>('tree');
+  const [viewMode, setViewMode] = useState<'tree' | 'table' | 'visualizer'>('tree');
   const [showAIDialog, setShowAIDialog] = useState(false);
 
   const getTypeColor = (type: string) => {
@@ -212,7 +213,7 @@ export default function ProjectLogframe({ project }: ProjectLogframeProps) {
             }
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           <Button 
             variant={viewMode === 'tree' ? 'default' : 'outline'}
             size="sm"
@@ -229,7 +230,15 @@ export default function ProjectLogframe({ project }: ProjectLogframeProps) {
             <Eye className="h-4 w-4 mr-2" />
             {language === 'en' ? 'Table View' : 'عرض الجدول'}
           </Button>
-          <Button variant="outline" onClick={() => setShowAIDialog(true)}>
+          <Button 
+            variant={viewMode === 'visualizer' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setViewMode('visualizer')}
+          >
+            <Workflow className="h-4 w-4 mr-2" />
+            {language === 'en' ? 'TOC Visualizer' : 'مصور نظرية التغيير'}
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => setShowAIDialog(true)}>
             <Bot className="h-4 w-4 mr-2" />
             {language === 'en' ? 'AI Suggestions' : 'اقتراحات الذكاء الاصطناعي'}
           </Button>
@@ -288,6 +297,11 @@ export default function ProjectLogframe({ project }: ProjectLogframeProps) {
             </div>
           </CardContent>
         </Card>
+      ) : viewMode === 'visualizer' ? (
+        <LogframeVisualizer 
+          logframeItems={logframeItems}
+          indicators={indicators}
+        />
       ) : viewMode === 'tree' ? (
         <div className="space-y-4">
           {hierarchyData.map(item => renderTreeNode(item))}
