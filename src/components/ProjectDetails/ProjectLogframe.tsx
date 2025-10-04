@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Plus, Edit, Trash2, Bot, Eye, Network, Workflow } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useLogframe, LogframeItem } from '@/hooks/useLogframe';
 import { useIndicators } from '@/hooks/useIndicators';
 import LogframeForm from './LogframeForm';
@@ -214,30 +215,57 @@ export default function ProjectLogframe({ project }: ProjectLogframeProps) {
           </p>
         </div>
         <div className="flex gap-2 flex-wrap">
-          <Button 
-            variant={viewMode === 'tree' ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setViewMode('tree')}
-          >
-            <Network className="h-4 w-4 mr-2" />
-            {language === 'en' ? 'Tree View' : 'عرض الشجرة'}
-          </Button>
-          <Button 
-            variant={viewMode === 'table' ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setViewMode('table')}
-          >
-            <Eye className="h-4 w-4 mr-2" />
-            {language === 'en' ? 'Table View' : 'عرض الجدول'}
-          </Button>
-          <Button 
-            variant={viewMode === 'visualizer' ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setViewMode('visualizer')}
-          >
-            <Workflow className="h-4 w-4 mr-2" />
-            {language === 'en' ? 'TOC Visualizer' : 'مصور نظرية التغيير'}
-          </Button>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button 
+                  variant={viewMode === 'tree' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setViewMode('tree')}
+                >
+                  <Network className="h-4 w-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>{language === 'en' ? 'Tree View' : 'عرض الشجرة'}</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+          
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button 
+                  variant={viewMode === 'table' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setViewMode('table')}
+                >
+                  <Eye className="h-4 w-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>{language === 'en' ? 'Table View' : 'عرض الجدول'}</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+          
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button 
+                  variant={viewMode === 'visualizer' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setViewMode('visualizer')}
+                >
+                  <Workflow className="h-4 w-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>{language === 'en' ? 'TOC Visualizer' : 'مصور نظرية التغيير'}</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+          
           <Button variant="outline" size="sm" onClick={() => setShowAIDialog(true)}>
             <Bot className="h-4 w-4 mr-2" />
             {language === 'en' ? 'AI Suggestions' : 'اقتراحات الذكاء الاصطناعي'}
