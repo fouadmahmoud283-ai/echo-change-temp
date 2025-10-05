@@ -79,7 +79,10 @@ const CustomNode = ({ data }: any) => {
         minWidth: '200px',
         maxWidth: '300px',
         color: data.type === 'Activity' ? 'hsl(var(--foreground))' : 'white',
+        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+        transition: 'all 0.2s ease-in-out',
       }}
+      className="hover:scale-105 cursor-pointer"
     >
       <div className="font-semibold mb-1">{data.label}</div>
       <div className="text-xs opacity-90">
@@ -143,10 +146,14 @@ export default function InteractiveLogframeVisualizer({
         animated: true,
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          width: 20,
-          height: 20,
+          width: 25,
+          height: 25,
+          color: 'hsl(var(--primary))',
         },
-        style: { stroke: 'hsl(var(--primary))' },
+        style: { 
+          stroke: 'hsl(var(--primary))',
+          strokeWidth: 2.5,
+        },
       }));
 
     setEdges(newEdges);
@@ -160,10 +167,14 @@ export default function InteractiveLogframeVisualizer({
         animated: true,
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          width: 20,
-          height: 20,
+          width: 25,
+          height: 25,
+          color: 'hsl(var(--primary))',
         },
-        style: { stroke: 'hsl(var(--primary))' },
+        style: { 
+          stroke: 'hsl(var(--primary))',
+          strokeWidth: 2.5,
+        },
       };
       setEdges((eds) => addEdge(newEdge, eds));
       
@@ -293,6 +304,18 @@ export default function InteractiveLogframeVisualizer({
         nodeTypes={nodeTypes}
         fitView
         dir={language === 'ar' ? 'rtl' : 'ltr'}
+        connectionLineStyle={{ 
+          stroke: 'hsl(var(--primary))',
+          strokeWidth: 2.5,
+        }}
+        defaultEdgeOptions={{
+          type: 'smoothstep',
+          animated: true,
+          style: { 
+            stroke: 'hsl(var(--primary))',
+            strokeWidth: 2.5,
+          },
+        }}
       >
         <Background variant={BackgroundVariant.Dots} gap={20} size={1} />
         <Controls />
