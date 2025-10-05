@@ -157,6 +157,8 @@ export type Database = {
           name: string
           order_index: number | null
           parent_id: string | null
+          position_x: number | null
+          position_y: number | null
           project_id: string
           type: string
           updated_at: string
@@ -170,6 +172,8 @@ export type Database = {
           name: string
           order_index?: number | null
           parent_id?: string | null
+          position_x?: number | null
+          position_y?: number | null
           project_id: string
           type: string
           updated_at?: string
@@ -183,6 +187,8 @@ export type Database = {
           name?: string
           order_index?: number | null
           parent_id?: string | null
+          position_x?: number | null
+          position_y?: number | null
           project_id?: string
           type?: string
           updated_at?: string

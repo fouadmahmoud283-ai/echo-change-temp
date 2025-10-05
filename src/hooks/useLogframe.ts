@@ -13,6 +13,8 @@ export interface LogframeItem {
   linked_indicator_id?: string | null;
   parent_id?: string | null;
   order_index: number | null;
+  position_x?: number | null;
+  position_y?: number | null;
   created_at: string;
   updated_at: string;
 }

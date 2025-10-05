@@ -10,6 +10,7 @@ import { useLogframe, LogframeItem } from '@/hooks/useLogframe';
 import { useIndicators } from '@/hooks/useIndicators';
 import LogframeForm from './LogframeForm';
 import LogframeVisualizer from './LogframeVisualizer';
+import InteractiveLogframeVisualizer from './InteractiveLogframeVisualizer';
 import { toast } from '@/hooks/use-toast';
 
 interface ProjectLogframeProps {
@@ -66,8 +67,8 @@ export default function ProjectLogframe({ project }: ProjectLogframeProps) {
     }
   };
 
-  const handleAdd = () => {
-    setSelectedItem(null);
+  const handleAdd = (type?: string) => {
+    setSelectedItem(type ? { type } as any : null);
     setIsEditing(false);
     setIsDialogOpen(true);
   };
@@ -326,9 +327,13 @@ export default function ProjectLogframe({ project }: ProjectLogframeProps) {
           </CardContent>
         </Card>
       ) : viewMode === 'visualizer' ? (
-        <LogframeVisualizer 
+        <InteractiveLogframeVisualizer 
           logframeItems={logframeItems}
           indicators={indicators}
+          onUpdateItem={(id, updates) => updateLogframeItem.mutate({ id, ...updates })}
+          onDeleteItem={(id) => deleteLogframeItemCascade.mutate(id)}
+          onAddItem={(type) => handleAdd(type)}
+          onEditItem={(item) => handleEdit(item)}
         />
       ) : viewMode === 'tree' ? (
         <div className="space-y-4">
