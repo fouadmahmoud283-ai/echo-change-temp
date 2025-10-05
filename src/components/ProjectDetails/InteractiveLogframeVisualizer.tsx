@@ -61,9 +61,9 @@ const CustomNode = ({ data }: any) => {
   
   const getTypeColor = (type: string) => {
     switch (type) {
-      case 'Goal': return 'hsl(var(--chart-1))'; // Dark Blue
-      case 'Outcome': return 'hsl(var(--chart-2))'; // Green
-      case 'Output': return 'hsl(var(--chart-3))'; // Orange
+      case 'Goal': return 'hsl(217, 91%, 60%)'; // Blue
+      case 'Outcome': return 'hsl(142, 76%, 36%)'; // Green
+      case 'Output': return 'hsl(25, 95%, 53%)'; // Orange
       case 'Activity': return 'hsl(var(--muted))'; // Gray
       default: return 'hsl(var(--muted))';
     }
@@ -300,10 +300,10 @@ export default function InteractiveLogframeVisualizer({
           nodeColor={(node) => {
             const type = node.data.type;
             switch (type) {
-              case 'Goal': return 'hsl(var(--chart-1))';
-              case 'Outcome': return 'hsl(var(--chart-2))';
-              case 'Output': return 'hsl(var(--chart-3))';
-              case 'Activity': return 'hsl(var(--muted))';
+              case 'Goal': return 'hsl(217, 91%, 60%)'; // Blue
+              case 'Outcome': return 'hsl(142, 76%, 36%)'; // Green
+              case 'Output': return 'hsl(25, 95%, 53%)'; // Orange
+              case 'Activity': return 'hsl(var(--muted))'; // Gray
               default: return 'hsl(var(--muted))';
             }
           }}
@@ -386,15 +386,15 @@ export default function InteractiveLogframeVisualizer({
             </div>
             <div className="space-y-1 text-xs">
               <div className="flex items-center gap-2">
-                <div className="w-4 h-4 rounded" style={{ background: 'hsl(var(--chart-1))' }} />
+                <div className="w-4 h-4 rounded" style={{ background: 'hsl(217, 91%, 60%)' }} />
                 <span>{language === 'en' ? 'Goal' : 'هدف'}</span>
               </div>
               <div className="flex items-center gap-2">
-                <div className="w-4 h-4 rounded" style={{ background: 'hsl(var(--chart-2))' }} />
+                <div className="w-4 h-4 rounded" style={{ background: 'hsl(142, 76%, 36%)' }} />
                 <span>{language === 'en' ? 'Outcome' : 'نتيجة'}</span>
               </div>
               <div className="flex items-center gap-2">
-                <div className="w-4 h-4 rounded" style={{ background: 'hsl(var(--chart-3))' }} />
+                <div className="w-4 h-4 rounded" style={{ background: 'hsl(25, 95%, 53%)' }} />
                 <span>{language === 'en' ? 'Output' : 'مخرج'}</span>
               </div>
               <div className="flex items-center gap-2">
