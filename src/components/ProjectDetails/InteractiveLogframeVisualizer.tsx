@@ -148,10 +148,10 @@ export default function InteractiveLogframeVisualizer({
           type: MarkerType.ArrowClosed,
           width: 25,
           height: 25,
-          color: 'hsl(var(--primary))',
+          color: 'hsl(var(--muted-foreground))',
         },
         style: { 
-          stroke: 'hsl(var(--primary))',
+          stroke: 'hsl(var(--muted-foreground))',
           strokeWidth: 2.5,
         },
       }));
@@ -169,10 +169,10 @@ export default function InteractiveLogframeVisualizer({
           type: MarkerType.ArrowClosed,
           width: 25,
           height: 25,
-          color: 'hsl(var(--primary))',
+          color: 'hsl(var(--muted-foreground))',
         },
         style: { 
-          stroke: 'hsl(var(--primary))',
+          stroke: 'hsl(var(--muted-foreground))',
           strokeWidth: 2.5,
         },
       };
@@ -305,14 +305,14 @@ export default function InteractiveLogframeVisualizer({
         fitView
         dir={language === 'ar' ? 'rtl' : 'ltr'}
         connectionLineStyle={{ 
-          stroke: 'hsl(var(--primary))',
+          stroke: 'hsl(var(--muted-foreground))',
           strokeWidth: 2.5,
         }}
         defaultEdgeOptions={{
           type: 'smoothstep',
           animated: true,
           style: { 
-            stroke: 'hsl(var(--primary))',
+            stroke: 'hsl(var(--muted-foreground))',
             strokeWidth: 2.5,
           },
         }}
