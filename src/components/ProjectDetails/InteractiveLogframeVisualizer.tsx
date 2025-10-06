@@ -14,6 +14,8 @@ import {
   Panel,
   NodeTypes,
   MarkerType,
+  Handle,
+  Position,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -84,6 +86,19 @@ const CustomNode = ({ data }: any) => {
       }}
       className="hover:scale-105 cursor-pointer"
     >
+      {/* Target handle (receives connections from parent nodes) */}
+      <Handle
+        type="target"
+        position={Position.Top}
+        style={{
+          background: 'hsl(var(--primary))',
+          width: '12px',
+          height: '12px',
+          border: '2px solid white',
+          boxShadow: '0 0 0 2px hsl(var(--primary))',
+        }}
+      />
+      
       <div className="font-semibold mb-1">{data.label}</div>
       <div className="text-xs opacity-90">
         {language === 'en' ? data.type : 
@@ -91,6 +106,19 @@ const CustomNode = ({ data }: any) => {
           data.type === 'Outcome' ? 'نتيجة' :
           data.type === 'Output' ? 'مخرج' : 'نشاط'}
       </div>
+      
+      {/* Source handle (sends connections to child nodes) */}
+      <Handle
+        type="source"
+        position={Position.Bottom}
+        style={{
+          background: 'hsl(var(--primary))',
+          width: '12px',
+          height: '12px',
+          border: '2px solid white',
+          boxShadow: '0 0 0 2px hsl(var(--primary))',
+        }}
+      />
     </div>
   );
 };
