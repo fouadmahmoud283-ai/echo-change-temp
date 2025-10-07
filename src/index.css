@@ -48,6 +48,16 @@ All colors MUST be HSL.
     --info: 199.4 89.1% 48.4%;
     --info-foreground: 210 40% 98%;
 
+    /* Logframe type colors */
+    --logframe-goal: 262.1 83.3% 57.8%;
+    --logframe-goal-foreground: 210 40% 98%;
+    --logframe-outcome: 221.2 83.2% 53.3%;
+    --logframe-outcome-foreground: 210 40% 98%;
+    --logframe-output: 142.1 76.2% 36.3%;
+    --logframe-output-foreground: 210 40% 98%;
+    --logframe-activity: 24.6 95% 53.1%;
+    --logframe-activity-foreground: 26 83.3% 14.1%;
+
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
     --sidebar-primary: 240 5.9% 10%;
@@ -96,6 +106,16 @@ All colors MUST be HSL.
 
     --info: 199.4 89.1% 48.4%;
     --info-foreground: 210 40% 98%;
+
+    /* Logframe type colors - dark mode */
+    --logframe-goal: 262.1 83.3% 57.8%;
+    --logframe-goal-foreground: 210 40% 98%;
+    --logframe-outcome: 221.2 83.2% 53.3%;
+    --logframe-outcome-foreground: 210 40% 98%;
+    --logframe-output: 142.1 76.2% 36.3%;
+    --logframe-output-foreground: 210 40% 98%;
+    --logframe-activity: 24.6 95% 53.1%;
+    --logframe-activity-foreground: 26 83.3% 14.1%;
 
     --sidebar-background: 240 5.9% 10%;
     --sidebar-foreground: 240 4.8% 95.9%;

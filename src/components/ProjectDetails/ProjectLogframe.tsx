@@ -4,14 +4,14 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Edit, Trash2, Bot, Eye, Network, Workflow, ChevronRight, ChevronDown, Maximize2, Minimize2 } from 'lucide-react';
+import { Plus, Bot, Eye, Network, Workflow, Maximize2, Minimize2, Edit, Trash2 } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useLogframe, LogframeItem } from '@/hooks/useLogframe';
 import { useIndicators } from '@/hooks/useIndicators';
 import LogframeForm from './LogframeForm';
 import LogframeVisualizer from './LogframeVisualizer';
 import InteractiveLogframeVisualizer from './InteractiveLogframeVisualizer';
+import LogframeAccordionCard from './LogframeAccordionCard';
 import { toast } from '@/hooks/use-toast';
 
 interface ProjectLogframeProps {
@@ -155,116 +155,50 @@ export default function ProjectLogframe({ project }: ProjectLogframeProps) {
     return indicators.find(ind => ind.id === indicatorId);
   };
 
+  const getChildType = (parentType: string): string | null => {
+    switch (parentType) {
+      case 'Goal': return 'Outcome';
+      case 'Outcome': return 'Output';
+      case 'Output': return 'Activity';
+      default: return null;
+    }
+  };
+
+  const handleAddChild = (parentItem: LogframeItem) => {
+    const childType = getChildType(parentItem.type);
+    if (childType) {
+      setSelectedItem({ 
+        type: childType, 
+        parent_id: parentItem.id,
+        project_id: project.id 
+      } as any);
+      setIsEditing(false);
+      setIsDialogOpen(true);
+    }
+  };
+
   const renderTreeNode = (item: LogframeItem & { children?: any[] }, depth: number = 0) => {
     const children = item.children || [];
     const linkedIndicator = getLinkedIndicator(item.linked_indicator_id);
     const isExpanded = expandedNodes.has(item.id);
-    const hasChildren = children.length > 0;
-    const isRTL = language === 'ar';
     
     return (
-      <div 
-        key={item.id} 
-        className={`${depth > 0 ? (isRTL ? 'mr-8' : 'ml-8') : ''} mb-3 relative`}
-        style={{
-          borderLeft: depth > 0 && !isRTL ? '2px solid hsl(var(--muted))' : undefined,
-          borderRight: depth > 0 && isRTL ? '2px solid hsl(var(--muted))' : undefined,
-          paddingLeft: depth > 0 && !isRTL ? '1rem' : undefined,
-          paddingRight: depth > 0 && isRTL ? '1rem' : undefined,
-        }}
-      >
-        <Collapsible open={isExpanded} onOpenChange={() => hasChildren && toggleNode(item.id)}>
-          <Card className="transition-all hover:shadow-md">
-            <CardHeader className="pb-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-start gap-2 flex-1 min-w-0">
-                  {hasChildren && (
-                    <CollapsibleTrigger asChild>
-                      <Button 
-                        variant="ghost" 
-                        size="sm" 
-                        className="h-8 w-8 p-0 shrink-0"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleNode(item.id);
-                        }}
-                      >
-                        {isExpanded ? (
-                          <ChevronDown className="h-4 w-4" />
-                        ) : (
-                          <ChevronRight className="h-4 w-4" />
-                        )}
-                      </Button>
-                    </CollapsibleTrigger>
-                  )}
-                  {!hasChildren && <div className="w-8 shrink-0" />}
-                  
-                  <div className="space-y-2 flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <Badge className={getTypeColor(item.type)}>
-                        {getTypeLabel(item.type)}
-                      </Badge>
-                      <h3 className="text-base font-semibold break-words">{item.name}</h3>
-                    </div>
-                    {item.description && (
-                      <p className="text-sm text-muted-foreground break-words">{item.description}</p>
-                    )}
-                  </div>
-                </div>
-                
-                <div className="flex items-center gap-1 shrink-0">
-                  <Button variant="ghost" size="sm" onClick={() => handleEdit(item)}>
-                    <Edit className="h-4 w-4" />
-                  </Button>
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
-                    onClick={() => handleDelete(item)}
-                    className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            </CardHeader>
-            
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <h4 className="font-medium text-sm mb-2">
-                    {language === 'en' ? 'Linked Indicator' : 'المؤشر المرتبط'}
-                  </h4>
-                  {linkedIndicator ? (
-                    <div className="text-sm">
-                      <Badge variant="outline">{linkedIndicator.name}</Badge>
-                    </div>
-                  ) : (
-                    <p className="text-sm text-muted-foreground">
-                      {language === 'en' ? 'No indicator linked' : 'لا يوجد مؤشر مرتبط'}
-                    </p>
-                  )}
-                </div>
-                {item.assumptions && (
-                  <div>
-                    <h4 className="font-medium text-sm mb-2">
-                      {language === 'en' ? 'Assumptions & Risks' : 'الافتراضات والمخاطر'}
-                    </h4>
-                    <p className="text-sm text-muted-foreground whitespace-pre-wrap">
-                      {item.assumptions}
-                    </p>
-                  </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-          
-          {hasChildren && (
-            <CollapsibleContent className="mt-3 animate-accordion-down data-[state=closed]:animate-accordion-up">
-              {children.map(child => renderTreeNode(child, depth + 1))}
-            </CollapsibleContent>
-          )}
-        </Collapsible>
-      </div>
+      <LogframeAccordionCard
+        key={item.id}
+        item={item}
+        depth={depth}
+        isExpanded={isExpanded}
+        onToggle={() => toggleNode(item.id)}
+        onEdit={() => handleEdit(item)}
+        onDelete={() => handleDelete(item)}
+        onAddChild={() => handleAddChild(item)}
+        linkedIndicatorName={linkedIndicator?.name}
+        renderChildren={() => (
+          <div className="space-y-0">
+            {children.map(child => renderTreeNode(child, depth + 1))}
+          </div>
+        )}
+      />
     );
   };
 
