@@ -352,6 +352,17 @@ export default function SurveyResponses({ surveyId }: SurveyResponsesProps) {
                               <div className="space-y-4">
                                 {survey.questions?.map((question, index) => {
                                   const answer = response.answers?.find(a => a.question_id === question.id);
+                                  
+                                  // Extract the actual answer value from JSONB or direct value
+                                  let displayValue = null;
+                                  if (answer?.answer_value) {
+                                    if (typeof answer.answer_value === 'object') {
+                                      displayValue = JSON.stringify(answer.answer_value, null, 2);
+                                    } else {
+                                      displayValue = String(answer.answer_value);
+                                    }
+                                  }
+                                  
                                   return (
                                     <div key={question.id} className="border rounded-lg p-4">
                                       <h4 className="font-medium mb-2">
@@ -363,7 +374,11 @@ export default function SurveyResponses({ surveyId }: SurveyResponsesProps) {
                                         </Badge>
                                       </div>
                                       <div className="font-medium">
-                                        {answer?.answer_value || (
+                                        {displayValue ? (
+                                          <div className="bg-muted p-3 rounded">
+                                            {displayValue}
+                                          </div>
+                                        ) : (
                                           <span className="text-muted-foreground italic">
                                             {language === 'en' ? 'No answer provided' : 'لم يتم تقديم إجابة'}
                                           </span>
