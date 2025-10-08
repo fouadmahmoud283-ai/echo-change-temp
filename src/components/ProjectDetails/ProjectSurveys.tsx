@@ -14,6 +14,7 @@ import { Plus, Edit, Trash2, FileText, Users, BarChart3, Download, Search, Eye, 
 import { useSurveys, CreateSurveyData } from '@/hooks/useSurveys';
 import SurveyBuilder from './SurveyBuilder';
 import SurveyResponses from './SurveyResponses';
+import SurveyResponseForm from './SurveyResponseForm';
 
 interface ProjectSurveysProps {
   project: {
@@ -29,7 +30,7 @@ export default function ProjectSurveys({ project }: ProjectSurveysProps) {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [selectedSurveyId, setSelectedSurveyId] = useState<string | null>(null);
-  const [activeView, setActiveView] = useState<'list' | 'builder' | 'responses'>('list');
+  const [activeView, setActiveView] = useState<'list' | 'builder' | 'responses' | 'submit'>('list');
 
   const { surveys, isLoading, createSurvey, updateSurvey, deleteSurvey } = useSurveys(project.id);
 
@@ -53,6 +54,11 @@ export default function ProjectSurveys({ project }: ProjectSurveysProps) {
   const handleViewResponses = (surveyId: string) => {
     setSelectedSurveyId(surveyId);
     setActiveView('responses');
+  };
+
+  const handleTestSurvey = (surveyId: string) => {
+    setSelectedSurveyId(surveyId);
+    setActiveView('submit');
   };
 
   const handleBackToList = () => {
@@ -119,6 +125,17 @@ export default function ProjectSurveys({ project }: ProjectSurveysProps) {
           ← {language === 'en' ? 'Back to Surveys' : 'العودة إلى الاستطلاعات'}
         </Button>
         <SurveyResponses surveyId={selectedSurveyId} />
+      </div>
+    );
+  }
+
+  if (activeView === 'submit' && selectedSurveyId) {
+    return (
+      <div className="space-y-4">
+        <Button variant="outline" onClick={handleBackToList}>
+          ← {language === 'en' ? 'Back to Surveys' : 'العودة إلى الاستطلاعات'}
+        </Button>
+        <SurveyResponseForm surveyId={selectedSurveyId} onComplete={handleBackToList} />
       </div>
     );
   }
@@ -328,6 +345,15 @@ export default function ProjectSurveys({ project }: ProjectSurveysProps) {
                             onClick={() => handleEditSurvey(survey.id)}
                           >
                             <Edit className="h-4 w-4" />
+                          </Button>
+                          
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleTestSurvey(survey.id)}
+                            title={language === 'en' ? 'Test Survey' : 'اختبار الاستطلاع'}
+                          >
+                            <Eye className="h-4 w-4" />
                           </Button>
                           
                           {survey.status === 'published' && (

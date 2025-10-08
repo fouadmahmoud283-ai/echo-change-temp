@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -277,8 +277,29 @@ function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, langua
   const [options, setOptions] = useState<string[]>(question?.options || []);
   const [newOption, setNewOption] = useState('');
 
+  // Update form when question changes
+  useEffect(() => {
+    if (question) {
+      setQuestionText(question.question_text);
+      setQuestionType(question.question_type);
+      setIsRequired(question.is_required);
+      setOptions(Array.isArray(question.options) ? question.options : []);
+    } else {
+      setQuestionText('');
+      setQuestionType('text');
+      setIsRequired(false);
+      setOptions([]);
+    }
+    setNewOption('');
+  }, [question, isOpen]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Validate options for question types that need them
+    if (needsOptions(questionType) && options.length < 2) {
+      return; // Don't submit if not enough options
+    }
     
     const data: Partial<CreateQuestionData> = {
       question_text: questionText,
@@ -370,11 +391,14 @@ function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, langua
             <div className="space-y-2">
               <Label>
                 {language === 'en' ? 'Options' : 'الخيارات'}
+                <span className="text-muted-foreground text-xs ml-2">
+                  ({language === 'en' ? 'Minimum 2 options required' : 'الحد الأدنى خياران مطلوبان'})
+                </span>
               </Label>
               <div className="space-y-2">
                 {options.map((option, index) => (
                   <div key={index} className="flex items-center gap-2">
-                    <Input value={option} readOnly />
+                    <Input value={option} readOnly className="text-base" />
                     <Button 
                       type="button" 
                       variant="ghost" 
@@ -396,6 +420,14 @@ function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, langua
                     <Plus className="h-4 w-4" />
                   </Button>
                 </div>
+                {options.length < 2 && (
+                  <p className="text-sm text-destructive">
+                    {language === 'en' 
+                      ? 'Please add at least 2 options' 
+                      : 'يرجى إضافة خيارين على الأقل'
+                    }
+                  </p>
+                )}
               </div>
             </div>
           )}
@@ -415,7 +447,10 @@ function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, langua
             <Button type="button" variant="outline" onClick={onClose}>
               {language === 'en' ? 'Cancel' : 'إلغاء'}
             </Button>
-            <Button type="submit" disabled={isLoading}>
+            <Button 
+              type="submit" 
+              disabled={isLoading || (needsOptions(questionType) && options.length < 2)}
+            >
               {isLoading 
                 ? (language === 'en' ? 'Saving...' : 'جاري الحفظ...')
                 : question
