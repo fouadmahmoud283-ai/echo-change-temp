@@ -62,40 +62,68 @@ export function useOrganizationTeam() {
     queryFn: async () => {
       if (!userProfile?.organization_id) return [];
       
-      // Fetch profiles and all user_roles in parallel (not sequentially)
-      const [profilesResult, userRolesResult] = await Promise.all([
-        supabase
-          .from('profiles')
-          .select('*')
-          .eq('organization_id', userProfile.organization_id)
-          .order('name'),
-        supabase
-          .from('user_roles')
-          .select(`
+      // First, get all profiles in the organization
+      const { data: profiles, error: profilesError } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('organization_id', userProfile.organization_id)
+        .order('name');
+
+      if (profilesError) throw profilesError;
+      if (!profiles) return [];
+
+      // Get all user IDs from profiles
+      const userIds = profiles.map(p => p.user_id);
+
+      // Fetch all user_roles and organization_roles for these users in one query
+      const { data: userRolesData, error: rolesError } = await supabase
+        .from('user_roles')
+        .select(`
+          id,
+          user_id,
+          role_id,
+          organization_roles (
             id,
-            user_id,
-            role:organization_roles (*)
-          `)
-      ]);
+            name,
+            permissions,
+            organization_id,
+            created_at
+          )
+        `)
+        .in('user_id', userIds);
 
-      if (profilesResult.error) throw profilesResult.error;
-      if (userRolesResult.error) throw userRolesResult.error;
+      if (rolesError) throw rolesError;
 
-      // Merge data on client side
-      const userRolesMap = new Map<string, any[]>();
-      userRolesResult.data?.forEach((ur) => {
-        if (!userRolesMap.has(ur.user_id)) {
-          userRolesMap.set(ur.user_id, []);
+      // Filter roles that belong to current organization and create a map
+      const userRolesMap = new Map<string, Array<{ id: string; role: OrganizationRole }>>();
+      
+      userRolesData?.forEach((ur: any) => {
+        // Only include roles from the current organization
+        if (ur.organization_roles?.organization_id === userProfile.organization_id) {
+          if (!userRolesMap.has(ur.user_id)) {
+            userRolesMap.set(ur.user_id, []);
+          }
+          userRolesMap.get(ur.user_id)?.push({
+            id: ur.id,
+            role: ur.organization_roles as OrganizationRole
+          });
         }
-        userRolesMap.get(ur.user_id)?.push(ur);
       });
 
-      const usersWithRoles = profilesResult.data?.map((profile) => ({
-        ...profile,
+      // Merge profiles with their roles
+      const usersWithRoles: OrganizationUser[] = profiles.map((profile) => ({
+        id: profile.id,
+        user_id: profile.user_id,
+        name: profile.name,
+        organization_id: profile.organization_id,
+        status: (profile.status || 'active') as 'active' | 'inactive' | 'invited',
+        language_preference: profile.language_preference,
+        created_at: profile.created_at,
+        updated_at: profile.updated_at,
         user_roles: userRolesMap.get(profile.user_id) || []
       }));
 
-      return usersWithRoles as OrganizationUser[];
+      return usersWithRoles;
     },
     enabled: !!userProfile?.organization_id
   });
