@@ -51,24 +51,19 @@ serve(async (req) => {
       throw new Error('Missing required fields');
     }
 
-    // Check if user is org admin
-    const { data: requestingUserProfile } = await supabaseAdmin
-      .from('profiles')
-      .select(`
-        user_id,
-        organization_id,
-        user_roles!inner(
-          role:organization_roles!inner(name)
-        )
-      `)
-      .eq('user_id', user.id)
-      .single();
+    // Check if user is org admin using the database function
+    const { data: isAdminResult, error: adminCheckError } = await supabaseAdmin
+      .rpc('is_org_admin', {
+        check_user_id: user.id,
+        check_org_id: organization_id
+      });
 
-    const isOrgAdmin = requestingUserProfile?.user_roles?.some(
-      (ur: any) => ur.role?.name === 'Org Admin'
-    );
+    if (adminCheckError) {
+      console.error('Error checking admin status:', adminCheckError);
+      throw new Error('Failed to verify admin status');
+    }
 
-    if (!isOrgAdmin) {
+    if (!isAdminResult) {
       throw new Error('Only organization admins can add users');
     }
 
