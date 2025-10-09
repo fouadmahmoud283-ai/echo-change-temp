@@ -56,42 +56,28 @@ export function useOrganizationTeam() {
     enabled: !!user?.id,
   });
 
-  // Fetch organization users
+  // Fetch organization users with optimized single query
   const { data: organizationUsers = [], isLoading, error } = useQuery({
     queryKey: ['organization-users', userProfile?.organization_id],
     queryFn: async () => {
       if (!userProfile?.organization_id) return [];
       
-      // First get profiles
-      const { data: profiles, error: profilesError } = await supabase
+      // Single optimized query with joins
+      const { data, error: queryError } = await supabase
         .from('profiles')
-        .select('*')
+        .select(`
+          *,
+          user_roles (
+            id,
+            role:organization_roles (*)
+          )
+        `)
         .eq('organization_id', userProfile.organization_id)
         .order('name');
 
-      if (profilesError) throw profilesError;
+      if (queryError) throw queryError;
 
-      // Then get user roles for each profile
-      const usersWithRoles = await Promise.all(
-        profiles.map(async (profile) => {
-          const { data: userRoles, error: rolesError } = await supabase
-            .from('user_roles')
-            .select(`
-              id,
-              role:organization_roles (*)
-            `)
-            .eq('user_id', profile.user_id);
-
-          if (rolesError) throw rolesError;
-
-          return {
-            ...profile,
-            user_roles: userRoles || []
-          };
-        })
-      );
-
-      return usersWithRoles as OrganizationUser[];
+      return (data || []) as OrganizationUser[];
     },
     enabled: !!userProfile?.organization_id
   });
