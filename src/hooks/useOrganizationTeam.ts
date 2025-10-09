@@ -56,28 +56,46 @@ export function useOrganizationTeam() {
     enabled: !!user?.id,
   });
 
-  // Fetch organization users with optimized single query
+  // Fetch organization users with optimized parallel queries
   const { data: organizationUsers = [], isLoading, error } = useQuery({
     queryKey: ['organization-users', userProfile?.organization_id],
     queryFn: async () => {
       if (!userProfile?.organization_id) return [];
       
-      // Single optimized query with joins
-      const { data, error: queryError } = await supabase
-        .from('profiles')
-        .select(`
-          *,
-          user_roles (
+      // Fetch profiles and all user_roles in parallel (not sequentially)
+      const [profilesResult, userRolesResult] = await Promise.all([
+        supabase
+          .from('profiles')
+          .select('*')
+          .eq('organization_id', userProfile.organization_id)
+          .order('name'),
+        supabase
+          .from('user_roles')
+          .select(`
             id,
+            user_id,
             role:organization_roles (*)
-          )
-        `)
-        .eq('organization_id', userProfile.organization_id)
-        .order('name');
+          `)
+      ]);
 
-      if (queryError) throw queryError;
+      if (profilesResult.error) throw profilesResult.error;
+      if (userRolesResult.error) throw userRolesResult.error;
 
-      return (data || []) as OrganizationUser[];
+      // Merge data on client side
+      const userRolesMap = new Map<string, any[]>();
+      userRolesResult.data?.forEach((ur) => {
+        if (!userRolesMap.has(ur.user_id)) {
+          userRolesMap.set(ur.user_id, []);
+        }
+        userRolesMap.get(ur.user_id)?.push(ur);
+      });
+
+      const usersWithRoles = profilesResult.data?.map((profile) => ({
+        ...profile,
+        user_roles: userRolesMap.get(profile.user_id) || []
+      }));
+
+      return usersWithRoles as OrganizationUser[];
     },
     enabled: !!userProfile?.organization_id
   });
