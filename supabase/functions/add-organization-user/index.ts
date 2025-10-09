@@ -86,22 +86,22 @@ serve(async (req) => {
       throw new Error(`Failed to create user: ${createUserError.message}`);
     }
 
-    // Create profile
+    // Update profile (trigger auto-creates it, we just need to update it)
     const { error: profileError } = await supabaseAdmin
       .from('profiles')
-      .insert({
-        user_id: newUser.user.id,
+      .update({
         name,
         organization_id,
         status: 'invited',
         language_preference
-      });
+      })
+      .eq('user_id', newUser.user.id);
 
     if (profileError) {
-      console.error('Error creating profile:', profileError);
+      console.error('Error updating profile:', profileError);
       // Rollback: delete the auth user
       await supabaseAdmin.auth.admin.deleteUser(newUser.user.id);
-      throw new Error(`Failed to create profile: ${profileError.message}`);
+      throw new Error(`Failed to update profile: ${profileError.message}`);
     }
 
     // Assign role
