@@ -122,15 +122,43 @@ serve(async (req) => {
 
     console.log('User created successfully:', newUser.user.id);
 
+    // Get organization name for email
+    const { data: org } = await supabaseAdmin
+      .from('organizations')
+      .select('name')
+      .eq('id', organization_id)
+      .single();
+
+    // Send invitation email (don't block on this)
+    try {
+      const loginUrl = `${Deno.env.get('SUPABASE_URL')?.replace('.supabase.co', '.lovable.app')}/auth`;
+      
+      await supabaseAdmin.functions.invoke('send-invitation-email', {
+        body: {
+          email,
+          name,
+          organizationName: org?.name || 'Your Organization',
+          temporaryPassword: tempPassword,
+          language: language_preference,
+          loginUrl
+        }
+      });
+      
+      console.log('Invitation email sent to:', email);
+    } catch (emailError) {
+      console.error('Failed to send invitation email:', emailError);
+      // Don't fail the request if email fails
+    }
+
     return new Response(
       JSON.stringify({
         success: true,
         user: {
           id: newUser.user.id,
           email,
-          name,
-          temporary_password: tempPassword
-        }
+          name
+        },
+        message: 'User created successfully. Invitation email sent.'
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },

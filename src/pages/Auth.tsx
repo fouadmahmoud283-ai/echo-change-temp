@@ -15,7 +15,9 @@ export default function Auth() {
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(false);
-  const { signIn, signUp, user } = useAuth();
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const { signIn, signUp, user, resetPassword } = useAuth();
   const { language, isRTL, toggleLanguage } = useLanguage();
   const navigate = useNavigate();
 
@@ -67,6 +69,31 @@ export default function Auth() {
           ? 'Account created successfully! Please check your email to verify your account.' 
           : 'تم إنشاء الحساب بنجاح! يرجى التحقق من بريدك الإلكتروني لتأكيد الحساب.'
       );
+    }
+    
+    setLoading(false);
+  };
+
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+
+    const { error } = await resetPassword(resetEmail);
+    
+    if (error) {
+      toast.error(
+        language === 'en' 
+          ? error.message || 'Failed to send reset email' 
+          : 'فشل في إرسال بريد إعادة التعيين'
+      );
+    } else {
+      toast.success(
+        language === 'en' 
+          ? 'Password reset email sent! Please check your inbox.' 
+          : 'تم إرسال بريد إعادة تعيين كلمة المرور! يرجى التحقق من صندوق الوارد.'
+      );
+      setShowForgotPassword(false);
+      setResetEmail('');
     }
     
     setLoading(false);
@@ -157,8 +184,19 @@ export default function Auth() {
                       placeholder={language === 'en' ? 'Enter your password' : 'أدخل كلمة المرور'}
                     />
                   </div>
+
+                  <div className="text-right rtl:text-left">
+                    <Button
+                      type="button"
+                      variant="link"
+                      onClick={() => setShowForgotPassword(true)}
+                      className="text-sm p-0 h-auto font-normal"
+                    >
+                      {language === 'en' ? 'Forgot Password?' : 'نسيت كلمة المرور؟'}
+                    </Button>
+                  </div>
                   
-                  <Button 
+                  <Button
                     type="submit" 
                     className="w-full h-10 sm:h-11 mt-6 text-sm sm:text-base font-medium transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]" 
                     disabled={loading}
@@ -253,6 +291,60 @@ export default function Auth() {
             : 'بالتسجيل، أنت توافق على شروط الخدمة وسياسة الخصوصية الخاصة بنا'
           }
         </div>
+
+        {/* Forgot Password Dialog */}
+        {showForgotPassword && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+            <Card className="w-full max-w-md">
+              <CardHeader>
+                <CardTitle>
+                  {language === 'en' ? 'Reset Password' : 'إعادة تعيين كلمة المرور'}
+                </CardTitle>
+                <CardDescription>
+                  {language === 'en'
+                    ? 'Enter your email address and we will send you a password reset link.'
+                    : 'أدخل عنوان بريدك الإلكتروني وسنرسل لك رابط إعادة تعيين كلمة المرور.'}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleForgotPassword} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="reset-email">
+                      {language === 'en' ? 'Email' : 'البريد الإلكتروني'}
+                    </Label>
+                    <Input
+                      id="reset-email"
+                      type="email"
+                      value={resetEmail}
+                      onChange={(e) => setResetEmail(e.target.value)}
+                      required
+                      dir={isRTL ? 'rtl' : 'ltr'}
+                      placeholder={language === 'en' ? 'Enter your email' : 'أدخل بريدك الإلكتروني'}
+                    />
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        setShowForgotPassword(false);
+                        setResetEmail('');
+                      }}
+                      className="flex-1"
+                    >
+                      {language === 'en' ? 'Cancel' : 'إلغاء'}
+                    </Button>
+                    <Button type="submit" disabled={loading} className="flex-1">
+                      {loading
+                        ? (language === 'en' ? 'Sending...' : 'جاري الإرسال...')
+                        : (language === 'en' ? 'Send Reset Link' : 'إرسال رابط إعادة التعيين')}
+                    </Button>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+          </div>
+        )}
       </div>
     </div>
   );

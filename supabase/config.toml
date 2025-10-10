@@ -1,1 +1,7 @@
 project_id = "mwwnbwznfngtwnhnhepf"
+
+[functions.add-organization-user]
+verify_jwt = true
+
+[functions.send-invitation-email]
+verify_jwt = false
