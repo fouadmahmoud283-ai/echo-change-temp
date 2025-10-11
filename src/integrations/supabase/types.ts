@@ -78,6 +78,103 @@ export type Database = {
           },
         ]
       }
+      financial_expenses: {
+        Row: {
+          added_by: string | null
+          amount: number
+          category: string
+          created_at: string
+          date: string
+          description: string
+          id: string
+          linked_activity_id: string | null
+          payment_type: string
+          project_id: string
+          receipt_url: string | null
+          updated_at: string
+        }
+        Insert: {
+          added_by?: string | null
+          amount: number
+          category: string
+          created_at?: string
+          date?: string
+          description: string
+          id?: string
+          linked_activity_id?: string | null
+          payment_type: string
+          project_id: string
+          receipt_url?: string | null
+          updated_at?: string
+        }
+        Update: {
+          added_by?: string | null
+          amount?: number
+          category?: string
+          created_at?: string
+          date?: string
+          description?: string
+          id?: string
+          linked_activity_id?: string | null
+          payment_type?: string
+          project_id?: string
+          receipt_url?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_expenses_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      financial_income: {
+        Row: {
+          amount: number
+          attachment_url: string | null
+          created_at: string
+          date: string
+          description: string
+          id: string
+          project_id: string
+          source: string
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          attachment_url?: string | null
+          created_at?: string
+          date?: string
+          description: string
+          id?: string
+          project_id: string
+          source: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          attachment_url?: string | null
+          created_at?: string
+          date?: string
+          description?: string
+          id?: string
+          project_id?: string
+          source?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_income_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       indicators: {
         Row: {
           actual_value: string | null
