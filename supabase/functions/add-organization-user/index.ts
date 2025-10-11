@@ -67,6 +67,22 @@ serve(async (req) => {
       throw new Error('Only organization admins can add users');
     }
 
+    // Check if user already exists
+    const { data: existingUser } = await supabaseAdmin.auth.admin.listUsers();
+    const userExists = existingUser.users.some(u => u.email === email);
+    
+    if (userExists) {
+      return new Response(
+        JSON.stringify({ 
+          error: 'A user with this email address already exists. Please use a different email or contact support if this user needs to be added to your organization.' 
+        }),
+        {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 400,
+        }
+      );
+    }
+
     // Generate a temporary password
     const tempPassword = crypto.randomUUID().slice(0, 16);
 
@@ -83,6 +99,20 @@ serve(async (req) => {
 
     if (createUserError) {
       console.error('Error creating user:', createUserError);
+      
+      // Handle specific error cases
+      if (createUserError.message.includes('already been registered')) {
+        return new Response(
+          JSON.stringify({ 
+            error: 'This email address is already registered. Please use a different email address.' 
+          }),
+          {
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            status: 400,
+          }
+        );
+      }
+      
       throw new Error(`Failed to create user: ${createUserError.message}`);
     }
 

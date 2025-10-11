@@ -170,7 +170,7 @@ export function useOrganizationTeam() {
       queryClient.invalidateQueries({ queryKey: ['organization-users'] });
       toast({
         title: "User added successfully",
-        description: `${data.name} has been added. Temporary password: ${data.temporary_password}`
+        description: `${data.name} has been invited. An email with login credentials has been sent to their email address.`
       });
     },
     onError: (error: any) => {
