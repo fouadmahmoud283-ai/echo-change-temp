@@ -31,7 +31,7 @@ export interface SurveyResponse {
   survey_id: string;
   submitted_by?: string;
   submitted_at: string;
-  answers?: SurveyAnswer[];
+  survey_answers?: SurveyAnswer[];
 }
 
 export interface SurveyAnswer {

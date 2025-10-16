@@ -58,7 +58,7 @@ export default function SurveyResponses({ surveyId }: SurveyResponsesProps) {
     if (!question) return null;
 
     const questionResponses = responses
-      .map(response => response.answers?.find(answer => answer.question_id === questionId))
+      .map(response => response.survey_answers?.find(answer => answer.question_id === questionId))
       .filter(Boolean);
 
     if (question.question_type === 'multiple_choice' || question.question_type === 'yes_no') {
@@ -351,7 +351,7 @@ export default function SurveyResponses({ surveyId }: SurveyResponsesProps) {
                               
                               <div className="space-y-4">
                                 {survey.questions?.map((question, index) => {
-                                  const answer = response.answers?.find(a => a.question_id === question.id);
+                                  const answer = response.survey_answers?.find(a => a.question_id === question.id);
                                   
                                   // Extract the actual answer value from JSONB or direct value
                                   let displayValue = null;
