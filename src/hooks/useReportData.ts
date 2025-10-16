@@ -44,6 +44,16 @@ export interface ReportData {
     total: number;
     byRole: Array<{ role: string; count: number }>;
   };
+  financials: {
+    totalBudget: number;
+    totalExpenses: number;
+    totalIncome: number;
+    remainingBudget: number;
+    budgetUtilization: number;
+    expensesByCategory: Array<{ category: string; amount: number }>;
+    incomeBySource: Array<{ source: string; amount: number }>;
+    monthlyTrend: Array<{ month: string; expenses: number; income: number }>;
+  };
 }
 
 export const useReportData = (projectId: string, filters?: SavedReport['filters']) => {
@@ -122,6 +132,22 @@ export const useReportData = (projectId: string, filters?: SavedReport['filters'
 
       if (teamError) throw teamError;
 
+      // Fetch financial expenses
+      const { data: expenses, error: expensesError } = await supabase
+        .from('financial_expenses')
+        .select('*')
+        .eq('project_id', projectId);
+
+      if (expensesError) throw expensesError;
+
+      // Fetch financial income
+      const { data: income, error: incomeError } = await supabase
+        .from('financial_income')
+        .select('*')
+        .eq('project_id', projectId);
+
+      if (incomeError) throw incomeError;
+
       // Process and aggregate the data
       const totalBeneficiaries = beneficiaries?.reduce((sum, b) => sum + (b.count || 0), 0) || 0;
       
@@ -187,6 +213,52 @@ export const useReportData = (projectId: string, filters?: SavedReport['filters'
         return acc;
       }, [] as Array<{ role: string; count: number }>) || [];
 
+      // Process financial data
+      const totalExpenses = expenses?.reduce((sum, e) => sum + Number(e.amount || 0), 0) || 0;
+      const totalIncome = income?.reduce((sum, i) => sum + Number(i.amount || 0), 0) || 0;
+      const totalBudget = project.budget ? Number(project.budget) : 0;
+      const remainingBudget = totalBudget - totalExpenses + totalIncome;
+      const budgetUtilization = totalBudget > 0 ? (totalExpenses / totalBudget) * 100 : 0;
+
+      const expensesByCategory = expenses?.reduce((acc, e) => {
+        const existing = acc.find(item => item.category === e.category);
+        if (existing) {
+          existing.amount += Number(e.amount || 0);
+        } else {
+          acc.push({ category: e.category, amount: Number(e.amount || 0) });
+        }
+        return acc;
+      }, [] as Array<{ category: string; amount: number }>) || [];
+
+      const incomeBySource = income?.reduce((acc, i) => {
+        const existing = acc.find(item => item.source === i.source);
+        if (existing) {
+          existing.amount += Number(i.amount || 0);
+        } else {
+          acc.push({ source: i.source, amount: Number(i.amount || 0) });
+        }
+        return acc;
+      }, [] as Array<{ source: string; amount: number }>) || [];
+
+      // Monthly trend (last 6 months)
+      const monthlyTrend = Array.from({ length: 6 }, (_, i) => {
+        const date = new Date();
+        date.setMonth(date.getMonth() - (5 - i));
+        const monthStr = date.toISOString().slice(0, 7); // YYYY-MM
+        
+        const monthExpenses = expenses?.filter(e => e.date?.startsWith(monthStr))
+          .reduce((sum, e) => sum + Number(e.amount || 0), 0) || 0;
+        
+        const monthIncome = income?.filter(i => i.date?.startsWith(monthStr))
+          .reduce((sum, i) => sum + Number(i.amount || 0), 0) || 0;
+
+        return {
+          month: date.toLocaleDateString('en', { month: 'short', year: 'numeric' }),
+          expenses: monthExpenses,
+          income: monthIncome
+        };
+      });
+
       return {
         project: {
           id: project.id,
@@ -214,6 +286,16 @@ export const useReportData = (projectId: string, filters?: SavedReport['filters'
         team: {
           total: teamMembers?.length || 0,
           byRole: teamByRole,
+        },
+        financials: {
+          totalBudget,
+          totalExpenses,
+          totalIncome,
+          remainingBudget,
+          budgetUtilization,
+          expensesByCategory,
+          incomeBySource,
+          monthlyTrend,
         },
       };
     },

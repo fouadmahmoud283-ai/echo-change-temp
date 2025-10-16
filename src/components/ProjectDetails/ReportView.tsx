@@ -6,11 +6,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useReportData } from '@/hooks/useReportData';
 import { SavedReport } from '@/hooks/useSavedReports';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line, Legend } from 'recharts';
 import { format } from 'date-fns';
-import { Download, ArrowLeft, Calendar, Users, Target, FileText, Sparkles } from 'lucide-react';
+import { Download, ArrowLeft, Calendar, Users, Target, FileText, Sparkles, DollarSign } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 interface ReportViewProps {
   report: SavedReport;
@@ -24,12 +25,12 @@ export const ReportView = ({ report, onBack }: ReportViewProps) => {
   const t = (key: string) => key; // Temporary translation function
   const { data: reportData, isLoading } = useReportData(report.project_id, report.filters);
 
-  const handleExport = (format: 'pdf' | 'excel' | 'word') => {
-    toast.info(t(`Exporting to ${format.toUpperCase()}...`));
+  const handleExport = async (format: 'pdf' | 'excel' | 'word') => {
+    toast.info(t(`Export to ${format.toUpperCase()} coming soon!`));
   };
 
   const handleGenerateAINarrative = () => {
-    toast.info(t('Generating AI narrative...'));
+    toast.info(t('AI narrative generation coming soon!'));
   };
 
   if (isLoading) {
@@ -64,7 +65,7 @@ export const ReportView = ({ report, onBack }: ReportViewProps) => {
     : 0;
 
   return (
-    <div className={`space-y-6 ${language === 'ar' ? 'rtl' : 'ltr'}`}>
+    <div id="report-content" className={`space-y-6 ${language === 'ar' ? 'rtl' : 'ltr'}`}>
       {/* Report Header */}
       <div className="flex justify-between items-start">
         <div>
@@ -102,10 +103,28 @@ export const ReportView = ({ report, onBack }: ReportViewProps) => {
             <Sparkles className="h-4 w-4" />
             {t('AI Summary')}
           </Button>
-          <Button onClick={() => handleExport('pdf')} className="flex items-center gap-2">
-            <Download className="h-4 w-4" />
-            {t('Export')}
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button className="flex items-center gap-2">
+                <Download className="h-4 w-4" />
+                {t('Export')}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem onClick={() => handleExport('pdf')}>
+                <FileText className="h-4 w-4 mr-2 text-red-600" />
+                Export as PDF
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExport('excel')}>
+                <FileText className="h-4 w-4 mr-2 text-green-600" />
+                Export as Excel
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExport('word')}>
+                <FileText className="h-4 w-4 mr-2 text-blue-600" />
+                Export as Word
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
@@ -208,8 +227,103 @@ export const ReportView = ({ report, onBack }: ReportViewProps) => {
         </CardContent>
       </Card>
 
+      {/* Financial Overview Card */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <DollarSign className="h-5 w-5" />
+            {t('Financial Overview')}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            <div>
+              <p className="text-sm text-muted-foreground">{t('Total Budget')}</p>
+              <p className="text-2xl font-bold">
+                {reportData.financials.totalBudget.toLocaleString()} {reportData.project.currency}
+              </p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">{t('Total Expenses')}</p>
+              <p className="text-2xl font-bold text-red-600">
+                {reportData.financials.totalExpenses.toLocaleString()} {reportData.project.currency}
+              </p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">{t('Total Income')}</p>
+              <p className="text-2xl font-bold text-green-600">
+                {reportData.financials.totalIncome.toLocaleString()} {reportData.project.currency}
+              </p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">{t('Remaining Budget')}</p>
+              <p className="text-2xl font-bold">
+                {reportData.financials.remainingBudget.toLocaleString()} {reportData.project.currency}
+              </p>
+              <Progress value={reportData.financials.budgetUtilization} className="h-2 mt-2" />
+              <p className="text-xs text-muted-foreground mt-1">
+                {reportData.financials.budgetUtilization.toFixed(1)}% {t('utilized')}
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Monthly Financial Trend */}
+        {reportData.financials.monthlyTrend.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">{t('Monthly Financial Trend')}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={300}>
+                <LineChart data={reportData.financials.monthlyTrend}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="month" />
+                  <YAxis />
+                  <Tooltip />
+                  <Legend />
+                  <Line type="monotone" dataKey="expenses" stroke="hsl(var(--destructive))" name={t('Expenses')} />
+                  <Line type="monotone" dataKey="income" stroke="hsl(var(--primary))" name={t('Income')} />
+                </LineChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Expenses by Category */}
+        {reportData.financials.expensesByCategory.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">{t('Expenses by Category')}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={300}>
+                <PieChart>
+                  <Pie
+                    data={reportData.financials.expensesByCategory}
+                    cx="50%"
+                    cy="50%"
+                    labelLine={false}
+                    label={({ category, percent }) => `${category} ${(percent * 100).toFixed(0)}%`}
+                    outerRadius={80}
+                    fill="#8884d8"
+                    dataKey="amount"
+                    nameKey="category"
+                  >
+                    {reportData.financials.expensesByCategory.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Beneficiaries by Category */}
         {reportData.beneficiaries.byCategory.length > 0 && (
           <Card>
@@ -244,10 +358,11 @@ export const ReportView = ({ report, onBack }: ReportViewProps) => {
                     cx="50%"
                     cy="50%"
                     labelLine={false}
-                    label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                    label={({ role, percent }) => `${role} ${(percent * 100).toFixed(0)}%`}
                     outerRadius={80}
                     fill="#8884d8"
                     dataKey="count"
+                    nameKey="role"
                   >
                     {reportData.team.byRole.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
@@ -317,28 +432,6 @@ export const ReportView = ({ report, onBack }: ReportViewProps) => {
         </Card>
       )}
 
-      {/* Export Options */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">{t('Export Options')}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-wrap gap-3">
-            <Button onClick={() => handleExport('pdf')} className="flex items-center gap-2">
-              <Download className="h-4 w-4" />
-              {t('Export as PDF')}
-            </Button>
-            <Button onClick={() => handleExport('excel')} variant="outline" className="flex items-center gap-2">
-              <Download className="h-4 w-4" />
-              {t('Export as Excel')}
-            </Button>
-            <Button onClick={() => handleExport('word')} variant="outline" className="flex items-center gap-2">
-              <Download className="h-4 w-4" />
-              {t('Export as Word')}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 };
