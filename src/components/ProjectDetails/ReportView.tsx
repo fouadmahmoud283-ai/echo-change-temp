@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -8,10 +9,12 @@ import { useReportData } from '@/hooks/useReportData';
 import { SavedReport } from '@/hooks/useSavedReports';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line, Legend } from 'recharts';
 import { format } from 'date-fns';
-import { Download, ArrowLeft, Calendar, Users, Target, FileText, Sparkles, DollarSign } from 'lucide-react';
+import { Download, ArrowLeft, Calendar, Users, Target, FileText, Sparkles, DollarSign, Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { supabase } from '@/integrations/supabase/client';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 interface ReportViewProps {
   report: SavedReport;
@@ -24,13 +27,42 @@ export const ReportView = ({ report, onBack }: ReportViewProps) => {
   const { language } = useLanguage();
   const t = (key: string) => key; // Temporary translation function
   const { data: reportData, isLoading } = useReportData(report.project_id, report.filters);
+  const [aiNarrative, setAiNarrative] = useState(report.ai_narrative || '');
+  const queryClient = useQueryClient();
+
+  const generateNarrative = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.functions.invoke('generate-report-narrative', {
+        body: { reportData }
+      });
+
+      if (error) throw error;
+      return data.narrative;
+    },
+    onSuccess: async (narrative) => {
+      setAiNarrative(narrative);
+      
+      // Save to database
+      const { error } = await supabase
+        .from('saved_reports')
+        .update({ ai_narrative: narrative })
+        .eq('id', report.id);
+
+      if (error) {
+        console.error('Error saving narrative:', error);
+      } else {
+        queryClient.invalidateQueries({ queryKey: ['savedReports', report.project_id] });
+        toast.success(t('AI narrative generated'));
+      }
+    },
+    onError: (error) => {
+      console.error('Error generating narrative:', error);
+      toast.error(t('Failed to generate narrative'));
+    },
+  });
 
   const handleExport = async (format: 'pdf' | 'excel' | 'word') => {
     toast.info(t(`Export to ${format.toUpperCase()} coming soon!`));
-  };
-
-  const handleGenerateAINarrative = () => {
-    toast.info(t('AI narrative generation coming soon!'));
   };
 
   if (isLoading) {
@@ -99,9 +131,18 @@ export const ReportView = ({ report, onBack }: ReportViewProps) => {
           </div>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={handleGenerateAINarrative} className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4" />
-            {t('AI Summary')}
+          <Button
+            variant="outline"
+            onClick={() => generateNarrative.mutate()}
+            disabled={generateNarrative.isPending}
+            className="flex items-center gap-2"
+          >
+            {generateNarrative.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Sparkles className="h-4 w-4" />
+            )}
+            {t('Generate AI Summary')}
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -127,6 +168,23 @@ export const ReportView = ({ report, onBack }: ReportViewProps) => {
           </DropdownMenu>
         </div>
       </div>
+
+      {/* AI Narrative Section */}
+      {aiNarrative && (
+        <Card className="border-primary/20 bg-primary/5">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-primary" />
+              {t('AI-Generated Executive Summary')}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="whitespace-pre-wrap text-sm leading-relaxed">
+              {aiNarrative}
+            </p>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Key Metrics */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">

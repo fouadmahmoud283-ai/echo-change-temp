@@ -16,6 +16,7 @@ export interface SavedReport {
     surveys?: string[];
     sdgs?: string[];
   };
+  ai_narrative?: string;
   created_by?: string;
   created_at: string;
   updated_at: string;

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,6 +15,7 @@ import { useReportData } from '@/hooks/useReportData';
 import { useBeneficiaries } from '@/hooks/useBeneficiaries';
 import { useIndicators } from '@/hooks/useIndicators';
 import { useSurveys } from '@/hooks/useSurveys';
+import { useReportTemplates } from '@/hooks/useReportTemplates';
 import { format } from 'date-fns';
 import { Calendar as CalendarIcon, Save, FileText, Download, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -33,7 +34,9 @@ export const ReportBuilder = ({ projectId, onClose, editingReport }: ReportBuild
   const { beneficiaries } = useBeneficiaries(projectId);
   const { indicators } = useIndicators(projectId);
   const { surveys } = useSurveys(projectId);
+  const { systemTemplates, customTemplates } = useReportTemplates();
 
+  const [selectedTemplate, setSelectedTemplate] = useState('');
   const [title, setTitle] = useState(editingReport?.title || '');
   const [description, setDescription] = useState(editingReport?.description || '');
   const [dateRange, setDateRange] = useState<{ from?: Date; to?: Date }>({
@@ -53,6 +56,25 @@ export const ReportBuilder = ({ projectId, onClose, editingReport }: ReportBuild
     editingReport?.filters.sdgs || []
   );
   const [reportFormat, setReportFormat] = useState<'table' | 'charts' | 'narrative'>('table');
+
+  // Apply template when selected
+  useEffect(() => {
+    if (selectedTemplate) {
+      const template = [...systemTemplates, ...customTemplates].find(t => t.id === selectedTemplate);
+      if (template) {
+        // Apply template filters
+        if (template.default_filters?.dateRange) {
+          setDateRange(template.default_filters.dateRange);
+        }
+        if (!title) {
+          setTitle(template.name);
+        }
+        if (!description) {
+          setDescription(template.description || '');
+        }
+      }
+    }
+  }, [selectedTemplate, systemTemplates, customTemplates, title, description]);
 
   const { data: reportData } = useReportData(projectId, {
     dateRange: {
@@ -120,12 +142,10 @@ export const ReportBuilder = ({ projectId, onClose, editingReport }: ReportBuild
   };
 
   const handleGenerateAIReport = () => {
-    // This would integrate with an AI service to generate report content
     toast.info(t('AI Report Generation coming soon!'));
   };
 
   const handleExportReport = (format: 'pdf' | 'excel' | 'word') => {
-    // This would implement the actual export functionality
     toast.info(t(`Exporting to ${format.toUpperCase()}...`));
   };
 
@@ -154,6 +174,36 @@ export const ReportBuilder = ({ projectId, onClose, editingReport }: ReportBuild
               <CardTitle className="text-base">{t('Report Configuration')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
+              {/* Template Selection */}
+              <div>
+                <Label htmlFor="template" className="flex items-center gap-2">
+                  <FileText className="h-4 w-4" />
+                  {t('Report Template')}
+                </Label>
+                <Select value={selectedTemplate} onValueChange={setSelectedTemplate}>
+                  <SelectTrigger>
+                    <SelectValue placeholder={t('Select a template...')} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">
+                      {t('Custom Report')}
+                    </SelectItem>
+                    {systemTemplates.map((template) => (
+                      <SelectItem key={template.id} value={template.id}>
+                        <div>
+                          <div className="font-medium">{template.name}</div>
+                          {template.description && (
+                            <div className="text-xs text-muted-foreground">
+                              {template.description}
+                            </div>
+                          )}
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
               <div>
                 <Label htmlFor="title">{t('Report Title')}</Label>
                 <Input
@@ -445,3 +495,5 @@ export const ReportBuilder = ({ projectId, onClose, editingReport }: ReportBuild
     </div>
   );
 };
+
+export default ReportBuilder;
