@@ -185,7 +185,7 @@ export const ReportBuilder = ({ projectId, onClose, editingReport }: ReportBuild
                     <SelectValue placeholder={t('Select a template...')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">
+                    <SelectItem value="custom">
                       {t('Custom Report')}
                     </SelectItem>
                     {systemTemplates.map((template) => (
