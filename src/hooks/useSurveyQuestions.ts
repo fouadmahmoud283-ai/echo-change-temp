@@ -1,17 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import type { SurveyQuestion } from '@/types/survey';
 
-export interface SurveyQuestion {
-  id: string;
-  survey_id: string;
-  question_text: string;
-  question_type: 'text' | 'multiple_choice' | 'rating' | 'boolean' | 'date' | 'number';
-  options: any[];
-  is_required: boolean;
-  order_index: number;
-  created_at: string;
-}
+export type { SurveyQuestion };
 
 export const useSurveyQuestions = (surveyId: string) => {
   const { user } = useAuth();
@@ -34,9 +26,17 @@ export const useSurveyQuestions = (surveyId: string) => {
 
   const createQuestion = useMutation({
     mutationFn: async (question: Omit<SurveyQuestion, 'id' | 'created_at'>) => {
+      // Convert complex types to JSON for database
+      const dbQuestion = {
+        ...question,
+        conditional_logic: question.conditional_logic ? JSON.parse(JSON.stringify(question.conditional_logic)) : undefined,
+        validation_rules: question.validation_rules ? JSON.parse(JSON.stringify(question.validation_rules)) : undefined,
+        metadata: question.metadata ? JSON.parse(JSON.stringify(question.metadata)) : undefined
+      };
+      
       const { data, error } = await supabase
         .from('survey_questions')
-        .insert([question])
+        .insert([dbQuestion])
         .select()
         .single();
 
@@ -50,9 +50,17 @@ export const useSurveyQuestions = (surveyId: string) => {
 
   const updateQuestion = useMutation({
     mutationFn: async ({ id, ...updates }: Partial<SurveyQuestion> & { id: string }) => {
+      // Convert complex types to JSON for database
+      const dbUpdates = {
+        ...updates,
+        conditional_logic: updates.conditional_logic ? JSON.parse(JSON.stringify(updates.conditional_logic)) : undefined,
+        validation_rules: updates.validation_rules ? JSON.parse(JSON.stringify(updates.validation_rules)) : undefined,
+        metadata: updates.metadata ? JSON.parse(JSON.stringify(updates.metadata)) : undefined
+      };
+      
       const { data, error } = await supabase
         .from('survey_questions')
-        .update(updates)
+        .update(dbUpdates)
         .eq('id', id)
         .select()
         .single();

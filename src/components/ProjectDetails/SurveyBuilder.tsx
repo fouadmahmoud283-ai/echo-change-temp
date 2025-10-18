@@ -10,8 +10,9 @@ import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Plus, Edit, Trash2, GripVertical, Eye, Save, Sparkles } from 'lucide-react';
-import { useSurvey, CreateQuestionData, SurveyQuestion } from '@/hooks/useSurveys';
+import { Plus, Edit, Trash2, GripVertical, Eye, Save, Sparkles, ChevronDown, ChevronUp } from 'lucide-react';
+import { useSurvey } from '@/hooks/useSurveys';
+import { SurveyQuestion, CreateQuestionData, questionTypeNeedsOptions, QuestionType, getQuestionTypeLabel as getTypeLabel } from '@/types/survey';
 
 interface SurveyBuilderProps {
   surveyId: string;
@@ -183,6 +184,15 @@ interface QuestionCardProps {
 }
 
 function QuestionCard({ question, index, onEdit, onDelete, language }: QuestionCardProps) {
+  const [showAllOptions, setShowAllOptions] = useState(false);
+  const MAX_VISIBLE_OPTIONS = 5;
+  
+  const hasOptions = question.options && question.options.length > 0;
+  const displayedOptions = showAllOptions 
+    ? question.options 
+    : question.options?.slice(0, MAX_VISIBLE_OPTIONS);
+  const hasMoreOptions = question.options && question.options.length > MAX_VISIBLE_OPTIONS;
+
   return (
     <Card className="group hover:shadow-md transition-shadow">
       <CardContent className="p-4">
@@ -191,13 +201,13 @@ function QuestionCard({ question, index, onEdit, onDelete, language }: QuestionC
             <GripVertical className="h-4 w-4 text-muted-foreground cursor-move" />
           </div>
           
-          <div className="flex-1">
-            <div className="flex items-center gap-2 mb-2">
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 mb-2 flex-wrap">
               <Badge variant="outline" className="text-xs">
                 {index + 1}
               </Badge>
               <Badge variant="secondary" className="text-xs">
-                {getQuestionTypeLabel(question.question_type, language)}
+                {getTypeLabel(question.question_type, language)}
               </Badge>
               {question.is_required && (
                 <Badge variant="destructive" className="text-xs">
@@ -206,15 +216,46 @@ function QuestionCard({ question, index, onEdit, onDelete, language }: QuestionC
               )}
             </div>
             
-            <h4 className="font-medium mb-2">{question.question_text}</h4>
+            <h4 className="font-medium mb-2 break-words">{question.question_text}</h4>
             
-            {question.options && question.options.length > 0 && (
-              <div className="flex flex-wrap gap-1">
-                {question.options.map((option: string, i: number) => (
-                  <Badge key={i} variant="outline" className="text-xs">
-                    {option}
-                  </Badge>
-                ))}
+            {question.hint && (
+              <p className="text-sm text-muted-foreground mb-2 italic">
+                💡 {question.hint}
+              </p>
+            )}
+            
+            {hasOptions && (
+              <div className="space-y-2">
+                <div className="flex flex-wrap gap-1.5">
+                  {displayedOptions?.map((option: string, i: number) => (
+                    <Badge key={i} variant="outline" className="text-xs px-2 py-1">
+                      {option}
+                    </Badge>
+                  ))}
+                </div>
+                {hasMoreOptions && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowAllOptions(!showAllOptions)}
+                    className="h-7 text-xs"
+                  >
+                    {showAllOptions ? (
+                      <>
+                        <ChevronUp className="h-3 w-3 mr-1" />
+                        {language === 'en' ? 'Show less' : 'عرض أقل'}
+                      </>
+                    ) : (
+                      <>
+                        <ChevronDown className="h-3 w-3 mr-1" />
+                        {language === 'en' 
+                          ? `Show ${question.options!.length - MAX_VISIBLE_OPTIONS} more` 
+                          : `عرض ${question.options!.length - MAX_VISIBLE_OPTIONS} أكثر`
+                        }
+                      </>
+                    )}
+                  </Button>
+                )}
               </div>
             )}
           </div>
@@ -272,10 +313,11 @@ interface QuestionDialogProps {
 
 function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, language }: QuestionDialogProps) {
   const [questionText, setQuestionText] = useState(question?.question_text || '');
-  const [questionType, setQuestionType] = useState<SurveyQuestion['question_type']>(question?.question_type || 'text');
+  const [questionType, setQuestionType] = useState<QuestionType>(question?.question_type || 'text');
   const [isRequired, setIsRequired] = useState(question?.is_required || false);
   const [options, setOptions] = useState<string[]>(question?.options || []);
   const [newOption, setNewOption] = useState('');
+  const [hint, setHint] = useState(question?.hint || '');
 
   // Update form when question changes
   useEffect(() => {
@@ -284,11 +326,13 @@ function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, langua
       setQuestionType(question.question_type);
       setIsRequired(question.is_required);
       setOptions(Array.isArray(question.options) ? question.options : []);
+      setHint(question.hint || '');
     } else {
       setQuestionText('');
       setQuestionType('text');
       setIsRequired(false);
       setOptions([]);
+      setHint('');
     }
     setNewOption('');
   }, [question, isOpen]);
@@ -297,15 +341,16 @@ function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, langua
     e.preventDefault();
     
     // Validate options for question types that need them
-    if (needsOptions(questionType) && options.length < 2) {
+    if (questionTypeNeedsOptions(questionType) && options.length < 2) {
       return; // Don't submit if not enough options
     }
     
     const data: Partial<CreateQuestionData> = {
       question_text: questionText,
-      question_type: questionType as any,
+      question_type: questionType,
       is_required: isRequired,
-      options: needsOptions(questionType) ? options : undefined
+      options: questionTypeNeedsOptions(questionType) ? options : undefined,
+      hint: hint || undefined
     };
 
     onSubmit(data);
@@ -315,6 +360,7 @@ function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, langua
       setQuestionType('text');
       setIsRequired(false);
       setOptions([]);
+      setHint('');
     }
     onClose();
   };
@@ -328,10 +374,6 @@ function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, langua
 
   const removeOption = (index: number) => {
     setOptions(options.filter((_, i) => i !== index));
-  };
-
-  const needsOptions = (type: string) => {
-    return ['multiple_choice', 'checkbox', 'likert_scale'].includes(type);
   };
 
   return (
@@ -370,7 +412,7 @@ function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, langua
             <Label htmlFor="questionType">
               {language === 'en' ? 'Question Type' : 'نوع السؤال'}
             </Label>
-            <Select value={questionType} onValueChange={(value) => setQuestionType(value as SurveyQuestion['question_type'])}>
+            <Select value={questionType} onValueChange={(value) => setQuestionType(value as QuestionType)}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
@@ -387,7 +429,19 @@ function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, langua
             </Select>
           </div>
 
-          {needsOptions(questionType) && (
+          <div className="space-y-2">
+            <Label htmlFor="hint">
+              {language === 'en' ? 'Hint (Optional)' : 'تلميح (اختياري)'}
+            </Label>
+            <Input
+              id="hint"
+              value={hint}
+              onChange={(e) => setHint(e.target.value)}
+              placeholder={language === 'en' ? 'Helper text to guide respondents...' : 'نص مساعد لتوجيه المستجيبين...'}
+            />
+          </div>
+
+          {questionTypeNeedsOptions(questionType) && (
             <div className="space-y-2">
               <Label>
                 {language === 'en' ? 'Options' : 'الخيارات'}
@@ -449,7 +503,7 @@ function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, langua
             </Button>
             <Button 
               type="submit" 
-              disabled={isLoading || (needsOptions(questionType) && options.length < 2)}
+              disabled={isLoading || (questionTypeNeedsOptions(questionType) && options.length < 2)}
             >
               {isLoading 
                 ? (language === 'en' ? 'Saving...' : 'جاري الحفظ...')
@@ -587,19 +641,4 @@ function renderPreviewInput(question: SurveyQuestion, language: string) {
     default:
       return <Input placeholder={language === 'en' ? 'Type your answer...' : 'اكتب إجابتك...'} disabled />;
   }
-}
-
-function getQuestionTypeLabel(type: string, language: string): string {
-  const labels: Record<string, Record<string, string>> = {
-    text: { en: 'Text', ar: 'نص' },
-    numeric: { en: 'Number', ar: 'رقم' },
-    percentage: { en: 'Percentage', ar: 'نسبة مئوية' },
-    date: { en: 'Date', ar: 'تاريخ' },
-    yes_no: { en: 'Yes/No', ar: 'نعم/لا' },
-    multiple_choice: { en: 'Multiple Choice', ar: 'اختيار متعدد' },
-    checkbox: { en: 'Checkbox', ar: 'مربع اختيار' },
-    likert_scale: { en: 'Likert Scale', ar: 'مقياس ليكرت' }
-  };
-
-  return labels[type]?.[language] || type;
 }

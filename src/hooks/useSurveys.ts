@@ -1,59 +1,17 @@
-import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
+import type { 
+  Survey, 
+  SurveyQuestion, 
+  SurveyResponse, 
+  SurveyAnswer, 
+  CreateSurveyData, 
+  CreateQuestionData 
+} from '@/types/survey';
 
-export interface Survey {
-  id: string;
-  project_id: string;
-  title: string;
-  description?: string;
-  status: 'draft' | 'published' | 'closed';
-  created_by?: string;
-  created_at: string;
-  updated_at: string;
-  questions?: SurveyQuestion[];
-}
-
-export interface SurveyQuestion {
-  id: string;
-  survey_id: string;
-  question_text: string;
-  question_type: 'text' | 'numeric' | 'percentage' | 'date' | 'multiple_choice' | 'checkbox' | 'likert_scale' | 'yes_no';
-  options?: any[];
-  is_required: boolean;
-  order_index: number;
-}
-
-export interface SurveyResponse {
-  id: string;
-  survey_id: string;
-  submitted_by?: string;
-  submitted_at: string;
-  survey_answers?: SurveyAnswer[];
-}
-
-export interface SurveyAnswer {
-  id: string;
-  response_id: string;
-  question_id: string;
-  answer_value: any;
-}
-
-export interface CreateSurveyData {
-  title: string;
-  description?: string;
-  project_id: string;
-}
-
-export interface CreateQuestionData {
-  question_text: string;
-  question_type: SurveyQuestion['question_type'];
-  options?: any[];
-  is_required: boolean;
-  order_index: number;
-}
+export type { Survey, SurveyQuestion, SurveyResponse, SurveyAnswer, CreateSurveyData, CreateQuestionData };
 
 export function useSurveys(projectId: string) {
   const { user } = useAuth();
@@ -208,12 +166,18 @@ export function useSurvey(surveyId: string) {
   // Add question mutation
   const addQuestion = useMutation({
     mutationFn: async (questionData: CreateQuestionData) => {
+      // Convert complex types to JSON for database
+      const dbQuestionData = {
+        ...questionData,
+        survey_id: surveyId,
+        conditional_logic: questionData.conditional_logic ? JSON.parse(JSON.stringify(questionData.conditional_logic)) : undefined,
+        validation_rules: questionData.validation_rules ? JSON.parse(JSON.stringify(questionData.validation_rules)) : undefined,
+        metadata: questionData.metadata ? JSON.parse(JSON.stringify(questionData.metadata)) : undefined
+      };
+      
       const { data, error } = await supabase
         .from('survey_questions')
-        .insert({
-          ...questionData,
-          survey_id: surveyId
-        })
+        .insert(dbQuestionData)
         .select()
         .single();
 
@@ -239,9 +203,17 @@ export function useSurvey(surveyId: string) {
   // Update question mutation
   const updateQuestion = useMutation({
     mutationFn: async ({ questionId, updates }: { questionId: string; updates: Partial<SurveyQuestion> }) => {
+      // Convert complex types to JSON for database
+      const dbUpdates = {
+        ...updates,
+        conditional_logic: updates.conditional_logic ? JSON.parse(JSON.stringify(updates.conditional_logic)) : undefined,
+        validation_rules: updates.validation_rules ? JSON.parse(JSON.stringify(updates.validation_rules)) : undefined,
+        metadata: updates.metadata ? JSON.parse(JSON.stringify(updates.metadata)) : undefined
+      };
+      
       const { data, error } = await supabase
         .from('survey_questions')
-        .update(updates)
+        .update(dbUpdates)
         .eq('id', questionId)
         .select()
         .single();

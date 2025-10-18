@@ -10,7 +10,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { CheckCircle2, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useSurvey, useSurveyResponses, SurveyQuestion } from '@/hooks/useSurveys';
+import { useSurvey, useSurveyResponses } from '@/hooks/useSurveys';
+import type { SurveyQuestion } from '@/types/survey';
 
 interface SurveyResponseFormProps {
   surveyId: string;

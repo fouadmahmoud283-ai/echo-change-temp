@@ -941,34 +941,49 @@ export type Database = {
       }
       survey_questions: {
         Row: {
+          appearance: string | null
+          conditional_logic: Json | null
           created_at: string
+          hint: string | null
           id: string
           is_required: boolean | null
+          metadata: Json | null
           options: Json | null
           order_index: number | null
           question_text: string
           question_type: string
           survey_id: string
+          validation_rules: Json | null
         }
         Insert: {
+          appearance?: string | null
+          conditional_logic?: Json | null
           created_at?: string
+          hint?: string | null
           id?: string
           is_required?: boolean | null
+          metadata?: Json | null
           options?: Json | null
           order_index?: number | null
           question_text: string
           question_type: string
           survey_id: string
+          validation_rules?: Json | null
         }
         Update: {
+          appearance?: string | null
+          conditional_logic?: Json | null
           created_at?: string
+          hint?: string | null
           id?: string
           is_required?: boolean | null
+          metadata?: Json | null
           options?: Json | null
           order_index?: number | null
           question_text?: string
           question_type?: string
           survey_id?: string
+          validation_rules?: Json | null
         }
         Relationships: [
           {
