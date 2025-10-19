@@ -216,6 +216,23 @@ function renderQuestionInput(
           placeholder={language === 'en' ? 'Enter a number...' : 'أدخل رقماً...'}
           className="text-lg"
           required={question.is_required}
+          min={question.validation_rules?.min}
+          max={question.validation_rules?.max}
+        />
+      );
+
+    case 'decimal':
+      return (
+        <Input
+          type="number"
+          step="0.01"
+          value={value || ''}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={language === 'en' ? 'Enter a decimal number...' : 'أدخل رقماً عشرياً...'}
+          className="text-lg"
+          required={question.is_required}
+          min={question.validation_rules?.min}
+          max={question.validation_rules?.max}
         />
       );
 
@@ -246,7 +263,54 @@ function renderQuestionInput(
           onChange={(e) => onChange(e.target.value)}
           className="text-lg"
           required={question.is_required}
+          min={question.validation_rules?.minDate}
+          max={question.validation_rules?.maxDate}
         />
+      );
+
+    case 'time':
+      return (
+        <Input
+          type="time"
+          value={value || ''}
+          onChange={(e) => onChange(e.target.value)}
+          className="text-lg"
+          required={question.is_required}
+        />
+      );
+
+    case 'datetime':
+      return (
+        <Input
+          type="datetime-local"
+          value={value || ''}
+          onChange={(e) => onChange(e.target.value)}
+          className="text-lg"
+          required={question.is_required}
+        />
+      );
+
+    case 'range':
+      const rangeMin = question.metadata?.rangeMin || 0;
+      const rangeMax = question.metadata?.rangeMax || 100;
+      const rangeStep = question.metadata?.rangeStep || 1;
+      return (
+        <div className="space-y-4">
+          <div className="flex justify-between text-sm text-muted-foreground">
+            <span>{rangeMin}</span>
+            <span className="font-medium text-lg text-foreground">{value || rangeMin}</span>
+            <span>{rangeMax}</span>
+          </div>
+          <input
+            type="range"
+            min={rangeMin}
+            max={rangeMax}
+            step={rangeStep}
+            value={value || rangeMin}
+            onChange={(e) => onChange(e.target.value)}
+            className="w-full h-2 bg-muted rounded-lg appearance-none cursor-pointer accent-primary"
+          />
+        </div>
       );
 
     case 'yes_no':
@@ -307,6 +371,57 @@ function renderQuestionInput(
         </div>
       );
 
+    case 'rating':
+      const maxRating = question.metadata?.ratingMax || 5;
+      return (
+        <div className="flex gap-2 text-4xl">
+          {Array.from({ length: maxRating }, (_, i) => i + 1).map((rating) => (
+            <button
+              key={rating}
+              type="button"
+              onClick={() => onChange(rating)}
+              className={`transition-colors ${
+                value && rating <= value ? 'text-yellow-500' : 'text-muted hover:text-yellow-300'
+              }`}
+            >
+              ★
+            </button>
+          ))}
+        </div>
+      );
+
+    case 'ranking':
+      return (
+        <div className="space-y-2">
+          <p className="text-sm text-muted-foreground">
+            {language === 'en' ? 'Drag to reorder by preference (1 = most preferred)' : 'اسحب لإعادة الترتيب حسب التفضيل (1 = الأكثر تفضيلاً)'}
+          </p>
+          <div className="space-y-2">
+            {question.options?.map((option: string, index: number) => (
+              <div key={index} className="flex items-center gap-3 border rounded-lg p-3 bg-background">
+                <Badge variant="outline">{index + 1}</Badge>
+                <span>{option}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+
+    case 'acknowledge':
+      return (
+        <div className="flex items-center space-x-3 space-x-reverse border rounded-lg p-4">
+          <Checkbox
+            id={question.id}
+            checked={value === true}
+            onCheckedChange={(checked) => onChange(checked)}
+            className="h-5 w-5"
+          />
+          <Label htmlFor={question.id} className="text-lg cursor-pointer flex-1">
+            {language === 'en' ? 'I acknowledge' : 'أقر بذلك'}
+          </Label>
+        </div>
+      );
+
     case 'likert_scale':
       const scaleOptions = question.options || [
         language === 'en' ? 'Strongly Disagree' : 'لا أوافق بشدة',
@@ -328,6 +443,76 @@ function renderQuestionInput(
           ))}
         </RadioGroup>
       );
+
+    case 'photo':
+    case 'audio':
+    case 'video':
+    case 'file':
+      const fileType = question.question_type === 'photo' ? 'image/*' : 
+                      question.question_type === 'audio' ? 'audio/*' :
+                      question.question_type === 'video' ? 'video/*' : '*/*';
+      return (
+        <div className="space-y-2">
+          <Input
+            type="file"
+            accept={fileType}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) onChange(file.name);
+            }}
+            className="text-lg"
+            required={question.is_required}
+          />
+          <p className="text-sm text-muted-foreground">
+            {language === 'en' ? `Upload ${question.question_type}` : `تحميل ${question.question_type}`}
+          </p>
+        </div>
+      );
+
+    case 'signature':
+      return (
+        <div className="border-2 border-dashed rounded-lg p-8 text-center">
+          <p className="text-muted-foreground">
+            {language === 'en' ? 'Signature pad (coming soon)' : 'لوحة التوقيع (قريباً)'}
+          </p>
+        </div>
+      );
+
+    case 'geolocation':
+      return (
+        <div className="space-y-2">
+          <Button type="button" variant="outline" className="w-full">
+            {language === 'en' ? 'Capture Location' : 'التقاط الموقع'}
+          </Button>
+          {value && (
+            <p className="text-sm text-muted-foreground">
+              {language === 'en' ? 'Location captured' : 'تم التقاط الموقع'}
+            </p>
+          )}
+        </div>
+      );
+
+    case 'note':
+      return (
+        <div className="bg-muted/50 p-4 rounded-lg border-l-4 border-primary">
+          <p className="text-muted-foreground italic">
+            {language === 'en' ? 'This is informational only - no response needed.' : 'هذا للمعلومات فقط - لا حاجة للرد.'}
+          </p>
+        </div>
+      );
+
+    case 'calculate':
+      return (
+        <div className="bg-muted/50 p-4 rounded-lg">
+          <p className="text-lg font-medium">
+            {language === 'en' ? 'Calculated value: ' : 'القيمة المحسوبة: '}
+            <span className="text-primary">{value || '0'}</span>
+          </p>
+        </div>
+      );
+
+    case 'hidden':
+      return null;
 
     default:
       return (

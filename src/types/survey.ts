@@ -2,21 +2,52 @@
 // This file contains all survey-related types used across the application
 
 export type QuestionType = 
+  // Basic types
   | 'text'
   | 'numeric'
+  | 'decimal'
   | 'percentage'
   | 'date'
+  | 'time'
+  | 'datetime'
+  // Selection types
   | 'yes_no'
   | 'multiple_choice'
   | 'checkbox'
-  | 'likert_scale';
+  | 'rating'
+  | 'ranking'
+  | 'acknowledge'
+  | 'likert_scale'
+  // Location & Media types
+  | 'geolocation'
+  | 'photo'
+  | 'audio'
+  | 'video'
+  | 'file'
+  | 'signature'
+  // Advanced types
+  | 'matrix'
+  | 'calculate'
+  | 'range'
+  | 'note'
+  | 'hidden';
 
 export interface ValidationRules {
+  // Numeric validation
   min?: number;
   max?: number;
+  decimals?: number;
+  // Text validation
   minLength?: number;
   maxLength?: number;
   pattern?: string;
+  // Date validation
+  minDate?: string;
+  maxDate?: string;
+  // File validation
+  fileTypes?: string[];
+  maxFileSize?: number; // in bytes
+  // General
   required?: boolean;
   customMessage?: string;
 }
@@ -93,17 +124,58 @@ export interface CreateQuestionData {
   metadata?: Record<string, any>;
 }
 
+// Question metadata for different types
+export interface QuestionMetadata {
+  // Rating
+  ratingMax?: number;
+  ratingIcon?: 'star' | 'heart' | 'thumbs';
+  // Range
+  rangeMin?: number;
+  rangeMax?: number;
+  rangeStep?: number;
+  // Calculate
+  formula?: string;
+  // Matrix
+  matrixRows?: string[];
+  matrixColumns?: string[];
+  matrixType?: 'select_one' | 'select_multiple' | 'text';
+  // File
+  fileTypes?: string[];
+  maxFileSize?: number;
+}
+
 // Helper function to get localized question type label
 export function getQuestionTypeLabel(type: QuestionType, language: string): string {
   const labels: Record<QuestionType, { en: string; ar: string }> = {
+    // Basic types
     text: { en: 'Text', ar: 'نص' },
     numeric: { en: 'Number', ar: 'رقم' },
+    decimal: { en: 'Decimal', ar: 'رقم عشري' },
     percentage: { en: 'Percentage', ar: 'نسبة مئوية' },
     date: { en: 'Date', ar: 'تاريخ' },
+    time: { en: 'Time', ar: 'وقت' },
+    datetime: { en: 'Date & Time', ar: 'تاريخ ووقت' },
+    // Selection types
     yes_no: { en: 'Yes/No', ar: 'نعم/لا' },
     multiple_choice: { en: 'Multiple Choice', ar: 'اختيار متعدد' },
     checkbox: { en: 'Checkbox', ar: 'مربع اختيار' },
-    likert_scale: { en: 'Likert Scale', ar: 'مقياس ليكرت' }
+    rating: { en: 'Rating', ar: 'تقييم' },
+    ranking: { en: 'Ranking', ar: 'ترتيب' },
+    acknowledge: { en: 'Acknowledge', ar: 'إقرار' },
+    likert_scale: { en: 'Likert Scale', ar: 'مقياس ليكرت' },
+    // Location & Media
+    geolocation: { en: 'Geolocation', ar: 'موقع جغرافي' },
+    photo: { en: 'Photo', ar: 'صورة' },
+    audio: { en: 'Audio', ar: 'صوت' },
+    video: { en: 'Video', ar: 'فيديو' },
+    file: { en: 'File Upload', ar: 'تحميل ملف' },
+    signature: { en: 'Signature', ar: 'توقيع' },
+    // Advanced
+    matrix: { en: 'Matrix', ar: 'مصفوفة' },
+    calculate: { en: 'Calculate', ar: 'حساب' },
+    range: { en: 'Range', ar: 'نطاق' },
+    note: { en: 'Note', ar: 'ملاحظة' },
+    hidden: { en: 'Hidden', ar: 'مخفي' }
   };
 
   return language === 'en' ? labels[type].en : labels[type].ar;
@@ -111,5 +183,13 @@ export function getQuestionTypeLabel(type: QuestionType, language: string): stri
 
 // Helper function to check if question type needs options
 export function questionTypeNeedsOptions(type: QuestionType): boolean {
-  return ['multiple_choice', 'checkbox', 'likert_scale'].includes(type);
+  return ['multiple_choice', 'checkbox', 'likert_scale', 'rating', 'ranking'].includes(type);
+}
+
+// Helper function to get question type category
+export function getQuestionTypeCategory(type: QuestionType): 'basic' | 'selection' | 'media' | 'advanced' {
+  if (['text', 'numeric', 'decimal', 'percentage', 'date', 'time', 'datetime'].includes(type)) return 'basic';
+  if (['yes_no', 'multiple_choice', 'checkbox', 'rating', 'ranking', 'acknowledge', 'likert_scale'].includes(type)) return 'selection';
+  if (['geolocation', 'photo', 'audio', 'video', 'file', 'signature'].includes(type)) return 'media';
+  return 'advanced';
 }

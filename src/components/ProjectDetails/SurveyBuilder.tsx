@@ -10,9 +10,12 @@ import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Plus, Edit, Trash2, GripVertical, Eye, Save, Sparkles, ChevronDown, ChevronUp } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Plus, Edit, Trash2, GripVertical, Eye, Save, Sparkles, ChevronDown, ChevronUp, Settings } from 'lucide-react';
 import { useSurvey } from '@/hooks/useSurveys';
-import { SurveyQuestion, CreateQuestionData, questionTypeNeedsOptions, QuestionType, getQuestionTypeLabel as getTypeLabel } from '@/types/survey';
+import { SurveyQuestion, CreateQuestionData, questionTypeNeedsOptions, QuestionType, getQuestionTypeLabel as getTypeLabel, ValidationRules, ConditionalLogic, getQuestionTypeCategory } from '@/types/survey';
+import { ValidationRulesBuilder } from './ValidationRulesBuilder';
+import { ConditionalLogicBuilder } from './ConditionalLogicBuilder';
 
 interface SurveyBuilderProps {
   surveyId: string;
@@ -312,12 +315,15 @@ interface QuestionDialogProps {
 }
 
 function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, language }: QuestionDialogProps) {
+  const { survey } = useSurvey(question?.survey_id || '');
   const [questionText, setQuestionText] = useState(question?.question_text || '');
   const [questionType, setQuestionType] = useState<QuestionType>(question?.question_type || 'text');
   const [isRequired, setIsRequired] = useState(question?.is_required || false);
   const [options, setOptions] = useState<string[]>(question?.options || []);
   const [newOption, setNewOption] = useState('');
   const [hint, setHint] = useState(question?.hint || '');
+  const [validationRules, setValidationRules] = useState<ValidationRules>(question?.validation_rules || {});
+  const [conditionalLogic, setConditionalLogic] = useState<ConditionalLogic>(question?.conditional_logic || {});
 
   // Update form when question changes
   useEffect(() => {
@@ -327,12 +333,16 @@ function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, langua
       setIsRequired(question.is_required);
       setOptions(Array.isArray(question.options) ? question.options : []);
       setHint(question.hint || '');
+      setValidationRules(question.validation_rules || {});
+      setConditionalLogic(question.conditional_logic || {});
     } else {
       setQuestionText('');
       setQuestionType('text');
       setIsRequired(false);
       setOptions([]);
       setHint('');
+      setValidationRules({});
+      setConditionalLogic({});
     }
     setNewOption('');
   }, [question, isOpen]);
@@ -350,7 +360,11 @@ function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, langua
       question_type: questionType,
       is_required: isRequired,
       options: questionTypeNeedsOptions(questionType) ? options : undefined,
-      hint: hint || undefined
+      hint: hint || undefined,
+      validation_rules: Object.keys(validationRules).length > 0 ? validationRules : undefined,
+      conditional_logic: (conditionalLogic.showIf && conditionalLogic.showIf.length > 0) || conditionalLogic.skipTo 
+        ? conditionalLogic 
+        : undefined
     };
 
     onSubmit(data);
@@ -361,6 +375,8 @@ function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, langua
       setIsRequired(false);
       setOptions([]);
       setHint('');
+      setValidationRules({});
+      setConditionalLogic({});
     }
     onClose();
   };
@@ -378,7 +394,7 @@ function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, langua
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
             {question 
@@ -388,13 +404,28 @@ function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, langua
           </DialogTitle>
           <DialogDescription>
             {language === 'en'
-              ? 'Create or edit a survey question with different response types.'
-              : 'إنشاء أو تعديل سؤال الاستطلاع مع أنواع استجابة مختلفة.'
+              ? 'Create or edit a survey question with different response types, validation, and logic.'
+              : 'إنشاء أو تعديل سؤال الاستطلاع مع أنواع استجابة مختلفة والتحقق والمنطق.'
             }
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          <Tabs defaultValue="basic" className="w-full">
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="basic">
+                {language === 'en' ? 'Basic' : 'أساسي'}
+              </TabsTrigger>
+              <TabsTrigger value="validation">
+                <Settings className="h-4 w-4 mr-1" />
+                {language === 'en' ? 'Validation' : 'التحقق'}
+              </TabsTrigger>
+              <TabsTrigger value="logic">
+                {language === 'en' ? 'Logic' : 'المنطق'}
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="basic" className="space-y-4 mt-4">
           <div className="space-y-2">
             <Label htmlFor="questionText">
               {language === 'en' ? 'Question Text' : 'نص السؤال'}
@@ -408,26 +439,58 @@ function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, langua
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="questionType">
-              {language === 'en' ? 'Question Type' : 'نوع السؤال'}
-            </Label>
-            <Select value={questionType} onValueChange={(value) => setQuestionType(value as QuestionType)}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="text">{language === 'en' ? 'Text' : 'نص'}</SelectItem>
-                <SelectItem value="numeric">{language === 'en' ? 'Number' : 'رقم'}</SelectItem>
-                <SelectItem value="percentage">{language === 'en' ? 'Percentage' : 'نسبة مئوية'}</SelectItem>
-                <SelectItem value="date">{language === 'en' ? 'Date' : 'تاريخ'}</SelectItem>
-                <SelectItem value="yes_no">{language === 'en' ? 'Yes/No' : 'نعم/لا'}</SelectItem>
-                <SelectItem value="multiple_choice">{language === 'en' ? 'Multiple Choice' : 'اختيار متعدد'}</SelectItem>
-                <SelectItem value="checkbox">{language === 'en' ? 'Checkbox' : 'مربع اختيار'}</SelectItem>
-                <SelectItem value="likert_scale">{language === 'en' ? 'Likert Scale' : 'مقياس ليكرت'}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+              <div className="space-y-2">
+                <Label htmlFor="questionType">
+                  {language === 'en' ? 'Question Type' : 'نوع السؤال'}
+                </Label>
+                <Select value={questionType} onValueChange={(value) => setQuestionType(value as QuestionType)}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-[300px]">
+                    <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
+                      {language === 'en' ? 'Basic Types' : 'الأنواع الأساسية'}
+                    </div>
+                    <SelectItem value="text">{getTypeLabel('text', language)}</SelectItem>
+                    <SelectItem value="numeric">{getTypeLabel('numeric', language)}</SelectItem>
+                    <SelectItem value="decimal">{getTypeLabel('decimal', language)}</SelectItem>
+                    <SelectItem value="percentage">{getTypeLabel('percentage', language)}</SelectItem>
+                    <SelectItem value="date">{getTypeLabel('date', language)}</SelectItem>
+                    <SelectItem value="time">{getTypeLabel('time', language)}</SelectItem>
+                    <SelectItem value="datetime">{getTypeLabel('datetime', language)}</SelectItem>
+                    
+                    <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground mt-2">
+                      {language === 'en' ? 'Selection Types' : 'أنواع الاختيار'}
+                    </div>
+                    <SelectItem value="yes_no">{getTypeLabel('yes_no', language)}</SelectItem>
+                    <SelectItem value="multiple_choice">{getTypeLabel('multiple_choice', language)}</SelectItem>
+                    <SelectItem value="checkbox">{getTypeLabel('checkbox', language)}</SelectItem>
+                    <SelectItem value="rating">{getTypeLabel('rating', language)}</SelectItem>
+                    <SelectItem value="ranking">{getTypeLabel('ranking', language)}</SelectItem>
+                    <SelectItem value="likert_scale">{getTypeLabel('likert_scale', language)}</SelectItem>
+                    <SelectItem value="acknowledge">{getTypeLabel('acknowledge', language)}</SelectItem>
+                    
+                    <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground mt-2">
+                      {language === 'en' ? 'Media Types' : 'أنواع الوسائط'}
+                    </div>
+                    <SelectItem value="photo">{getTypeLabel('photo', language)}</SelectItem>
+                    <SelectItem value="audio">{getTypeLabel('audio', language)}</SelectItem>
+                    <SelectItem value="video">{getTypeLabel('video', language)}</SelectItem>
+                    <SelectItem value="file">{getTypeLabel('file', language)}</SelectItem>
+                    <SelectItem value="signature">{getTypeLabel('signature', language)}</SelectItem>
+                    <SelectItem value="geolocation">{getTypeLabel('geolocation', language)}</SelectItem>
+                    
+                    <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground mt-2">
+                      {language === 'en' ? 'Advanced Types' : 'الأنواع المتقدمة'}
+                    </div>
+                    <SelectItem value="range">{getTypeLabel('range', language)}</SelectItem>
+                    <SelectItem value="calculate">{getTypeLabel('calculate', language)}</SelectItem>
+                    <SelectItem value="matrix">{getTypeLabel('matrix', language)}</SelectItem>
+                    <SelectItem value="note">{getTypeLabel('note', language)}</SelectItem>
+                    <SelectItem value="hidden">{getTypeLabel('hidden', language)}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
 
           <div className="space-y-2">
             <Label htmlFor="hint">
@@ -486,18 +549,37 @@ function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, langua
             </div>
           )}
 
-          <div className="flex items-center space-x-2">
-            <Switch
-              id="required"
-              checked={isRequired}
-              onCheckedChange={setIsRequired}
-            />
-            <Label htmlFor="required">
-              {language === 'en' ? 'Required question' : 'سؤال مطلوب'}
-            </Label>
-          </div>
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="required"
+                  checked={isRequired}
+                  onCheckedChange={setIsRequired}
+                />
+                <Label htmlFor="required">
+                  {language === 'en' ? 'Required question' : 'سؤال مطلوب'}
+                </Label>
+              </div>
+            </TabsContent>
 
-          <div className="flex justify-end gap-2">
+            <TabsContent value="validation" className="space-y-4 mt-4">
+              <ValidationRulesBuilder
+                questionType={questionType}
+                rules={validationRules}
+                onChange={setValidationRules}
+              />
+            </TabsContent>
+
+            <TabsContent value="logic" className="space-y-4 mt-4">
+              <ConditionalLogicBuilder
+                logic={conditionalLogic}
+                onChange={setConditionalLogic}
+                availableQuestions={survey?.questions || []}
+                currentQuestionId={question?.id}
+              />
+            </TabsContent>
+          </Tabs>
+
+          <div className="flex justify-end gap-2 pt-4 border-t">
             <Button type="button" variant="outline" onClick={onClose}>
               {language === 'en' ? 'Cancel' : 'إلغاء'}
             </Button>
