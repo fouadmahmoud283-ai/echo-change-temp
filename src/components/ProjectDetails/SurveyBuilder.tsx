@@ -165,6 +165,7 @@ export default function SurveyBuilder({ surveyId }: SurveyBuilderProps) {
         question={editingQuestion}
         isLoading={addQuestion.isPending || updateQuestion.isPending}
         language={language}
+        surveyId={surveyId}
       />
 
       {/* Survey Preview Dialog */}
@@ -312,10 +313,11 @@ interface QuestionDialogProps {
   question?: SurveyQuestion | null;
   isLoading?: boolean;
   language: string;
+  surveyId: string;
 }
 
-function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, language }: QuestionDialogProps) {
-  const { survey } = useSurvey(question?.survey_id || '');
+function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, language, surveyId }: QuestionDialogProps) {
+  const { survey } = useSurvey(surveyId);
   const [questionText, setQuestionText] = useState(question?.question_text || '');
   const [questionType, setQuestionType] = useState<QuestionType>(question?.question_type || 'text');
   const [isRequired, setIsRequired] = useState(question?.is_required || false);
@@ -353,6 +355,24 @@ function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, langua
     // Validate options for question types that need them
     if (questionTypeNeedsOptions(questionType) && options.length < 2) {
       return; // Don't submit if not enough options
+    }
+    
+    // Validate conditional logic references
+    const allQuestionIds = survey?.questions?.map(q => q.id) || [];
+    if (conditionalLogic.showIf) {
+      const invalidConditions = conditionalLogic.showIf.some(
+        cond => cond.questionId && !allQuestionIds.includes(cond.questionId)
+      );
+      if (invalidConditions) {
+        console.error('Invalid question reference in conditional logic');
+        return;
+      }
+    }
+    
+    // Validate skip logic reference
+    if (conditionalLogic.skipTo && !allQuestionIds.includes(conditionalLogic.skipTo)) {
+      console.error('Invalid question reference in skip logic');
+      return;
     }
     
     const data: Partial<CreateQuestionData> = {
@@ -575,6 +595,7 @@ function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, langua
                 onChange={setConditionalLogic}
                 availableQuestions={survey?.questions || []}
                 currentQuestionId={question?.id}
+                language={language}
               />
             </TabsContent>
           </Tabs>

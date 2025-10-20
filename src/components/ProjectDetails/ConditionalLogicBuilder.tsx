@@ -11,13 +11,15 @@ interface ConditionalLogicBuilderProps {
   onChange: (logic: ConditionalLogic) => void;
   availableQuestions: SurveyQuestion[];
   currentQuestionId?: string;
+  language?: string;
 }
 
 export function ConditionalLogicBuilder({ 
   logic, 
   onChange, 
   availableQuestions,
-  currentQuestionId 
+  currentQuestionId,
+  language = 'en'
 }: ConditionalLogicBuilderProps) {
   const conditions = logic.showIf || [];
   
@@ -42,11 +44,28 @@ export function ConditionalLogicBuilder({
     onChange({ ...logic, showIf: newConditions.length > 0 ? newConditions : undefined });
   };
 
-  // Filter out current question and questions that come after it
-  const precedingQuestions = availableQuestions.filter(q => 
-    q.id !== currentQuestionId && 
-    (currentQuestionId ? q.order_index < (availableQuestions.find(aq => aq.id === currentQuestionId)?.order_index || 999) : true)
-  );
+  // Filter questions based on whether we're editing an existing question or adding a new one
+  const currentQuestionOrderIndex = currentQuestionId 
+    ? availableQuestions.find(aq => aq.id === currentQuestionId)?.order_index 
+    : undefined;
+  
+  // For conditional logic: show only preceding questions
+  // When adding new question (no currentQuestionId), all existing questions are "preceding"
+  // When editing existing question, only show questions with lower order_index
+  const precedingQuestions = availableQuestions.filter(q => {
+    if (q.id === currentQuestionId) return false; // Never show current question
+    if (currentQuestionOrderIndex === undefined) return true; // New question: show all
+    return q.order_index < currentQuestionOrderIndex; // Existing: only preceding
+  });
+  
+  // For skip logic: show only following questions
+  // When adding new question, show all existing questions (they'll all be before the new one)
+  // When editing existing question, only show questions with higher order_index
+  const followingQuestions = availableQuestions.filter(q => {
+    if (q.id === currentQuestionId) return false; // Never show current question
+    if (currentQuestionOrderIndex === undefined) return true; // New question: show all existing
+    return q.order_index > currentQuestionOrderIndex; // Existing: only following
+  });
 
   return (
     <div className="space-y-4 p-4 border rounded-lg bg-muted/30">
@@ -65,9 +84,14 @@ export function ConditionalLogicBuilder({
       </div>
 
       {precedingQuestions.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          No previous questions available for conditional logic
-        </p>
+        <div className="p-4 border rounded-lg bg-muted/50">
+          <p className="text-sm text-muted-foreground">
+            💡 {language === 'en' 
+              ? 'Conditional logic requires at least one previous question. Add more questions to the survey first.'
+              : 'يتطلب المنطق الشرطي وجود سؤال واحد سابق على الأقل. أضف المزيد من الأسئلة إلى الاستطلاع أولاً.'
+            }
+          </p>
+        </div>
       )}
 
       {conditions.map((condition, index) => (
@@ -137,25 +161,44 @@ export function ConditionalLogicBuilder({
       ))}
 
       <div className="space-y-2 pt-2 border-t">
-        <Label htmlFor="skipTo" className="text-sm">Skip to question (optional)</Label>
+        <Label htmlFor="skipTo" className="text-sm">
+          {language === 'en' ? 'Skip to question (optional)' : 'انتقل إلى السؤال (اختياري)'}
+        </Label>
         <Select
           value={logic.skipTo || ''}
           onValueChange={(value) => onChange({ ...logic, skipTo: value || undefined })}
         >
           <SelectTrigger id="skipTo">
-            <SelectValue placeholder="Continue to next question" />
+            <SelectValue placeholder={language === 'en' ? 'Continue to next question' : 'تابع إلى السؤال التالي'} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">Continue to next question</SelectItem>
-            {availableQuestions
-              .filter(q => q.id !== currentQuestionId)
-              .map((q) => (
+            <SelectItem value="">
+              {language === 'en' ? 'Continue to next question' : 'تابع إلى السؤال التالي'}
+            </SelectItem>
+            {followingQuestions.length > 0 ? (
+              followingQuestions.map((q) => (
                 <SelectItem key={q.id} value={q.id}>
-                  Skip to: {q.question_text.substring(0, 40)}...
+                  {language === 'en' ? 'Skip to' : 'انتقل إلى'}: {q.question_text.substring(0, 40)}...
                 </SelectItem>
-              ))}
+              ))
+            ) : (
+              <SelectItem value="" disabled>
+                {language === 'en' 
+                  ? 'No following questions available' 
+                  : 'لا توجد أسئلة تالية متاحة'
+                }
+              </SelectItem>
+            )}
           </SelectContent>
         </Select>
+        {followingQuestions.length === 0 && (
+          <p className="text-xs text-muted-foreground">
+            {language === 'en' 
+              ? 'Skip logic only works with questions that come after this one.'
+              : 'منطق التخطي يعمل فقط مع الأسئلة التي تأتي بعد هذا السؤال.'
+            }
+          </p>
+        )}
       </div>
     </div>
   );
