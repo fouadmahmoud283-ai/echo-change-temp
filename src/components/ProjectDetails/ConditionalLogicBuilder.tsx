@@ -165,30 +165,21 @@ export function ConditionalLogicBuilder({
           {language === 'en' ? 'Skip to question (optional)' : 'انتقل إلى السؤال (اختياري)'}
         </Label>
         <Select
-          value={logic.skipTo || ''}
-          onValueChange={(value) => onChange({ ...logic, skipTo: value || undefined })}
+          value={logic.skipTo || 'none'}
+          onValueChange={(value) => onChange({ ...logic, skipTo: value === 'none' ? undefined : value })}
         >
           <SelectTrigger id="skipTo">
             <SelectValue placeholder={language === 'en' ? 'Continue to next question' : 'تابع إلى السؤال التالي'} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">
+            <SelectItem value="none">
               {language === 'en' ? 'Continue to next question' : 'تابع إلى السؤال التالي'}
             </SelectItem>
-            {followingQuestions.length > 0 ? (
-              followingQuestions.map((q) => (
-                <SelectItem key={q.id} value={q.id}>
-                  {language === 'en' ? 'Skip to' : 'انتقل إلى'}: {q.question_text.substring(0, 40)}...
-                </SelectItem>
-              ))
-            ) : (
-              <SelectItem value="" disabled>
-                {language === 'en' 
-                  ? 'No following questions available' 
-                  : 'لا توجد أسئلة تالية متاحة'
-                }
+            {followingQuestions.length > 0 && followingQuestions.map((q) => (
+              <SelectItem key={q.id} value={q.id}>
+                {language === 'en' ? 'Skip to' : 'انتقل إلى'}: {q.question_text.substring(0, 40)}...
               </SelectItem>
-            )}
+            ))}
           </SelectContent>
         </Select>
         {followingQuestions.length === 0 && (
