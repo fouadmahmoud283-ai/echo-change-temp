@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { MailerSend, EmailParams, Sender, Recipient } from "npm:mailersend@2.2.1";
+import { MailerSend, EmailParams, Sender, Recipient } from "npm:mailersend@2.6.0";
 
 const mailerSend = new MailerSend({
   apiKey: Deno.env.get("MAILERSEND_API_KEY") || "",
