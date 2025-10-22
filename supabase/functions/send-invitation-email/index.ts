@@ -1,7 +1,9 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { Resend } from "npm:resend@2.0.0";
+import { MailerSend, EmailParams, Sender, Recipient } from "npm:mailersend@2.2.1";
 
-const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
+const mailerSend = new MailerSend({
+  apiKey: Deno.env.get("MAILERSEND_API_KEY") || "",
+});
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -128,12 +130,16 @@ const handler = async (req: Request): Promise<Response> => {
       </html>
     `;
 
-    const emailResponse = await resend.emails.send({
-      from: "Inpakt Platform <onboarding@resend.dev>",
-      to: [email],
-      subject: subject,
-      html: html,
-    });
+    const sentFrom = new Sender("MS_v28lJN@test-r83ql3pqkjxgzw1j.mlsender.net", "Inpakt Platform");
+    const recipients = [new Recipient(email, name)];
+
+    const emailParams = new EmailParams()
+      .setFrom(sentFrom)
+      .setTo(recipients)
+      .setSubject(subject)
+      .setHtml(html);
+
+    const emailResponse = await mailerSend.email.send(emailParams);
 
     console.log("Invitation email sent successfully:", emailResponse);
 
