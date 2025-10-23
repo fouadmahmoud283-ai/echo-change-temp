@@ -64,6 +64,7 @@ export interface ConditionalLogic {
 export interface SurveyQuestion {
   id: string;
   survey_id: string;
+  section_id?: string;
   question_text: string;
   question_type: QuestionType;
   options?: string[];
@@ -77,6 +78,37 @@ export interface SurveyQuestion {
   created_at?: string;
 }
 
+export interface SurveySection {
+  id: string;
+  survey_id: string;
+  title: string;
+  description?: string;
+  order_index: number;
+  is_repeatable?: boolean;
+}
+
+export interface SurveySettings {
+  // Access control
+  allow_anonymous?: boolean;
+  require_authentication?: boolean;
+  allowed_roles?: string[];
+  // Scheduling
+  start_date?: string;
+  end_date?: string;
+  // Response options
+  allow_multiple_responses?: boolean;
+  show_progress_bar?: boolean;
+  randomize_questions?: boolean;
+  // Notifications
+  send_confirmation_email?: boolean;
+  notify_on_submission?: boolean;
+  notification_emails?: string[];
+  // Display options
+  questions_per_page?: number;
+  show_question_numbers?: boolean;
+  theme?: string;
+}
+
 export interface Survey {
   id: string;
   project_id: string;
@@ -87,6 +119,8 @@ export interface Survey {
   created_at: string;
   updated_at: string;
   questions?: SurveyQuestion[];
+  sections?: SurveySection[];
+  settings?: SurveySettings;
 }
 
 export interface SurveyResponse {

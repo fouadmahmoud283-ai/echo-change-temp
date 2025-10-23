@@ -11,11 +11,30 @@ import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Edit, Trash2, GripVertical, Eye, Save, Sparkles, ChevronDown, ChevronUp, Settings } from 'lucide-react';
+import { Plus, Edit, Trash2, GripVertical, Eye, Save, Sparkles, ChevronDown, ChevronUp, Settings, BookOpen, Layers } from 'lucide-react';
 import { useSurvey } from '@/hooks/useSurveys';
-import { SurveyQuestion, CreateQuestionData, questionTypeNeedsOptions, QuestionType, getQuestionTypeLabel as getTypeLabel, ValidationRules, ConditionalLogic, getQuestionTypeCategory } from '@/types/survey';
+import { SurveyQuestion, CreateQuestionData, questionTypeNeedsOptions, QuestionType, getQuestionTypeLabel as getTypeLabel, ValidationRules, ConditionalLogic, getQuestionTypeCategory, SurveySettings as SurveySettingsType, SurveySection } from '@/types/survey';
 import { ValidationRulesBuilder } from './ValidationRulesBuilder';
 import { ConditionalLogicBuilder } from './ConditionalLogicBuilder';
+import QuestionLibrary from './QuestionLibrary';
+import SurveySettings from './SurveySettings';
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 
 interface SurveyBuilderProps {
   surveyId: string;
@@ -26,6 +45,9 @@ export default function SurveyBuilder({ surveyId }: SurveyBuilderProps) {
   const [isAddingQuestion, setIsAddingQuestion] = useState(false);
   const [editingQuestion, setEditingQuestion] = useState<SurveyQuestion | null>(null);
   const [showPreview, setShowPreview] = useState(false);
+  const [showQuestionLibrary, setShowQuestionLibrary] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [sections, setSections] = useState<SurveySection[]>([]);
 
   const {
     survey,
@@ -34,6 +56,40 @@ export default function SurveyBuilder({ surveyId }: SurveyBuilderProps) {
     updateQuestion,
     deleteQuestion
   } = useSurvey(surveyId);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    
+    if (over && active.id !== over.id && survey?.questions) {
+      const oldIndex = survey.questions.findIndex(q => q.id === active.id);
+      const newIndex = survey.questions.findIndex(q => q.id === over.id);
+      
+      const reorderedQuestions = arrayMove(survey.questions, oldIndex, newIndex);
+      
+      // Update order_index for all affected questions
+      reorderedQuestions.forEach((question, index) => {
+        if (question.order_index !== index) {
+          updateQuestion.mutate({ 
+            questionId: question.id, 
+            updates: { order_index: index } 
+          });
+        }
+      });
+    }
+  };
+
+  const handleSaveSettings = (settings: SurveySettingsType) => {
+    // Save settings to survey
+    console.log('Saving settings:', settings);
+    // TODO: Add mutation to update survey settings
+  };
 
   if (isLoading) {
     return <div className="animate-pulse space-y-4">
@@ -65,6 +121,14 @@ export default function SurveyBuilder({ surveyId }: SurveyBuilderProps) {
           </Badge>
         </div>
         <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setShowQuestionLibrary(true)}>
+            <BookOpen className="h-4 w-4 mr-2" />
+            {language === 'en' ? 'Question Library' : 'مكتبة الأسئلة'}
+          </Button>
+          <Button variant="outline" onClick={() => setShowSettings(true)}>
+            <Settings className="h-4 w-4 mr-2" />
+            {language === 'en' ? 'Settings' : 'الإعدادات'}
+          </Button>
           <Button variant="outline" onClick={() => setShowPreview(true)}>
             <Eye className="h-4 w-4 mr-2" />
             {language === 'en' ? 'Preview' : 'معاينة'}
@@ -119,25 +183,42 @@ export default function SurveyBuilder({ surveyId }: SurveyBuilderProps) {
                   : 'لم تتم إضافة أسئلة بعد. ابدأ في بناء استطلاعك!'
                 }
               </p>
-              <Button onClick={() => setIsAddingQuestion(true)}>
-                <Plus className="h-4 w-4 mr-2" />
-                {language === 'en' ? 'Add Your First Question' : 'أضف سؤالك الأول'}
-              </Button>
+              <div className="flex gap-2">
+                <Button onClick={() => setIsAddingQuestion(true)}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  {language === 'en' ? 'Add Question' : 'إضافة سؤال'}
+                </Button>
+                <Button variant="outline" onClick={() => setShowQuestionLibrary(true)}>
+                  <BookOpen className="h-4 w-4 mr-2" />
+                  {language === 'en' ? 'Browse Templates' : 'تصفح القوالب'}
+                </Button>
+              </div>
             </CardContent>
           </Card>
         ) : (
-          <div className="space-y-3">
-            {survey.questions?.map((question, index) => (
-              <QuestionCard
-                key={question.id}
-                question={question}
-                index={index}
-                onEdit={setEditingQuestion}
-                onDelete={(id) => deleteQuestion.mutate(id)}
-                language={language}
-              />
-            ))}
-          </div>
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd}
+          >
+            <SortableContext
+              items={survey.questions?.map(q => q.id) || []}
+              strategy={verticalListSortingStrategy}
+            >
+              <div className="space-y-3">
+                {survey.questions?.map((question, index) => (
+                  <SortableQuestionCard
+                    key={question.id}
+                    question={question}
+                    index={index}
+                    onEdit={setEditingQuestion}
+                    onDelete={(id) => deleteQuestion.mutate(id)}
+                    language={language}
+                  />
+                ))}
+              </div>
+            </SortableContext>
+          </DndContext>
         )}
       </div>
 
@@ -168,6 +249,32 @@ export default function SurveyBuilder({ surveyId }: SurveyBuilderProps) {
         surveyId={surveyId}
       />
 
+      {/* Question Library Dialog */}
+      <QuestionLibrary
+        isOpen={showQuestionLibrary}
+        onClose={() => setShowQuestionLibrary(false)}
+        onSelectTemplate={(template) => {
+          const newQuestion: CreateQuestionData = {
+            question_text: template.question_text,
+            question_type: template.question_type,
+            options: template.options,
+            is_required: false,
+            order_index: survey.questions?.length || 0
+          };
+          addQuestion.mutate(newQuestion);
+        }}
+        language={language}
+      />
+
+      {/* Survey Settings Dialog */}
+      <SurveySettings
+        isOpen={showSettings}
+        onClose={() => setShowSettings(false)}
+        onSave={handleSaveSettings}
+        currentSettings={survey.settings}
+        language={language}
+      />
+
       {/* Survey Preview Dialog */}
       <SurveyPreview
         isOpen={showPreview}
@@ -179,7 +286,8 @@ export default function SurveyBuilder({ surveyId }: SurveyBuilderProps) {
   );
 }
 
-interface QuestionCardProps {
+// Sortable Question Card Component
+interface SortableQuestionCardProps {
   question: SurveyQuestion;
   index: number;
   onEdit: (question: SurveyQuestion) => void;
@@ -187,7 +295,46 @@ interface QuestionCardProps {
   language: string;
 }
 
-function QuestionCard({ question, index, onEdit, onDelete, language }: QuestionCardProps) {
+function SortableQuestionCard({ question, index, onEdit, onDelete, language }: SortableQuestionCardProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: question.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  return (
+    <div ref={setNodeRef} style={style}>
+      <QuestionCard
+        question={question}
+        index={index}
+        onEdit={onEdit}
+        onDelete={onDelete}
+        language={language}
+        dragHandleProps={{ ...attributes, ...listeners }}
+      />
+    </div>
+  );
+}
+
+interface QuestionCardProps {
+  question: SurveyQuestion;
+  index: number;
+  onEdit: (question: SurveyQuestion) => void;
+  onDelete: (id: string) => void;
+  language: string;
+  dragHandleProps?: any;
+}
+
+function QuestionCard({ question, index, onEdit, onDelete, language, dragHandleProps }: QuestionCardProps) {
   const [showAllOptions, setShowAllOptions] = useState(false);
   const MAX_VISIBLE_OPTIONS = 5;
   
@@ -201,8 +348,11 @@ function QuestionCard({ question, index, onEdit, onDelete, language }: QuestionC
     <Card className="group hover:shadow-md transition-shadow">
       <CardContent className="p-4">
         <div className="flex items-start gap-4">
-          <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-            <GripVertical className="h-4 w-4 text-muted-foreground cursor-move" />
+          <div 
+            {...dragHandleProps}
+            className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing"
+          >
+            <GripVertical className="h-4 w-4 text-muted-foreground" />
           </div>
           
           <div className="flex-1 min-w-0">
