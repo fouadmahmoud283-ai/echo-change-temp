@@ -85,6 +85,11 @@ serve(async (req) => {
 
     // Generate a temporary password
     const tempPassword = crypto.randomUUID().slice(0, 16);
+    
+    // Generate invitation token and expiration (7 days)
+    const invitationToken = crypto.randomUUID();
+    const invitationExpiresAt = new Date();
+    invitationExpiresAt.setDate(invitationExpiresAt.getDate() + 7);
 
     // Create auth user
     const { data: newUser, error: createUserError } = await supabaseAdmin.auth.admin.createUser({
@@ -116,14 +121,18 @@ serve(async (req) => {
       throw new Error(`Failed to create user: ${createUserError.message}`);
     }
 
-    // Update profile (trigger auto-creates it, we just need to update it)
+    // Update profile with invitation tracking (trigger auto-creates it, we just need to update it)
     const { error: profileError } = await supabaseAdmin
       .from('profiles')
       .update({
         name,
         organization_id,
         status: 'invited',
-        language_preference
+        language_preference,
+        invitation_sent_at: new Date().toISOString(),
+        invitation_expires_at: invitationExpiresAt.toISOString(),
+        invitation_token: invitationToken,
+        invitation_resent_count: 0
       })
       .eq('user_id', newUser.user.id);
 
@@ -151,6 +160,19 @@ serve(async (req) => {
     }
 
     console.log('User created successfully:', newUser.user.id);
+
+    // Log invitation history
+    await supabaseAdmin
+      .from('invitation_history')
+      .insert({
+        user_id: newUser.user.id,
+        action: 'sent',
+        performed_by: user.id,
+        metadata: { 
+          email,
+          invitation_expires_at: invitationExpiresAt.toISOString()
+        }
+      });
 
     // Get organization name for email
     const { data: org } = await supabaseAdmin

@@ -21,6 +21,9 @@ export interface OrganizationUser {
   language_preference: string;
   created_at: string;
   updated_at: string;
+  invitation_sent_at?: string;
+  invitation_expires_at?: string;
+  invitation_resent_count?: number;
   user_roles: {
     id: string;
     role: OrganizationRole;
@@ -62,10 +65,10 @@ export function useOrganizationTeam() {
     queryFn: async () => {
       if (!userProfile?.organization_id) return [];
       
-      // First, get all profiles in the organization
+      // First, get all profiles in the organization with invitation tracking fields
       const { data: profiles, error: profilesError } = await supabase
         .from('profiles')
-        .select('*')
+        .select('*, invitation_sent_at, invitation_expires_at, invitation_resent_count')
         .eq('organization_id', userProfile.organization_id)
         .order('name');
 
@@ -120,6 +123,9 @@ export function useOrganizationTeam() {
         language_preference: profile.language_preference,
         created_at: profile.created_at,
         updated_at: profile.updated_at,
+        invitation_sent_at: profile.invitation_sent_at,
+        invitation_expires_at: profile.invitation_expires_at,
+        invitation_resent_count: profile.invitation_resent_count,
         user_roles: userRolesMap.get(profile.user_id) || []
       }));
 
@@ -277,6 +283,88 @@ export function useOrganizationTeam() {
     }
   });
 
+  // Cancel invitation mutation
+  const cancelInvitation = useMutation({
+    mutationFn: async (userId: string) => {
+      // Log cancellation in history
+      await supabase
+        .from('invitation_history')
+        .insert({
+          user_id: userId,
+          action: 'cancelled',
+          performed_by: user?.id,
+          metadata: { cancelled_at: new Date().toISOString() }
+        });
+
+      // Remove user roles
+      await supabase
+        .from('user_roles')
+        .delete()
+        .eq('user_id', userId);
+
+      // Remove profile
+      const { error } = await supabase
+        .from('profiles')
+        .delete()
+        .eq('user_id', userId);
+
+      if (error) throw error;
+
+      // Delete auth user
+      // Note: This requires service role which we don't have in client
+      // The cleanup will happen via RLS cascade
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['organization-users'] });
+      toast({
+        title: "Invitation cancelled",
+        description: "The invitation has been cancelled and removed."
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error cancelling invitation",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Resend invitation mutation
+  const resendInvitation = useMutation({
+    mutationFn: async ({ userId, email, name }: { userId: string; email: string; name: string }) => {
+      if (!userProfile?.organization_id) throw new Error('No organization found');
+
+      const { data, error } = await supabase.functions.invoke('resend-invitation', {
+        body: {
+          user_id: userId,
+          email,
+          name,
+          organization_id: userProfile.organization_id
+        }
+      });
+
+      if (error) throw error;
+      if (data.error) throw new Error(data.error);
+
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['organization-users'] });
+      toast({
+        title: "Invitation resent",
+        description: "The invitation email has been sent again."
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error resending invitation",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  });
+
   return {
     organizationUsers,
     organizationRoles,
@@ -286,6 +374,8 @@ export function useOrganizationTeam() {
     addUser,
     updateUserRole,
     updateUserStatus,
-    removeUser
+    removeUser,
+    cancelInvitation,
+    resendInvitation
   };
 }

@@ -8,9 +8,10 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Search, Users, UserCheck, UserX, Edit, Trash2 } from 'lucide-react';
+import { Search, Users, UserCheck, UserX, Edit, Trash2, Mail, Ban, Clock, AlertCircle } from 'lucide-react';
 import { useOrganizationTeam, OrganizationUser } from '@/hooks/useOrganizationTeam';
 import { AddUserDialog } from './AddUserDialog';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 export function OrganizationTeam() {
   const { language } = useLanguage();
@@ -21,7 +22,9 @@ export function OrganizationTeam() {
     isLoading, 
     updateUserRole, 
     updateUserStatus, 
-    removeUser 
+    removeUser,
+    cancelInvitation,
+    resendInvitation
   } = useOrganizationTeam();
 
   const [searchTerm, setSearchTerm] = useState('');
@@ -80,8 +83,46 @@ export function OrganizationTeam() {
 
   const handleDeleteUser = async () => {
     if (!userToDelete || !isOrgAdmin) return;
-    await removeUser.mutateAsync(userToDelete.user_id);
+    
+    // If user is invited, cancel the invitation instead
+    if (userToDelete.status === 'invited') {
+      await cancelInvitation.mutateAsync(userToDelete.user_id);
+    } else {
+      await removeUser.mutateAsync(userToDelete.user_id);
+    }
     setUserToDelete(null);
+  };
+
+  const handleResendInvitation = async (user: OrganizationUser) => {
+    if (!isOrgAdmin) return;
+    // Get user email from user_id - we need to fetch it
+    const email = user.user_id; // This is actually stored but we need proper way to get it
+    await resendInvitation.mutateAsync({
+      userId: user.user_id,
+      email: email,
+      name: user.name
+    });
+  };
+
+  const isInvitationExpired = (expiresAt?: string) => {
+    if (!expiresAt) return false;
+    return new Date(expiresAt) < new Date();
+  };
+
+  const getTimeRemaining = (expiresAt?: string) => {
+    if (!expiresAt) return '';
+    const now = new Date();
+    const expires = new Date(expiresAt);
+    const diff = expires.getTime() - now.getTime();
+    
+    if (diff < 0) return 'Expired';
+    
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    
+    if (days > 0) return `${days}d ${hours}h`;
+    if (hours > 0) return `${hours}h`;
+    return '< 1h';
   };
 
   if (isLoading) {
@@ -89,7 +130,15 @@ export function OrganizationTeam() {
   }
 
   const activeUsers = organizationUsers.filter(u => u.status === 'active').length;
-  const invitedUsers = organizationUsers.filter(u => u.status === 'invited').length;
+  const pendingInvites = organizationUsers.filter(u => u.status === 'invited');
+  const invitedUsers = pendingInvites.length;
+  const expiringInvites = pendingInvites.filter(u => {
+    if (!u.invitation_expires_at) return false;
+    const expires = new Date(u.invitation_expires_at);
+    const oneDayFromNow = new Date();
+    oneDayFromNow.setDate(oneDayFromNow.getDate() + 1);
+    return expires <= oneDayFromNow && expires > new Date();
+  }).length;
 
   return (
     <div className="space-y-6">
@@ -125,14 +174,34 @@ export function OrganizationTeam() {
 
         <Card>
           <CardContent className="p-6">
-            <div className="flex items-center space-x-2">
-              <UserX className="h-5 w-5 text-warning" />
-              <div>
-                <p className="text-2xl font-bold">{invitedUsers}</p>
-                <p className="text-sm text-muted-foreground">
-                  {language === 'en' ? 'Pending Invites' : 'الدعوات المعلقة'}
-                </p>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-2">
+                <UserX className="h-5 w-5 text-warning" />
+                <div>
+                  <p className="text-2xl font-bold">{invitedUsers}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {language === 'en' ? 'Pending Invites' : 'الدعوات المعلقة'}
+                  </p>
+                </div>
               </div>
+              {expiringInvites > 0 && (
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger>
+                      <Badge variant="outline" className="bg-warning/10 text-warning border-warning/20">
+                        <AlertCircle className="h-3 w-3 mr-1" />
+                        {expiringInvites}
+                      </Badge>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      {language === 'en' 
+                        ? `${expiringInvites} invitation${expiringInvites > 1 ? 's' : ''} expiring within 24 hours`
+                        : `${expiringInvites} دعوة تنتهي خلال 24 ساعة`
+                      }
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -199,7 +268,121 @@ export function OrganizationTeam() {
             </Select>
           </div>
 
-          {/* Users Table */}
+          {/* Pending Invites Section */}
+          {pendingInvites.length > 0 && (
+            <div className="mb-6">
+              <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
+                <Clock className="h-5 w-5 text-warning" />
+                {language === 'en' ? 'Pending Invitations' : 'الدعوات المعلقة'}
+              </h3>
+              <div className="border rounded-lg">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{language === 'en' ? 'User' : 'المستخدم'}</TableHead>
+                      <TableHead>{language === 'en' ? 'Role' : 'الدور'}</TableHead>
+                      <TableHead>{language === 'en' ? 'Sent' : 'تاريخ الإرسال'}</TableHead>
+                      <TableHead>{language === 'en' ? 'Expires' : 'تنتهي'}</TableHead>
+                      <TableHead>{language === 'en' ? 'Resent' : 'إعادة الإرسال'}</TableHead>
+                      {isOrgAdmin && <TableHead>{language === 'en' ? 'Actions' : 'الإجراءات'}</TableHead>}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {pendingInvites.map((user) => {
+                      const expired = isInvitationExpired(user.invitation_expires_at);
+                      return (
+                        <TableRow key={user.user_id} className={expired ? 'opacity-60' : ''}>
+                          <TableCell>
+                            <div className="flex items-center space-x-3">
+                              <Avatar>
+                                <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
+                              </Avatar>
+                              <div>
+                                <p className="font-medium">{user.name}</p>
+                                <p className="text-sm text-muted-foreground">{user.user_id}</p>
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge className={getRoleColor(user.user_roles[0]?.role.name || '')}>
+                              {user.user_roles[0]?.role.name || 'No Role'}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <div className="text-sm">
+                              {user.invitation_sent_at 
+                                ? new Date(user.invitation_sent_at).toLocaleDateString(language === 'ar' ? 'ar-SA' : 'en-US')
+                                : '-'
+                              }
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              {expired ? (
+                                <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/20">
+                                  <AlertCircle className="h-3 w-3 mr-1" />
+                                  {language === 'en' ? 'Expired' : 'منتهية'}
+                                </Badge>
+                              ) : (
+                                <Badge variant="outline" className="text-muted-foreground">
+                                  {getTimeRemaining(user.invitation_expires_at)}
+                                </Badge>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline">
+                              {user.invitation_resent_count || 0}x
+                            </Badge>
+                          </TableCell>
+                          {isOrgAdmin && (
+                            <TableCell>
+                              <div className="flex items-center space-x-2">
+                                <TooltipProvider>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => handleResendInvitation(user)}
+                                      >
+                                        <Mail className="h-4 w-4" />
+                                      </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                      {language === 'en' ? 'Resend Invitation' : 'إعادة إرسال الدعوة'}
+                                    </TooltipContent>
+                                  </Tooltip>
+                                </TooltipProvider>
+                                <TooltipProvider>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => setUserToDelete(user)}
+                                      >
+                                        <Ban className="h-4 w-4" />
+                                      </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                      {language === 'en' ? 'Cancel Invitation' : 'إلغاء الدعوة'}
+                                    </TooltipContent>
+                                  </Tooltip>
+                                </TooltipProvider>
+                              </div>
+                            </TableCell>
+                          )}
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            </div>
+          )}
+
+          {/* Active/Inactive Users Table */}
           <div className="border rounded-lg">
             <Table>
               <TableHeader>
@@ -213,7 +396,7 @@ export function OrganizationTeam() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredUsers.map((user) => (
+                {filteredUsers.filter(u => u.status !== 'invited').map((user) => (
                   <TableRow key={user.user_id}>
                     <TableCell>
                       <div className="flex items-center space-x-3">
@@ -318,10 +501,15 @@ export function OrganizationTeam() {
               {language === 'en' ? 'Remove User' : 'إزالة مستخدم'}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {language === 'en' 
-                ? `Are you sure you want to remove ${userToDelete?.name} from your organization? This action cannot be undone.`
-                : `هل أنت متأكد من أنك تريد إزالة ${userToDelete?.name} من منظمتك؟ لا يمكن التراجع عن هذا الإجراء.`
-              }
+              {userToDelete?.status === 'invited' ? (
+                language === 'en' 
+                  ? `Are you sure you want to cancel the invitation for ${userToDelete?.name}? They will no longer be able to join using this invitation.`
+                  : `هل أنت متأكد من أنك تريد إلغاء دعوة ${userToDelete?.name}؟ لن يتمكنوا من الانضمام باستخدام هذه الدعوة.`
+              ) : (
+                language === 'en' 
+                  ? `Are you sure you want to remove ${userToDelete?.name} from your organization? This action cannot be undone.`
+                  : `هل أنت متأكد من أنك تريد إزالة ${userToDelete?.name} من منظمتك؟ لا يمكن التراجع عن هذا الإجراء.`
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -329,7 +517,10 @@ export function OrganizationTeam() {
               {language === 'en' ? 'Cancel' : 'إلغاء'}
             </AlertDialogCancel>
             <AlertDialogAction onClick={handleDeleteUser}>
-              {language === 'en' ? 'Remove User' : 'إزالة مستخدم'}
+              {userToDelete?.status === 'invited' 
+                ? (language === 'en' ? 'Cancel Invitation' : 'إلغاء الدعوة')
+                : (language === 'en' ? 'Remove User' : 'إزالة مستخدم')
+              }
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

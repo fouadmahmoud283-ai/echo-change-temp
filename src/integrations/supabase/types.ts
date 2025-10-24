@@ -244,6 +244,36 @@ export type Database = {
           },
         ]
       }
+      invitation_history: {
+        Row: {
+          action: string
+          created_at: string | null
+          id: string
+          metadata: Json | null
+          performed_at: string | null
+          performed_by: string | null
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string | null
+          id?: string
+          metadata?: Json | null
+          performed_at?: string | null
+          performed_by?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string | null
+          id?: string
+          metadata?: Json | null
+          performed_at?: string | null
+          performed_by?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       logframe: {
         Row: {
           assumptions: string | null
@@ -457,6 +487,10 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          invitation_expires_at: string | null
+          invitation_resent_count: number | null
+          invitation_sent_at: string | null
+          invitation_token: string | null
           job_title: string | null
           language_preference: string | null
           name: string
@@ -474,6 +508,10 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          invitation_expires_at?: string | null
+          invitation_resent_count?: number | null
+          invitation_sent_at?: string | null
+          invitation_token?: string | null
           job_title?: string | null
           language_preference?: string | null
           name: string
@@ -491,6 +529,10 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          invitation_expires_at?: string | null
+          invitation_resent_count?: number | null
+          invitation_sent_at?: string | null
+          invitation_token?: string | null
           job_title?: string | null
           language_preference?: string | null
           name?: string
