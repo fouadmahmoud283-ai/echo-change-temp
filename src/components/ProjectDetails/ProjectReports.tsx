@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Button } from '@/components/ui/button';
-import { Plus } from 'lucide-react';
+import { Plus, Calendar } from 'lucide-react';
 import { ReportsDashboard } from './ReportsDashboard';
 import { SavedReportsList } from './SavedReportsList';
 import { ReportBuilder } from './ReportBuilder';
 import { ReportView } from './ReportView';
+import { ReportSchedulesList } from './ReportSchedulesList';
+import { ReportScheduleDialog } from './ReportScheduleDialog';
 import { useSavedReports, SavedReport } from '@/hooks/useSavedReports';
 
 interface ProjectReportsProps {
@@ -16,13 +18,14 @@ interface ProjectReportsProps {
   };
 }
 
-type ViewMode = 'dashboard' | 'list' | 'builder' | 'view';
+type ViewMode = 'dashboard' | 'list' | 'builder' | 'view' | 'schedules';
 
 export default function ProjectReports({ project }: ProjectReportsProps) {
   const { language } = useLanguage();
   const [viewMode, setViewMode] = useState<ViewMode>('dashboard');
   const [selectedReport, setSelectedReport] = useState<SavedReport | null>(null);
   const [editingReport, setEditingReport] = useState<SavedReport | null>(null);
+  const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false);
   const { savedReports } = useSavedReports(project.id);
 
   const handleCreateReport = () => {
@@ -68,6 +71,10 @@ export default function ProjectReports({ project }: ProjectReportsProps) {
             </p>
           </div>
           <div className="flex gap-2">
+            <Button variant="outline" onClick={() => setViewMode('schedules')}>
+              <Calendar className="h-4 w-4 mr-2" />
+              {language === 'en' ? 'Schedules' : 'الجداول'}
+            </Button>
             <Button variant="outline" onClick={() => setViewMode('list')}>
               {language === 'en' ? 'View All Reports' : 'عرض جميع التقارير'}
             </Button>
@@ -121,6 +128,27 @@ export default function ProjectReports({ project }: ProjectReportsProps) {
           onBack={handleBackToList}
         />
       )}
+
+      {viewMode === 'schedules' && (
+        <div className="space-y-4">
+          <div className="flex justify-between items-center">
+            <Button variant="ghost" onClick={handleBackToDashboard}>
+              {language === 'en' ? '← Back to Dashboard' : '→ العودة إلى لوحة التحكم'}
+            </Button>
+            <Button onClick={() => setScheduleDialogOpen(true)}>
+              <Plus className="h-4 w-4 mr-2" />
+              {language === 'en' ? 'New Schedule' : 'جدول جديد'}
+            </Button>
+          </div>
+          <ReportSchedulesList projectId={project.id} />
+        </div>
+      )}
+
+      <ReportScheduleDialog
+        open={scheduleDialogOpen}
+        onOpenChange={setScheduleDialogOpen}
+        projectId={project.id}
+      />
     </div>
   );
 }

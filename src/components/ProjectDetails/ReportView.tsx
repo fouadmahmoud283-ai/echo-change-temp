@@ -62,7 +62,23 @@ export const ReportView = ({ report, onBack }: ReportViewProps) => {
   });
 
   const handleExport = async (format: 'pdf' | 'excel' | 'word') => {
-    toast.info(t(`Export to ${format.toUpperCase()} coming soon!`));
+    const { exportToPDF, exportToExcel, exportToWord } = await import('@/lib/reportExport');
+    
+    try {
+      if (format === 'pdf') {
+        await exportToPDF('report-content', { title: report.title });
+        toast.success('PDF exported successfully');
+      } else if (format === 'excel') {
+        exportToExcel(reportData, { title: report.title });
+        toast.success('Excel exported successfully');
+      } else if (format === 'word') {
+        await exportToWord(reportData, { title: report.title });
+        toast.success('Word exported successfully');
+      }
+    } catch (error) {
+      console.error('Export error:', error);
+      toast.error(`Failed to export ${format.toUpperCase()}`);
+    }
   };
 
   if (isLoading) {
