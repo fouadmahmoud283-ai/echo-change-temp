@@ -67,6 +67,8 @@ serve(async (req) => {
       throw new Error('Only organization admins can add users');
     }
 
+    console.log('Admin check passed for user:', user.id);
+
     // Check if user already exists
     const { data: existingUser } = await supabaseAdmin.auth.admin.listUsers();
     const userExists = existingUser.users.some(u => u.email === email);
@@ -121,10 +123,13 @@ serve(async (req) => {
       throw new Error(`Failed to create user: ${createUserError.message}`);
     }
 
-    // Update profile with invitation tracking (trigger auto-creates it, we just need to update it)
+    console.log('Auth user created successfully:', newUser.user.id);
+
+    // Update profile with invitation tracking (trigger auto-creates it, we use UPSERT to handle timing)
     const { error: profileError } = await supabaseAdmin
       .from('profiles')
-      .update({
+      .upsert({
+        user_id: newUser.user.id,
         name,
         organization_id,
         status: 'invited',
@@ -133,8 +138,9 @@ serve(async (req) => {
         invitation_expires_at: invitationExpiresAt.toISOString(),
         invitation_token: invitationToken,
         invitation_resent_count: 0
-      })
-      .eq('user_id', newUser.user.id);
+      }, {
+        onConflict: 'user_id'
+      });
 
     if (profileError) {
       console.error('Error updating profile:', profileError);
@@ -142,6 +148,8 @@ serve(async (req) => {
       await supabaseAdmin.auth.admin.deleteUser(newUser.user.id);
       throw new Error(`Failed to update profile: ${profileError.message}`);
     }
+
+    console.log('Profile updated/created for user:', newUser.user.id);
 
     // Assign role
     const { error: roleError } = await supabaseAdmin
@@ -159,27 +167,49 @@ serve(async (req) => {
       throw new Error(`Failed to assign role: ${roleError.message}`);
     }
 
-    console.log('User created successfully:', newUser.user.id);
+    console.log('Role assigned successfully for user:', newUser.user.id);
 
-    // Log invitation history
-    await supabaseAdmin
-      .from('invitation_history')
-      .insert({
-        user_id: newUser.user.id,
-        action: 'sent',
-        performed_by: user.id,
-        metadata: { 
-          email,
-          invitation_expires_at: invitationExpiresAt.toISOString()
-        }
-      });
+    // Log invitation history (non-critical - don't fail if this fails)
+    try {
+      const { error: historyError } = await supabaseAdmin
+        .from('invitation_history')
+        .insert({
+          user_id: newUser.user.id,
+          action: 'sent',
+          performed_by: user.id,
+          metadata: { 
+            email,
+            invitation_expires_at: invitationExpiresAt.toISOString()
+          }
+        });
+      
+      if (historyError) {
+        console.error('Failed to log invitation history (non-critical):', historyError);
+      } else {
+        console.log('Invitation history logged successfully');
+      }
+    } catch (historyError) {
+      console.error('Exception logging invitation history (non-critical):', historyError);
+    }
 
-    // Get organization name for email
-    const { data: org } = await supabaseAdmin
-      .from('organizations')
-      .select('name')
-      .eq('id', organization_id)
-      .single();
+    // Get organization name for email (optional - don't fail if missing)
+    let organizationName = 'Your Organization';
+    try {
+      const { data: org, error: orgError } = await supabaseAdmin
+        .from('organizations')
+        .select('name')
+        .eq('id', organization_id)
+        .single();
+      
+      if (orgError) {
+        console.error('Could not fetch organization name (non-critical):', orgError);
+      } else if (org?.name) {
+        organizationName = org.name;
+        console.log('Organization name fetched:', organizationName);
+      }
+    } catch (orgError) {
+      console.error('Exception fetching organization name (non-critical):', orgError);
+    }
 
     // Send invitation email (don't block on this)
     try {
@@ -189,7 +219,7 @@ serve(async (req) => {
         body: {
           email,
           name,
-          organizationName: org?.name || 'Your Organization',
+          organizationName,
           temporaryPassword: tempPassword,
           language: language_preference,
           loginUrl
