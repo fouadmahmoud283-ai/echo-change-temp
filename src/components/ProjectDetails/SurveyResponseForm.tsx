@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -487,6 +487,105 @@ function renderQuestionInput(
           {value && (
             <p className="text-sm text-muted-foreground">
               {language === 'en' ? 'Location captured' : 'تم التقاط الموقع'}
+            </p>
+          )}
+        </div>
+      );
+
+    case 'matrix':
+      const matrixRows = question.metadata?.matrixRows || [];
+      const matrixColumns = question.metadata?.matrixColumns || [];
+      const matrixType = question.metadata?.matrixType || 'select_one';
+      const matrixValue = value || {};
+
+      return (
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse">
+            <thead>
+              <tr>
+                <th className="border p-3 bg-muted text-left"></th>
+                {matrixColumns.map((col: string, idx: number) => (
+                  <th key={idx} className="border p-3 bg-muted text-center font-medium">
+                    {col}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {matrixRows.map((row: string, rowIdx: number) => (
+                <tr key={rowIdx}>
+                  <td className="border p-3 font-medium bg-muted/50">{row}</td>
+                  {matrixColumns.map((col: string, colIdx: number) => (
+                    <td key={colIdx} className="border p-3 text-center">
+                      {matrixType === 'select_one' ? (
+                        <input
+                          type="radio"
+                          name={`matrix-${question.id}-${rowIdx}`}
+                          checked={matrixValue[row] === col}
+                          onChange={() => onChange({ ...matrixValue, [row]: col })}
+                          className="h-5 w-5 cursor-pointer accent-primary"
+                        />
+                      ) : matrixType === 'select_multiple' ? (
+                        <input
+                          type="checkbox"
+                          checked={matrixValue[row]?.includes(col) || false}
+                          onChange={(e) => {
+                            const rowValues = matrixValue[row] || [];
+                            const newRowValues = e.target.checked
+                              ? [...rowValues, col]
+                              : rowValues.filter((v: string) => v !== col);
+                            onChange({ ...matrixValue, [row]: newRowValues });
+                          }}
+                          className="h-5 w-5 cursor-pointer accent-primary"
+                        />
+                      ) : (
+                        <Input
+                          type="text"
+                          value={matrixValue[row]?.[col] || ''}
+                          onChange={(e) => {
+                            const rowValues = matrixValue[row] || {};
+                            onChange({ ...matrixValue, [row]: { ...rowValues, [col]: e.target.value } });
+                          }}
+                          className="text-center"
+                        />
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+
+    case 'calculate':
+      const formula = question.metadata?.formula || '';
+      const calculatedValue = value || '';
+      
+      useEffect(() => {
+        // Simple formula evaluation (can be enhanced)
+        try {
+          // This is a placeholder - in production, use a safe formula parser
+          const result = eval(formula);
+          if (!isNaN(result)) {
+            onChange(result);
+          }
+        } catch (error) {
+          console.error('Formula calculation error:', error);
+        }
+      }, [formula]);
+
+      return (
+        <div className="space-y-2">
+          <div className="bg-muted/50 p-4 rounded-lg border">
+            <div className="text-sm text-muted-foreground mb-2">
+              {language === 'en' ? 'Calculated Value:' : 'القيمة المحسوبة:'}
+            </div>
+            <div className="text-2xl font-bold">{calculatedValue || '—'}</div>
+          </div>
+          {formula && (
+            <p className="text-xs text-muted-foreground">
+              {language === 'en' ? 'Formula: ' : 'الصيغة: '}{formula}
             </p>
           )}
         </div>

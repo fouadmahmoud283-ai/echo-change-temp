@@ -476,6 +476,7 @@ function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, langua
   const [hint, setHint] = useState(question?.hint || '');
   const [validationRules, setValidationRules] = useState<ValidationRules>(question?.validation_rules || {});
   const [conditionalLogic, setConditionalLogic] = useState<ConditionalLogic>(question?.conditional_logic || {});
+  const [metadata, setMetadata] = useState<Record<string, any>>(question?.metadata || {});
 
   // Update form when question changes
   useEffect(() => {
@@ -487,6 +488,7 @@ function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, langua
       setHint(question.hint || '');
       setValidationRules(question.validation_rules || {});
       setConditionalLogic(question.conditional_logic || {});
+      setMetadata(question.metadata || {});
     } else {
       setQuestionText('');
       setQuestionType('text');
@@ -495,6 +497,7 @@ function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, langua
       setHint('');
       setValidationRules({});
       setConditionalLogic({});
+      setMetadata({});
     }
     setNewOption('');
   }, [question, isOpen]);
@@ -534,7 +537,8 @@ function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, langua
       validation_rules: Object.keys(validationRules).length > 0 ? validationRules : undefined,
       conditional_logic: (conditionalLogic.showIf && conditionalLogic.showIf.length > 0) || conditionalLogic.skipTo 
         ? conditionalLogic 
-        : undefined
+        : undefined,
+      metadata: Object.keys(metadata).length > 0 ? metadata : undefined
     };
 
     onSubmit(data);
@@ -547,6 +551,7 @@ function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, langua
       setHint('');
       setValidationRules({});
       setConditionalLogic({});
+      setMetadata({});
     }
     onClose();
   };
@@ -715,6 +720,142 @@ function QuestionDialog({ isOpen, onClose, onSubmit, question, isLoading, langua
                     }
                   </p>
                 )}
+              </div>
+            </div>
+          )}
+
+          {/* Matrix Question Configuration */}
+          {questionType === 'matrix' && (
+            <div className="space-y-4 border rounded-lg p-4 bg-muted/30">
+              <h4 className="font-medium text-sm">
+                {language === 'en' ? 'Matrix Configuration' : 'تكوين المصفوفة'}
+              </h4>
+              
+              <div className="space-y-2">
+                <Label>
+                  {language === 'en' ? 'Matrix Type' : 'نوع المصفوفة'}
+                </Label>
+                <Select 
+                  value={metadata.matrixType || 'select_one'} 
+                  onValueChange={(value) => setMetadata({...metadata, matrixType: value})}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="select_one">
+                      {language === 'en' ? 'Select One (Radio)' : 'اختر واحد (راديو)'}
+                    </SelectItem>
+                    <SelectItem value="select_multiple">
+                      {language === 'en' ? 'Select Multiple (Checkbox)' : 'اختر متعدد (مربع اختيار)'}
+                    </SelectItem>
+                    <SelectItem value="text">
+                      {language === 'en' ? 'Text Input' : 'إدخال نصي'}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label>
+                  {language === 'en' ? 'Rows' : 'الصفوف'}
+                </Label>
+                <Textarea
+                  value={metadata.matrixRows?.join('\n') || ''}
+                  onChange={(e) => setMetadata({
+                    ...metadata, 
+                    matrixRows: e.target.value.split('\n').filter(r => r.trim())
+                  })}
+                  placeholder={language === 'en' ? 'Enter each row on a new line...' : 'أدخل كل صف في سطر جديد...'}
+                  rows={4}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>
+                  {language === 'en' ? 'Columns' : 'الأعمدة'}
+                </Label>
+                <Textarea
+                  value={metadata.matrixColumns?.join('\n') || ''}
+                  onChange={(e) => setMetadata({
+                    ...metadata, 
+                    matrixColumns: e.target.value.split('\n').filter(c => c.trim())
+                  })}
+                  placeholder={language === 'en' ? 'Enter each column on a new line...' : 'أدخل كل عمود في سطر جديد...'}
+                  rows={4}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Calculated Field Configuration */}
+          {questionType === 'calculate' && (
+            <div className="space-y-2 border rounded-lg p-4 bg-muted/30">
+              <h4 className="font-medium text-sm">
+                {language === 'en' ? 'Calculation Formula' : 'صيغة الحساب'}
+              </h4>
+              <Textarea
+                value={metadata.formula || ''}
+                onChange={(e) => setMetadata({...metadata, formula: e.target.value})}
+                placeholder={language === 'en' ? 'e.g., ${question1} + ${question2}' : 'مثال: ${question1} + ${question2}'}
+                rows={3}
+              />
+              <p className="text-xs text-muted-foreground">
+                {language === 'en' 
+                  ? 'Use ${questionId} to reference other question values'
+                  : 'استخدم ${questionId} للإشارة إلى قيم الأسئلة الأخرى'
+                }
+              </p>
+            </div>
+          )}
+
+          {/* Rating Configuration */}
+          {questionType === 'rating' && (
+            <div className="space-y-2 border rounded-lg p-4 bg-muted/30">
+              <Label>
+                {language === 'en' ? 'Maximum Rating' : 'أقصى تقييم'}
+              </Label>
+              <Input
+                type="number"
+                min="3"
+                max="10"
+                value={metadata.ratingMax || 5}
+                onChange={(e) => setMetadata({...metadata, ratingMax: parseInt(e.target.value)})}
+              />
+            </div>
+          )}
+
+          {/* Range Configuration */}
+          {questionType === 'range' && (
+            <div className="space-y-4 border rounded-lg p-4 bg-muted/30">
+              <h4 className="font-medium text-sm">
+                {language === 'en' ? 'Range Configuration' : 'تكوين النطاق'}
+              </h4>
+              <div className="grid grid-cols-3 gap-4">
+                <div className="space-y-2">
+                  <Label>{language === 'en' ? 'Min' : 'الحد الأدنى'}</Label>
+                  <Input
+                    type="number"
+                    value={metadata.rangeMin || 0}
+                    onChange={(e) => setMetadata({...metadata, rangeMin: parseInt(e.target.value)})}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>{language === 'en' ? 'Max' : 'الحد الأقصى'}</Label>
+                  <Input
+                    type="number"
+                    value={metadata.rangeMax || 100}
+                    onChange={(e) => setMetadata({...metadata, rangeMax: parseInt(e.target.value)})}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>{language === 'en' ? 'Step' : 'الخطوة'}</Label>
+                  <Input
+                    type="number"
+                    value={metadata.rangeStep || 1}
+                    onChange={(e) => setMetadata({...metadata, rangeStep: parseInt(e.target.value)})}
+                  />
+                </div>
               </div>
             </div>
           )}

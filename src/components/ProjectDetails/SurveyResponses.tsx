@@ -8,8 +8,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-import { Download, Eye, BarChart3, FileText, Users, Calendar } from 'lucide-react';
+import { Download, Eye, BarChart3, FileText, Users, Calendar, TrendingUp } from 'lucide-react';
 import { useSurvey, useSurveyResponses } from '@/hooks/useSurveys';
+import SurveyAnalytics from './SurveyAnalytics';
 
 interface SurveyResponsesProps {
   surveyId: string;
@@ -163,6 +164,7 @@ export default function SurveyResponses({ surveyId }: SurveyResponsesProps) {
             {language === 'en' ? 'Overview' : 'نظرة عامة'}
           </TabsTrigger>
           <TabsTrigger value="analytics">
+            <TrendingUp className="h-4 w-4 mr-2" />
             {language === 'en' ? 'Analytics' : 'التحليلات'}
           </TabsTrigger>
           <TabsTrigger value="responses">
@@ -207,80 +209,7 @@ export default function SurveyResponses({ surveyId }: SurveyResponsesProps) {
         </TabsContent>
 
         <TabsContent value="analytics" className="space-y-6">
-          {survey.questions && survey.questions.length > 0 ? (
-            <div className="space-y-6">
-              {survey.questions.map((question, index) => {
-                const analyticsData = getAnalyticsData(question.id);
-                
-                return (
-                  <Card key={question.id}>
-                    <CardHeader>
-                      <CardTitle className="text-lg">
-                        {index + 1}. {question.question_text}
-                      </CardTitle>
-                      <Badge variant="secondary">
-                        {question.question_type}
-                      </Badge>
-                    </CardHeader>
-                    <CardContent>
-                      {!analyticsData ? (
-                        <p className="text-muted-foreground">
-                          {language === 'en' ? 'No data available' : 'لا توجد بيانات متاحة'}
-                        </p>
-                      ) : Array.isArray(analyticsData) ? (
-                        <div className="h-64">
-                          <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={analyticsData}>
-                              <CartesianGrid strokeDasharray="3 3" />
-                              <XAxis dataKey="name" />
-                              <YAxis />
-                              <Tooltip />
-                              <Bar dataKey="value" fill="#3b82f6" />
-                            </BarChart>
-                          </ResponsiveContainer>
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                          <div className="text-center">
-                            <div className="text-2xl font-bold">{analyticsData.average}</div>
-                            <div className="text-sm text-muted-foreground">
-                              {language === 'en' ? 'Average' : 'المتوسط'}
-                            </div>
-                          </div>
-                          <div className="text-center">
-                            <div className="text-2xl font-bold">{analyticsData.min}</div>
-                            <div className="text-sm text-muted-foreground">
-                              {language === 'en' ? 'Minimum' : 'الأدنى'}
-                            </div>
-                          </div>
-                          <div className="text-center">
-                            <div className="text-2xl font-bold">{analyticsData.max}</div>
-                            <div className="text-sm text-muted-foreground">
-                              {language === 'en' ? 'Maximum' : 'الأعلى'}
-                            </div>
-                          </div>
-                          <div className="text-center">
-                            <div className="text-2xl font-bold">{analyticsData.count}</div>
-                            <div className="text-sm text-muted-foreground">
-                              {language === 'en' ? 'Responses' : 'استجابات'}
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          ) : (
-            <Card>
-              <CardContent className="py-8">
-                <p className="text-center text-muted-foreground">
-                  {language === 'en' ? 'No questions in this survey' : 'لا توجد أسئلة في هذا الاستطلاع'}
-                </p>
-              </CardContent>
-            </Card>
-          )}
+          <SurveyAnalytics survey={survey} responses={responses} />
         </TabsContent>
 
         <TabsContent value="responses" className="space-y-6">
