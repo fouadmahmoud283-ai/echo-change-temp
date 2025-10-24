@@ -247,7 +247,7 @@ export const ReportBuilder = ({ projectId, onClose, editingReport }: ReportBuild
                       <Button
                         variant="outline"
                         className={cn(
-                          'w-full justify-start text-left font-normal',
+                          'w-full pl-3 text-left font-normal flex items-center',
                           !dateRange.from && 'text-muted-foreground'
                         )}
                       >
@@ -255,13 +255,12 @@ export const ReportBuilder = ({ projectId, onClose, editingReport }: ReportBuild
                         {dateRange.from ? format(dateRange.from, 'PPP') : t('Pick a date')}
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0">
+                    <PopoverContent className="w-auto p-0 z-[100]" align="start">
                       <Calendar
                         mode="single"
                         selected={dateRange.from}
                         onSelect={(date) => setDateRange(prev => ({ ...prev, from: date }))}
                         initialFocus
-                        className="p-3 pointer-events-auto"
                       />
                     </PopoverContent>
                   </Popover>
@@ -274,7 +273,7 @@ export const ReportBuilder = ({ projectId, onClose, editingReport }: ReportBuild
                       <Button
                         variant="outline"
                         className={cn(
-                          'w-full justify-start text-left font-normal',
+                          'w-full pl-3 text-left font-normal flex items-center',
                           !dateRange.to && 'text-muted-foreground'
                         )}
                       >
@@ -282,13 +281,12 @@ export const ReportBuilder = ({ projectId, onClose, editingReport }: ReportBuild
                         {dateRange.to ? format(dateRange.to, 'PPP') : t('Pick a date')}
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0">
+                    <PopoverContent className="w-auto p-0 z-[100]" align="start">
                       <Calendar
                         mode="single"
                         selected={dateRange.to}
                         onSelect={(date) => setDateRange(prev => ({ ...prev, to: date }))}
                         initialFocus
-                        className="p-3 pointer-events-auto"
                       />
                     </PopoverContent>
                   </Popover>
