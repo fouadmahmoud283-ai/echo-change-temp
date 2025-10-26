@@ -22,6 +22,7 @@ import SystemAdmin from "./pages/SystemAdmin";
 import SystemAdminSetup from "./pages/SystemAdminSetup";
 import SystemOrganizations from "./pages/SystemOrganizations";
 import SystemUsers from "./pages/SystemUsers";
+import SystemRoles from "./pages/SystemRoles";
 import SystemAdminGuard from "./components/SystemAdmin/SystemAdminGuard";
 
 const queryClient = new QueryClient();
@@ -78,9 +79,7 @@ const App = () => (
                     path="/system-admin/roles" 
                     element={
                       <SystemAdminGuard>
-                        <div className="container mx-auto p-6">
-                          <h1 className="text-2xl font-bold">Roles Management - Coming Soon</h1>
-                        </div>
+                        <SystemRoles />
                       </SystemAdminGuard>
                     } 
                   />
