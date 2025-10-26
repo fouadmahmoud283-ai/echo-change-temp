@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useSystemAdminSetup } from '@/hooks/useSystemAdminSetup';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Globe, BarChart3, Users, Target, Menu, X } from 'lucide-react';
@@ -10,15 +11,23 @@ const Index = () => {
   const { user, loading } = useAuth();
   const { language, toggleLanguage } = useLanguage();
   const navigate = useNavigate();
+  const { needsSetup, isLoading: isCheckingSetup } = useSystemAdminSetup();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   useEffect(() => {
+    // If setup is needed, redirect to setup page
+    if (!isCheckingSetup && needsSetup) {
+      navigate('/setup');
+      return;
+    }
+
+    // If user is logged in, redirect to dashboard
     if (user && !loading) {
       navigate('/dashboard');
     }
-  }, [user, loading, navigate]);
+  }, [user, loading, needsSetup, isCheckingSetup, navigate]);
 
-  if (loading) {
+  if (loading || isCheckingSetup) {
     return (
       <div className="min-h-screen flex items-center justify-center px-4">
         <div className="text-center">

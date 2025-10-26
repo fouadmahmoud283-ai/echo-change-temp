@@ -19,6 +19,7 @@ import Settings from "./pages/Settings";
 import Notifications from "./pages/Notifications";
 import NotFound from "./pages/NotFound";
 import SystemAdmin from "./pages/SystemAdmin";
+import SystemAdminSetup from "./pages/SystemAdminSetup";
 import SystemAdminGuard from "./components/SystemAdmin/SystemAdminGuard";
 
 const queryClient = new QueryClient();
@@ -36,6 +37,7 @@ const App = () => (
                 <Routes>
                   <Route path="/" element={<Index />} />
                   <Route path="/auth" element={<Auth />} />
+                  <Route path="/setup" element={<SystemAdminSetup />} />
                   <Route path="/reset-password" element={<ResetPassword />} />
                   <Route path="/dashboard" element={<Dashboard />} />
                   <Route path="/projects" element={<Projects />} />
