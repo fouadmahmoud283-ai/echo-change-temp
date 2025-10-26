@@ -62,14 +62,18 @@ export const useReportData = (projectId: string, filters?: SavedReport['filters'
   return useQuery({
     queryKey: ['reportData', projectId, filters],
     queryFn: async (): Promise<ReportData> => {
-      // Fetch project data
-      const { data: project, error: projectError } = await supabase
-        .from('projects')
-        .select('*')
-        .eq('id', projectId)
-        .single();
+      try {
+        // Fetch project data
+        const { data: project, error: projectError } = await supabase
+          .from('projects')
+          .select('*')
+          .eq('id', projectId)
+          .single();
 
-      if (projectError) throw projectError;
+        if (projectError) {
+          console.error('Error fetching project:', projectError);
+          throw projectError;
+        }
 
       // Fetch beneficiaries data with filters
       let beneficiariesQuery = supabase
@@ -124,13 +128,37 @@ export const useReportData = (projectId: string, filters?: SavedReport['filters'
       // Fetch team data
       const { data: teamMembers, error: teamError } = await supabase
         .from('project_team')
-        .select(`
-          *,
-          roles!inner(name)
-        `)
+        .select('*')
         .eq('project_id', projectId);
 
-      if (teamError) throw teamError;
+      if (teamError) {
+        console.error('Error fetching team members:', teamError);
+        throw teamError;
+      }
+
+      // Fetch roles separately to avoid PostgREST relationship issues
+      const roleIds = [...new Set(teamMembers?.map(tm => tm.role_id).filter(Boolean))];
+      let rolesMap = new Map();
+
+      if (roleIds.length > 0) {
+        const { data: rolesData, error: rolesError } = await supabase
+          .from('roles')
+          .select('id, name')
+          .in('id', roleIds);
+
+        if (rolesError) {
+          console.error('Error fetching roles:', rolesError);
+          throw rolesError;
+        }
+
+        rolesMap = new Map(rolesData?.map(r => [r.id, r.name]));
+      }
+
+      // Enrich team members with role names
+      const enrichedTeamMembers = teamMembers?.map(tm => ({
+        ...tm,
+        roles: { name: rolesMap.get(tm.role_id) || 'Unknown' }
+      }));
 
       // Fetch financial expenses
       const { data: expenses, error: expensesError } = await supabase
@@ -202,7 +230,7 @@ export const useReportData = (projectId: string, filters?: SavedReport['filters'
       const totalResponses = surveys?.reduce((sum, s) => sum + (s.survey_responses?.length || 0), 0) || 0;
       const completionRate = totalSurveys > 0 ? Math.round((totalResponses / totalSurveys) * 100) : 0;
 
-      const teamByRole = teamMembers?.reduce((acc, member) => {
+      const teamByRole = enrichedTeamMembers?.reduce((acc, member) => {
         const roleName = (member.roles as any)?.name || 'Unknown';
         const existing = acc.find(item => item.role === roleName);
         if (existing) {
@@ -284,7 +312,7 @@ export const useReportData = (projectId: string, filters?: SavedReport['filters'
           completionRate,
         },
         team: {
-          total: teamMembers?.length || 0,
+          total: enrichedTeamMembers?.length || 0,
           byRole: teamByRole,
         },
         financials: {
@@ -298,6 +326,10 @@ export const useReportData = (projectId: string, filters?: SavedReport['filters'
           monthlyTrend,
         },
       };
+      } catch (error) {
+        console.error('Error in useReportData:', error);
+        throw error;
+      }
     },
     enabled: !!user && !!projectId,
   });

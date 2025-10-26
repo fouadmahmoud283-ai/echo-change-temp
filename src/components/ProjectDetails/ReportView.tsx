@@ -102,6 +102,7 @@ export const ReportView = ({ report, onBack }: ReportViewProps) => {
   }
 
   if (error) {
+    console.error('Report data loading error:', error);
     return (
       <Card>
         <CardContent className="p-6">
@@ -110,6 +111,16 @@ export const ReportView = ({ report, onBack }: ReportViewProps) => {
             <div>
               <h3 className="font-semibold text-lg">{t('Error Loading Report')}</h3>
               <p className="text-muted-foreground">{t('Unable to load report data. Please try again.')}</p>
+              {error instanceof Error && (
+                <details className="mt-4 text-left">
+                  <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">
+                    {t('Show error details')}
+                  </summary>
+                  <pre className="mt-2 p-3 bg-muted rounded text-xs overflow-auto">
+                    {error.message}
+                  </pre>
+                </details>
+              )}
             </div>
             <Button onClick={onBack}>{t('Go Back')}</Button>
           </div>
