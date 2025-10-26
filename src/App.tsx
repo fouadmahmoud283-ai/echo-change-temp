@@ -21,6 +21,7 @@ import NotFound from "./pages/NotFound";
 import SystemAdmin from "./pages/SystemAdmin";
 import SystemAdminSetup from "./pages/SystemAdminSetup";
 import SystemOrganizations from "./pages/SystemOrganizations";
+import SystemUsers from "./pages/SystemUsers";
 import SystemAdminGuard from "./components/SystemAdmin/SystemAdminGuard";
 
 const queryClient = new QueryClient();
@@ -69,9 +70,7 @@ const App = () => (
                     path="/system-admin/users" 
                     element={
                       <SystemAdminGuard>
-                        <div className="container mx-auto p-6">
-                          <h1 className="text-2xl font-bold">Users Management - Coming Soon</h1>
-                        </div>
+                        <SystemUsers />
                       </SystemAdminGuard>
                     } 
                   />
