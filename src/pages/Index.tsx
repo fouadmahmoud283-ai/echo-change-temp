@@ -35,8 +35,8 @@ const Index = () => {
     <div className="min-h-screen bg-gradient-to-br from-primary/10 to-secondary/10 transition-all duration-300">
       {/* Navigation Header */}
       <header className="relative z-50">
-        <nav className="container mx-auto px-4 py-4 sm:py-6">
-          <div className="flex items-center justify-between">
+        <nav className="container mx-auto px-3 sm:px-4 md:px-6 py-3 sm:py-4 md:py-6">
+          <div className="flex items-center justify-between gap-2 sm:gap-4">
             {/* Logo/Title */}
             <div className="flex-1">
               <h2 className="text-lg sm:text-xl md:text-2xl font-bold text-primary">
@@ -96,21 +96,21 @@ const Index = () => {
       </header>
 
       {/* Hero Section */}
-      <main className="container mx-auto px-4 py-8 sm:py-12 md:py-16 lg:py-20">
+      <main className="container mx-auto px-3 sm:px-4 md:px-6 py-6 sm:py-8 md:py-12 lg:py-16">
         <section className="text-center max-w-4xl mx-auto mb-16 lg:mb-24">
-          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-4 sm:mb-6 bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent leading-tight transition-all duration-300">
+          <h1 className="text-2xl xs:text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-4 sm:mb-6 bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent leading-[1.2] sm:leading-tight transition-all duration-300">
             {language === 'en' 
               ? 'Social Impact Tracking Platform' 
               : 'منصة تتبع التأثير الاجتماعي'
             }
           </h1>
-          <p className="text-base sm:text-lg md:text-xl text-muted-foreground mb-6 sm:mb-8 max-w-2xl mx-auto leading-relaxed px-2 sm:px-0">
+          <p className="text-sm sm:text-base md:text-lg lg:text-xl text-muted-foreground mb-6 sm:mb-8 max-w-2xl mx-auto leading-relaxed px-4 sm:px-0">
             {language === 'en'
               ? 'Monitor, measure, and maximize your social impact with our comprehensive platform designed for NGOs, foundations, and social enterprises.'
               : 'راقب واقيس وزد من تأثيرك الاجتماعي مع منصتنا الشاملة المصممة للمنظمات غير الحكومية والمؤسسات والمشاريع الاجتماعية.'
             }
           </p>
-          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center max-w-sm sm:max-w-none mx-auto">
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center max-w-xs sm:max-w-none mx-auto px-4 sm:px-0">
             <Button size="lg" onClick={() => navigate('/auth')} className="w-full sm:w-auto transition-all duration-200 hover:scale-105">
               {language === 'en' ? 'Get Started' : 'ابدأ الآن'}
             </Button>
@@ -134,8 +134,8 @@ const Index = () => {
             </p>
           </div>
 
-          <div className="grid gap-6 sm:gap-8 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 max-w-7xl mx-auto">
-            <Card className="transition-all duration-300 hover:shadow-lg hover:scale-105 h-full">
+          <div className="grid gap-4 sm:gap-6 md:gap-8 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 max-w-7xl mx-auto px-2 sm:px-0">
+            <Card className="transition-all duration-300 hover:shadow-lg hover:scale-105 h-full min-h-[280px] sm:min-h-[300px]">
               <CardHeader className="pb-4">
                 <BarChart3 className="h-10 w-10 sm:h-12 sm:w-12 text-primary mb-3 sm:mb-4 transition-transform duration-300 hover:scale-110" />
                 <CardTitle className="text-lg sm:text-xl">
@@ -152,7 +152,7 @@ const Index = () => {
               </CardContent>
             </Card>
 
-            <Card className="transition-all duration-300 hover:shadow-lg hover:scale-105 h-full">
+            <Card className="transition-all duration-300 hover:shadow-lg hover:scale-105 h-full min-h-[280px] sm:min-h-[300px]">
               <CardHeader className="pb-4">
                 <Users className="h-10 w-10 sm:h-12 sm:w-12 text-primary mb-3 sm:mb-4 transition-transform duration-300 hover:scale-110" />
                 <CardTitle className="text-lg sm:text-xl">
@@ -169,7 +169,7 @@ const Index = () => {
               </CardContent>
             </Card>
 
-            <Card className="transition-all duration-300 hover:shadow-lg hover:scale-105 h-full md:col-span-2 lg:col-span-1">
+            <Card className="transition-all duration-300 hover:shadow-lg hover:scale-105 h-full md:col-span-2 lg:col-span-1 min-h-[280px] sm:min-h-[300px]">
               <CardHeader className="pb-4">
                 <Target className="h-10 w-10 sm:h-12 sm:w-12 text-primary mb-3 sm:mb-4 transition-transform duration-300 hover:scale-110" />
                 <CardTitle className="text-lg sm:text-xl">

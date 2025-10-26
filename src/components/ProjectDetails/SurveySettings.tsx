@@ -25,11 +25,13 @@ export default function SurveySettings({
   currentSettings = {},
   language 
 }: SurveySettingsProps) {
-  const [settings, setSettings] = useState<SurveySettingsType>(currentSettings);
+  const [settings, setSettings] = useState<SurveySettingsType>(() => currentSettings || {});
 
   useEffect(() => {
-    setSettings(currentSettings || {});
-  }, [currentSettings, isOpen]);
+    if (isOpen) {
+      setSettings(currentSettings || {});
+    }
+  }, [isOpen]);
 
   const handleSave = () => {
     onSave(settings);

@@ -100,8 +100,8 @@ export default function Auth() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 to-secondary/10 p-3 sm:p-4 md:p-6 lg:p-8 transition-all duration-300">
-      <div className="w-full max-w-sm sm:max-w-md lg:max-w-lg space-y-4 sm:space-y-6">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 to-secondary/10 p-4 sm:p-6 md:p-8 lg:p-10 transition-all duration-300">
+      <div className="w-full max-w-[95vw] sm:max-w-md lg:max-w-lg space-y-4 sm:space-y-6">
         {/* Language Toggle */}
         <div className="flex justify-center">
           <Button 
@@ -130,7 +130,7 @@ export default function Auth() {
           
           <CardContent className="px-4 sm:px-6 lg:px-8">
             <Tabs defaultValue="signin" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 mb-4 sm:mb-6 h-10 sm:h-11">
+              <TabsList className="grid w-full grid-cols-2 mb-4 sm:mb-6 h-11 sm:h-12">
                 <TabsTrigger 
                   value="signin" 
                   className="text-xs sm:text-sm transition-all duration-200 data-[state=active]:scale-105"
@@ -294,8 +294,8 @@ export default function Auth() {
 
         {/* Forgot Password Dialog */}
         {showForgotPassword && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-            <Card className="w-full max-w-md">
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 sm:p-6 z-50">
+            <Card className="w-full max-w-[95vw] sm:max-w-md">
               <CardHeader>
                 <CardTitle>
                   {language === 'en' ? 'Reset Password' : 'إعادة تعيين كلمة المرور'}
@@ -322,7 +322,7 @@ export default function Auth() {
                       placeholder={language === 'en' ? 'Enter your email' : 'أدخل بريدك الإلكتروني'}
                     />
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
                     <Button
                       type="button"
                       variant="outline"
@@ -330,11 +330,11 @@ export default function Auth() {
                         setShowForgotPassword(false);
                         setResetEmail('');
                       }}
-                      className="flex-1"
+                      className="flex-1 h-11"
                     >
                       {language === 'en' ? 'Cancel' : 'إلغاء'}
                     </Button>
-                    <Button type="submit" disabled={loading} className="flex-1">
+                    <Button type="submit" disabled={loading} className="flex-1 h-11">
                       {loading
                         ? (language === 'en' ? 'Sending...' : 'جاري الإرسال...')
                         : (language === 'en' ? 'Send Reset Link' : 'إرسال رابط إعادة التعيين')}
