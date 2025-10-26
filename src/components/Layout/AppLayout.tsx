@@ -5,7 +5,11 @@ import { AppSidebar } from "./AppSidebar";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useProfile } from "@/hooks/useProfile";
+import { useOrganization } from "@/contexts/OrganizationContext";
 import { NotificationBell } from "@/components/Notifications/NotificationBell";
+import { OrganizationSelector } from "./OrganizationSelector";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AlertCircle } from "lucide-react";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -15,8 +19,12 @@ export function AppLayout({ children }: AppLayoutProps) {
   const { user } = useAuth();
   const { language } = useLanguage();
   const { profile, isLoading } = useProfile();
+  const { selectedOrgId, userOrgId, organizations, isSystemAdmin } = useOrganization();
   const navigate = useNavigate();
   const location = useLocation();
+
+  const isViewingDifferentOrg = isSystemAdmin && selectedOrgId && selectedOrgId !== userOrgId;
+  const selectedOrgName = organizations.find((org) => org.id === selectedOrgId)?.name;
 
   useEffect(() => {
     // Redirect invited users to complete registration
@@ -54,8 +62,24 @@ export function AppLayout({ children }: AppLayoutProps) {
               {language === 'en' ? 'Social Impact Tracking Platform' : 'منصة تتبع التأثير الاجتماعي'}
             </h1>
           </div>
-          <NotificationBell />
+          <div className="flex items-center gap-3">
+            <OrganizationSelector />
+            <NotificationBell />
+          </div>
         </header>
+
+        {/* System Admin View Banner */}
+        {isViewingDifferentOrg && (
+          <Alert className="rounded-none border-x-0 border-t-0 bg-warning/10 border-warning">
+            <AlertCircle className="h-4 w-4 text-warning-foreground" />
+            <AlertDescription className="text-warning-foreground">
+              {language === 'en' 
+                ? `System Admin Mode: Viewing ${selectedOrgName}` 
+                : `وضع مسؤول النظام: عرض ${selectedOrgName}`
+              }
+            </AlertDescription>
+          </Alert>
+        )}
 
         {/* Main Content */}
         <main className="flex-1 overflow-auto bg-background">

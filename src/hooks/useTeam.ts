@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { useOrganization } from '@/contexts/OrganizationContext';
 import { toast } from '@/hooks/use-toast';
 
 export interface Role {
@@ -30,11 +31,12 @@ export interface AddTeamMemberData {
 
 export function useTeam(projectId: string) {
   const { user } = useAuth();
+  const { activeOrgId } = useOrganization();
   const queryClient = useQueryClient();
 
   // Fetch team members
   const { data: teamMembers = [], isLoading, error } = useQuery({
-    queryKey: ['team', projectId],
+    queryKey: ['team', projectId, activeOrgId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('project_team')
@@ -49,7 +51,7 @@ export function useTeam(projectId: string) {
       if (error) throw error;
       return data as TeamMember[];
     },
-    enabled: !!user && !!projectId
+    enabled: !!user && !!projectId && !!activeOrgId
   });
 
   // Fetch available roles
@@ -117,7 +119,7 @@ export function useTeam(projectId: string) {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['team', projectId] });
+      queryClient.invalidateQueries({ queryKey: ['team', projectId, activeOrgId] });
       toast({
         title: "Team member added",
         description: "The team member has been successfully added to the project."
@@ -150,7 +152,7 @@ export function useTeam(projectId: string) {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['team', projectId] });
+      queryClient.invalidateQueries({ queryKey: ['team', projectId, activeOrgId] });
       toast({
         title: "Role updated",
         description: "The team member's role has been updated successfully."
@@ -176,7 +178,7 @@ export function useTeam(projectId: string) {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['team', projectId] });
+      queryClient.invalidateQueries({ queryKey: ['team', projectId, activeOrgId] });
       toast({
         title: "Team member removed",
         description: "The team member has been removed from the project."

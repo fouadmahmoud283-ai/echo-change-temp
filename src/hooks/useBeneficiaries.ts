@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { useOrganization } from '@/contexts/OrganizationContext';
 import type { Database } from '@/integrations/supabase/types';
 
 type Beneficiary = Database['public']['Tables']['beneficiaries']['Row'];
@@ -9,10 +10,11 @@ type BeneficiaryUpdate = Database['public']['Tables']['beneficiaries']['Update']
 
 export const useBeneficiaries = (projectId: string) => {
   const { user } = useAuth();
+  const { activeOrgId } = useOrganization();
   const queryClient = useQueryClient();
 
   const { data: beneficiaries, isLoading, error } = useQuery({
-    queryKey: ['beneficiaries', projectId],
+    queryKey: ['beneficiaries', projectId, activeOrgId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('beneficiaries')
@@ -23,7 +25,7 @@ export const useBeneficiaries = (projectId: string) => {
       if (error) throw error;
       return data as Beneficiary[];
     },
-    enabled: !!user && !!projectId,
+    enabled: !!user && !!projectId && !!activeOrgId,
   });
 
   const createBeneficiary = useMutation({
@@ -38,7 +40,7 @@ export const useBeneficiaries = (projectId: string) => {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['beneficiaries', projectId] });
+      queryClient.invalidateQueries({ queryKey: ['beneficiaries', projectId, activeOrgId] });
     },
   });
 
@@ -55,7 +57,7 @@ export const useBeneficiaries = (projectId: string) => {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['beneficiaries', projectId] });
+      queryClient.invalidateQueries({ queryKey: ['beneficiaries', projectId, activeOrgId] });
     },
   });
 
@@ -69,7 +71,7 @@ export const useBeneficiaries = (projectId: string) => {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['beneficiaries', projectId] });
+      queryClient.invalidateQueries({ queryKey: ['beneficiaries', projectId, activeOrgId] });
     },
   });
 

@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { useOrganization } from '@/contexts/OrganizationContext';
 import { toast } from '@/hooks/use-toast';
 import type { 
   Survey, 
@@ -15,11 +16,12 @@ export type { Survey, SurveyQuestion, SurveyResponse, SurveyAnswer, CreateSurvey
 
 export function useSurveys(projectId: string) {
   const { user } = useAuth();
+  const { activeOrgId } = useOrganization();
   const queryClient = useQueryClient();
 
   // Fetch surveys for a project
   const { data: surveys = [], isLoading, error } = useQuery({
-    queryKey: ['surveys', projectId],
+    queryKey: ['surveys', projectId, activeOrgId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('surveys')
@@ -33,7 +35,7 @@ export function useSurveys(projectId: string) {
         questions: undefined // We'll fetch questions separately when needed
       })) as Survey[];
     },
-    enabled: !!user && !!projectId
+    enabled: !!user && !!projectId && !!activeOrgId
   });
 
   // Create survey mutation
@@ -53,7 +55,7 @@ export function useSurveys(projectId: string) {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['surveys', projectId] });
+      queryClient.invalidateQueries({ queryKey: ['surveys', projectId, activeOrgId] });
       toast({
         title: "Survey created",
         description: "The survey has been created successfully."
@@ -82,7 +84,7 @@ export function useSurveys(projectId: string) {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['surveys', projectId] });
+      queryClient.invalidateQueries({ queryKey: ['surveys', projectId, activeOrgId] });
       queryClient.invalidateQueries({ queryKey: ['survey'] });
       toast({
         title: "Survey updated",
@@ -109,7 +111,7 @@ export function useSurveys(projectId: string) {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['surveys', projectId] });
+      queryClient.invalidateQueries({ queryKey: ['surveys', projectId, activeOrgId] });
       toast({
         title: "Survey deleted",
         description: "The survey has been deleted successfully."

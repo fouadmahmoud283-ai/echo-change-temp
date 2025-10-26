@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { LanguageProvider } from "@/contexts/LanguageContext";
+import { OrganizationProvider } from "@/contexts/OrganizationContext";
 import { AppLayout } from "@/components/Layout/AppLayout";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
@@ -36,10 +37,11 @@ const App = () => (
       <TooltipProvider>
         <LanguageProvider>
           <AuthProvider>
-            <Toaster />
-            <Sonner />
-            <BrowserRouter>
-              <AppLayout>
+            <OrganizationProvider>
+              <Toaster />
+              <Sonner />
+              <BrowserRouter>
+                <AppLayout>
                 <Routes>
                   <Route path="/" element={<Index />} />
                   <Route path="/auth" element={<Auth />} />
@@ -137,6 +139,7 @@ const App = () => (
                 </Routes>
               </AppLayout>
             </BrowserRouter>
+            </OrganizationProvider>
           </AuthProvider>
         </LanguageProvider>
       </TooltipProvider>

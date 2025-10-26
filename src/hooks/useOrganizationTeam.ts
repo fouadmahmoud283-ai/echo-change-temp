@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { useOrganization } from '@/contexts/OrganizationContext';
 import { toast } from '@/hooks/use-toast';
 
 export interface OrganizationRole {
@@ -39,6 +40,7 @@ export interface AddUserData {
 
 export function useOrganizationTeam() {
   const { user } = useAuth();
+  const { activeOrgId } = useOrganization();
   const queryClient = useQueryClient();
 
   // Get user's organization
@@ -61,15 +63,15 @@ export function useOrganizationTeam() {
 
   // Fetch organization users with optimized parallel queries
   const { data: organizationUsers = [], isLoading, error } = useQuery({
-    queryKey: ['organization-users', userProfile?.organization_id],
+    queryKey: ['organization-users', activeOrgId],
     queryFn: async () => {
-      if (!userProfile?.organization_id) return [];
+      if (!activeOrgId) return [];
       
       // First, get all profiles in the organization with invitation tracking fields
       const { data: profiles, error: profilesError } = await supabase
         .from('profiles')
         .select('*, invitation_sent_at, invitation_expires_at, invitation_resent_count')
-        .eq('organization_id', userProfile.organization_id)
+        .eq('organization_id', activeOrgId)
         .order('name');
 
       if (profilesError) throw profilesError;
@@ -136,33 +138,33 @@ export function useOrganizationTeam() {
 
   // Fetch organization roles
   const { data: organizationRoles = [] } = useQuery({
-    queryKey: ['organization-roles', userProfile?.organization_id],
+    queryKey: ['organization-roles', activeOrgId],
     queryFn: async () => {
-      if (!userProfile?.organization_id) return [];
+      if (!activeOrgId) return [];
       
       const { data, error } = await supabase
         .from('organization_roles')
         .select('*')
-        .eq('organization_id', userProfile.organization_id)
+        .eq('organization_id', activeOrgId)
         .order('name');
 
       if (error) throw error;
       return data as OrganizationRole[];
     },
-    enabled: !!userProfile?.organization_id
+    enabled: !!activeOrgId
   });
 
   // Add user mutation
   const addUser = useMutation({
     mutationFn: async (userData: AddUserData) => {
-      if (!userProfile?.organization_id) throw new Error('No organization found');
+      if (!activeOrgId) throw new Error('No organization found');
 
       const { data, error } = await supabase.functions.invoke('add-organization-user', {
         body: {
           name: userData.name,
           email: userData.email,
           role_id: userData.role_id,
-          organization_id: userProfile.organization_id,
+          organization_id: activeOrgId,
           language_preference: userData.language_preference
         }
       });
@@ -173,7 +175,7 @@ export function useOrganizationTeam() {
       return data.user;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['organization-users'] });
+      queryClient.invalidateQueries({ queryKey: ['organization-users', activeOrgId] });
       toast({
         title: "User added successfully",
         description: `${data.name} has been invited. An email with login credentials has been sent to their email address.`
@@ -209,7 +211,7 @@ export function useOrganizationTeam() {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['organization-users'] });
+      queryClient.invalidateQueries({ queryKey: ['organization-users', activeOrgId] });
       toast({
         title: "Role updated",
         description: "The user's role has been updated successfully."
@@ -235,7 +237,7 @@ export function useOrganizationTeam() {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['organization-users'] });
+      queryClient.invalidateQueries({ queryKey: ['organization-users', activeOrgId] });
       toast({
         title: "Status updated",
         description: "The user's status has been updated successfully."
@@ -268,7 +270,7 @@ export function useOrganizationTeam() {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['organization-users'] });
+      queryClient.invalidateQueries({ queryKey: ['organization-users', activeOrgId] });
       toast({
         title: "User removed",
         description: "The user has been removed from your organization."
@@ -315,7 +317,7 @@ export function useOrganizationTeam() {
       // The cleanup will happen via RLS cascade
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['organization-users'] });
+      queryClient.invalidateQueries({ queryKey: ['organization-users', activeOrgId] });
       toast({
         title: "Invitation cancelled",
         description: "The invitation has been cancelled and removed."
@@ -350,7 +352,7 @@ export function useOrganizationTeam() {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['organization-users'] });
+      queryClient.invalidateQueries({ queryKey: ['organization-users', activeOrgId] });
       toast({
         title: "Invitation resent",
         description: "The invitation email has been sent again."

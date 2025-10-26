@@ -7,6 +7,7 @@ interface Profile {
   user_id: string;
   name: string;
   organization?: string;
+  organization_id?: string;
   role: 'admin' | 'project_manager' | 'field_staff' | 'donor';
   language_preference: string;
   notification_settings: any;

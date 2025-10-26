@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { useOrganization } from '@/contexts/OrganizationContext';
 
 export interface Report {
   id: string;
@@ -17,10 +18,11 @@ export interface Report {
 
 export const useReports = (projectId: string) => {
   const { user } = useAuth();
+  const { activeOrgId } = useOrganization();
   const queryClient = useQueryClient();
 
   const { data: reports, isLoading, error } = useQuery({
-    queryKey: ['reports', projectId],
+    queryKey: ['reports', projectId, activeOrgId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('reports')
@@ -31,7 +33,7 @@ export const useReports = (projectId: string) => {
       if (error) throw error;
       return data as Report[];
     },
-    enabled: !!user && !!projectId,
+    enabled: !!user && !!projectId && !!activeOrgId,
   });
 
   const createReport = useMutation({
@@ -46,7 +48,7 @@ export const useReports = (projectId: string) => {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['reports', projectId] });
+      queryClient.invalidateQueries({ queryKey: ['reports', projectId, activeOrgId] });
     },
   });
 
@@ -63,7 +65,7 @@ export const useReports = (projectId: string) => {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['reports', projectId] });
+      queryClient.invalidateQueries({ queryKey: ['reports', projectId, activeOrgId] });
     },
   });
 

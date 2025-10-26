@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { useOrganization } from '@/contexts/OrganizationContext';
 
 export interface DashboardStats {
   totalProjects: number;
@@ -33,14 +34,31 @@ export interface BeneficiaryByCategory {
 
 export const useDashboardData = () => {
   const { user } = useAuth();
+  const { activeOrgId } = useOrganization();
 
   const { data: stats, isLoading: statsLoading } = useQuery({
-    queryKey: ['dashboard-stats'],
+    queryKey: ['dashboard-stats', activeOrgId],
     queryFn: async (): Promise<DashboardStats> => {
-      // Fetch all projects
+      if (!activeOrgId) return {
+        totalProjects: 0,
+        activeProjects: 0,
+        totalBeneficiaries: 0,
+        totalTeamMembers: 0,
+        reportsGenerated: 0,
+        totalBudget: 0,
+        currency: 'USD',
+      };
+
+      // Fetch all projects for the organization
       const { data: projects, error: projectsError } = await supabase
         .from('projects')
-        .select('status, budget, currency');
+        .select(`
+          status,
+          budget,
+          currency,
+          profiles!projects_created_by_fkey(organization_id)
+        `)
+        .eq('profiles.organization_id', activeOrgId);
 
       if (projectsError) throw projectsError;
 
@@ -52,16 +70,10 @@ export const useDashboardData = () => {
       if (beneficiariesError) throw beneficiariesError;
 
       // Fetch organization members
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('organization_id')
-        .eq('user_id', user?.id)
-        .single();
-
       const { data: teamMembers, error: teamError } = await supabase
         .from('profiles')
         .select('id')
-        .eq('organization_id', profile?.organization_id);
+        .eq('organization_id', activeOrgId);
 
       if (teamError) throw teamError;
 
@@ -88,15 +100,21 @@ export const useDashboardData = () => {
         currency,
       };
     },
-    enabled: !!user,
+    enabled: !!user && !!activeOrgId,
   });
 
   const { data: projectsBySDG, isLoading: sdgLoading } = useQuery({
-    queryKey: ['dashboard-projects-by-sdg'],
+    queryKey: ['dashboard-projects-by-sdg', activeOrgId],
     queryFn: async (): Promise<ProjectBySDG[]> => {
+      if (!activeOrgId) return [];
+      
       const { data, error } = await supabase
         .from('projects')
-        .select('sdgs');
+        .select(`
+          sdgs,
+          profiles!projects_created_by_fkey(organization_id)
+        `)
+        .eq('profiles.organization_id', activeOrgId);
 
       if (error) throw error;
 
@@ -113,15 +131,25 @@ export const useDashboardData = () => {
         .sort((a, b) => b.count - a.count)
         .slice(0, 8); // Top 8 SDGs
     },
-    enabled: !!user,
+    enabled: !!user && !!activeOrgId,
   });
 
   const { data: beneficiariesByCategory, isLoading: beneficiariesLoading } = useQuery({
-    queryKey: ['dashboard-beneficiaries-by-category'],
+    queryKey: ['dashboard-beneficiaries-by-category', activeOrgId],
     queryFn: async (): Promise<BeneficiaryByCategory[]> => {
+      if (!activeOrgId) return [];
+      
       const { data, error } = await supabase
         .from('beneficiaries')
-        .select('category, count');
+        .select(`
+          category,
+          count,
+          projects!beneficiaries_project_id_fkey(
+            id,
+            profiles!projects_created_by_fkey(organization_id)
+          )
+        `)
+        .eq('projects.profiles.organization_id', activeOrgId);
 
       if (error) throw error;
 
@@ -135,18 +163,27 @@ export const useDashboardData = () => {
         .map(([category, count]) => ({ category, count }))
         .sort((a, b) => b.count - a.count);
     },
-    enabled: !!user,
+    enabled: !!user && !!activeOrgId,
   });
 
   const { data: recentActivity, isLoading: activityLoading } = useQuery({
-    queryKey: ['dashboard-recent-activity'],
+    queryKey: ['dashboard-recent-activity', activeOrgId],
     queryFn: async (): Promise<ActivityItem[]> => {
+      if (!activeOrgId) return [];
+      
       const activities: ActivityItem[] = [];
 
       // Fetch recent projects
       const { data: recentProjects } = await supabase
         .from('projects')
-        .select('id, name, created_at, created_by, profiles!projects_created_by_fkey(name)')
+        .select(`
+          id,
+          name,
+          created_at,
+          created_by,
+          profiles!projects_created_by_fkey(name, organization_id)
+        `)
+        .eq('profiles.organization_id', activeOrgId)
         .order('created_at', { ascending: false })
         .limit(5);
 
@@ -164,7 +201,18 @@ export const useDashboardData = () => {
       // Fetch recent reports
       const { data: recentReports } = await supabase
         .from('reports')
-        .select('id, name, created_at, created_by, profiles!reports_created_by_fkey(name), projects!reports_project_id_fkey(name)')
+        .select(`
+          id,
+          name,
+          created_at,
+          created_by,
+          profiles!reports_created_by_fkey(name),
+          projects!reports_project_id_fkey(
+            name,
+            profiles!projects_created_by_fkey(organization_id)
+          )
+        `)
+        .eq('projects.profiles.organization_id', activeOrgId)
         .eq('status', 'published')
         .order('created_at', { ascending: false })
         .limit(5);
@@ -185,7 +233,7 @@ export const useDashboardData = () => {
         .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
         .slice(0, 10);
     },
-    enabled: !!user,
+    enabled: !!user && !!activeOrgId,
   });
 
   return {

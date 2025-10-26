@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { useOrganization } from '@/contexts/OrganizationContext';
 import type { Database } from '@/integrations/supabase/types';
 
 type Project = Database['public']['Tables']['projects']['Row'];
@@ -9,20 +10,27 @@ type ProjectUpdate = Database['public']['Tables']['projects']['Update'];
 
 export const useProjects = () => {
   const { user } = useAuth();
+  const { activeOrgId } = useOrganization();
   const queryClient = useQueryClient();
 
   const { data: projects, isLoading, error } = useQuery({
-    queryKey: ['projects'],
+    queryKey: ['projects', activeOrgId],
     queryFn: async () => {
+      if (!activeOrgId) return [];
+      
       const { data, error } = await supabase
         .from('projects')
-        .select('*')
+        .select(`
+          *,
+          profiles!projects_created_by_fkey(organization_id)
+        `)
+        .eq('profiles.organization_id', activeOrgId)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
       return data as Project[];
     },
-    enabled: !!user,
+    enabled: !!user && !!activeOrgId,
   });
 
   const createProject = useMutation({
@@ -37,7 +45,7 @@ export const useProjects = () => {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['projects'] });
+      queryClient.invalidateQueries({ queryKey: ['projects', activeOrgId] });
     },
   });
 
@@ -54,7 +62,7 @@ export const useProjects = () => {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['projects'] });
+      queryClient.invalidateQueries({ queryKey: ['projects', activeOrgId] });
     },
   });
 
