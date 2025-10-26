@@ -244,13 +244,33 @@ export function useSystemUsers() {
     },
   });
 
-  // Delete user (soft delete by updating status to 'deleted')
+  // Delete user via edge function (requires service role)
   const deleteUserMutation = useMutation({
     mutationFn: async (userId: string) => {
-      // First, delete from auth.users (this will cascade)
-      const { error } = await supabase.auth.admin.deleteUser(userId);
+      const { data: { session } } = await supabase.auth.getSession();
       
-      if (error) throw error;
+      if (!session) {
+        throw new Error('No active session');
+      }
+
+      const response = await fetch(
+        `https://mwwnbwznfngtwnhnhepf.supabase.co/functions/v1/delete-user`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify({ userId }),
+        }
+      );
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to delete user');
+      }
+
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['system-users'] });
