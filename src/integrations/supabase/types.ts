@@ -1351,7 +1351,12 @@ export type Database = {
         | "scale"
         | "numeric"
         | "date"
-      user_role: "admin" | "project_manager" | "field_staff" | "donor"
+      user_role:
+        | "admin"
+        | "project_manager"
+        | "field_staff"
+        | "donor"
+        | "org_admin"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1494,7 +1499,13 @@ export const Constants = {
         "numeric",
         "date",
       ],
-      user_role: ["admin", "project_manager", "field_staff", "donor"],
+      user_role: [
+        "admin",
+        "project_manager",
+        "field_staff",
+        "donor",
+        "org_admin",
+      ],
     },
   },
 } as const
