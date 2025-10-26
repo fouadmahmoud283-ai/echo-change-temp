@@ -1,8 +1,10 @@
-import { ReactNode } from 'react';
+import { ReactNode, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "./AppSidebar";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useProfile } from "@/hooks/useProfile";
 import { NotificationBell } from "@/components/Notifications/NotificationBell";
 
 interface AppLayoutProps {
@@ -12,6 +14,22 @@ interface AppLayoutProps {
 export function AppLayout({ children }: AppLayoutProps) {
   const { user } = useAuth();
   const { language } = useLanguage();
+  const { profile, isLoading } = useProfile();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    // Redirect invited users to complete registration
+    if (user && !isLoading && profile) {
+      const isPublicRoute = ['/', '/auth', '/setup', '/complete-registration', '/reset-password'].includes(location.pathname);
+      
+      if (profile.status === 'invited' && location.pathname !== '/complete-registration') {
+        navigate('/complete-registration');
+      } else if (profile.status === 'active' && location.pathname === '/complete-registration') {
+        navigate('/dashboard');
+      }
+    }
+  }, [user, profile, isLoading, location.pathname, navigate]);
 
   if (!user) {
     return (

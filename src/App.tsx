@@ -10,6 +10,7 @@ import { AppLayout } from "@/components/Layout/AppLayout";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import ResetPassword from "./pages/ResetPassword";
+import CompleteRegistration from "./pages/CompleteRegistration";
 import Dashboard from "./pages/Dashboard";
 import Projects from "./pages/Projects";
 import ProjectDetails from "./pages/ProjectDetails";
@@ -44,6 +45,7 @@ const App = () => (
                   <Route path="/auth" element={<Auth />} />
                   <Route path="/setup" element={<SystemAdminSetup />} />
                   <Route path="/reset-password" element={<ResetPassword />} />
+                  <Route path="/complete-registration" element={<CompleteRegistration />} />
                   <Route path="/dashboard" element={<Dashboard />} />
                   <Route path="/projects" element={<Projects />} />
                   <Route path="/projects/:id" element={<ProjectDetails />} />

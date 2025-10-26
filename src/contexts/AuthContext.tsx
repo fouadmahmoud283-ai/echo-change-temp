@@ -39,6 +39,13 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         setSession(session);
         setUser(session?.user ?? null);
         setLoading(false);
+        
+        // Check if user needs to complete registration
+        if (session?.user && (event === 'SIGNED_IN' || event === 'USER_UPDATED')) {
+          setTimeout(() => {
+            checkRegistrationStatus(session.user.id);
+          }, 0);
+        }
       }
     );
 
@@ -47,10 +54,34 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       setSession(session);
       setUser(session?.user ?? null);
       setLoading(false);
+      
+      if (session?.user) {
+        checkRegistrationStatus(session.user.id);
+      }
     });
 
     return () => subscription.unsubscribe();
   }, []);
+
+  const checkRegistrationStatus = async (userId: string) => {
+    try {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('status')
+        .eq('user_id', userId)
+        .single();
+      
+      // Only redirect to complete registration if on auth page or root
+      const currentPath = window.location.pathname;
+      if (profile?.status === 'invited' && currentPath !== '/complete-registration') {
+        if (currentPath === '/' || currentPath === '/auth') {
+          window.location.href = '/complete-registration';
+        }
+      }
+    } catch (error) {
+      console.error('Error checking registration status:', error);
+    }
+  };
 
   const signIn = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({

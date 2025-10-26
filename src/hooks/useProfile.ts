@@ -16,6 +16,7 @@ interface Profile {
   job_title?: string;
   timezone?: string;
   profile_picture_url?: string;
+  status?: string;
 }
 
 export const useProfile = () => {
@@ -58,10 +59,24 @@ export const useProfile = () => {
     },
   });
 
+  const completeRegistration = async () => {
+    if (!user?.id) throw new Error('No user');
+    
+    const { error } = await supabase
+      .from('profiles')
+      .update({ status: 'active' })
+      .eq('user_id', user.id);
+
+    if (error) throw error;
+    
+    queryClient.invalidateQueries({ queryKey: ['profile', user?.id] });
+  };
+
   return {
     profile,
     isLoading,
     error,
     updateProfile,
+    completeRegistration,
   };
 };
