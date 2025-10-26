@@ -213,6 +213,21 @@ serve(async (req) => {
 
     console.log('Organization role assigned successfully');
 
+    // Get default project role (Field Officer) for project team assignments
+    const { data: defaultProjectRole, error: projectRoleError } = await supabaseAdmin
+      .from('roles')
+      .select('id')
+      .eq('name', 'Field Officer')
+      .single();
+
+    if (projectRoleError || !defaultProjectRole) {
+      console.error('Error fetching default project role:', projectRoleError);
+      await supabaseAdmin.auth.admin.deleteUser(newUser.user.id);
+      throw new Error('Default project role not found. Please contact support.');
+    }
+
+    console.log('Found default project role (Field Officer):', defaultProjectRole.id);
+
     // Validate and assign user to projects
     // First, get all user IDs in the organization to verify project ownership
     const { data: orgProfiles, error: orgProfilesError } = await supabaseAdmin
@@ -249,11 +264,11 @@ serve(async (req) => {
       throw new Error('No valid projects found for this organization. Please verify project IDs.');
     }
 
-    // Insert project team assignments
+    // Insert project team assignments using the default project role
     const projectTeamInserts = validProjects.map(project => ({
       project_id: project.id,
       user_id: newUser.user.id,
-      role_id: role_id  // Use the organization role for project assignment
+      role_id: defaultProjectRole.id  // Use the default project role (Field Officer)
     }));
 
     const { error: teamError } = await supabaseAdmin
