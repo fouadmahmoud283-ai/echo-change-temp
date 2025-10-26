@@ -103,24 +103,19 @@ serve(async (req) => {
       );
     }
 
-    // Generate a temporary password
-    const tempPassword = crypto.randomUUID().slice(0, 16);
+    // Use Supabase native invitation - sends magic link automatically
+    const redirectUrl = `${Deno.env.get('SUPABASE_URL')?.replace('.supabase.co', '.lovable.app')}/auth`;
     
-    // Generate invitation token and expiration (7 days)
-    const invitationToken = crypto.randomUUID();
-    const invitationExpiresAt = new Date();
-    invitationExpiresAt.setDate(invitationExpiresAt.getDate() + 7);
-
-    // Create auth user
-    const { data: newUser, error: createUserError } = await supabaseAdmin.auth.admin.createUser({
+    const { data: newUser, error: createUserError } = await supabaseAdmin.auth.admin.inviteUserByEmail(
       email,
-      password: tempPassword,
-      email_confirm: true,
-      user_metadata: {
-        name,
-        language_preference
+      {
+        data: {
+          name,
+          language_preference: language_preference || 'en'
+        },
+        redirectTo: redirectUrl
       }
-    });
+    );
 
     if (createUserError) {
       console.error('Error creating user:', createUserError);
@@ -141,9 +136,9 @@ serve(async (req) => {
       throw new Error(`Failed to create user: ${createUserError.message}`);
     }
 
-    console.log('Auth user created successfully:', newUser.user.id);
+    console.log('Auth user invited successfully:', newUser.user.id);
 
-    // Update profile with invitation tracking (trigger auto-creates it, we use UPSERT to handle timing)
+    // Update profile (trigger auto-creates it, we use UPSERT to handle timing)
     const { error: profileError } = await supabaseAdmin
       .from('profiles')
       .upsert({
@@ -153,11 +148,7 @@ serve(async (req) => {
         organization_id,
         status: 'invited',
         language_preference: language_preference || 'en',
-        job_title: job_title || null,
-        invitation_sent_at: new Date().toISOString(),
-        invitation_expires_at: invitationExpiresAt.toISOString(),
-        invitation_token: invitationToken,
-        invitation_resent_count: 0
+        job_title: job_title || null
       }, {
         onConflict: 'user_id'
       });
@@ -203,7 +194,7 @@ serve(async (req) => {
           performed_by: user.id,
           metadata: { 
             email,
-            invitation_expires_at: invitationExpiresAt.toISOString()
+            method: 'native_invite'
           }
         });
       
@@ -216,45 +207,7 @@ serve(async (req) => {
       console.error('Exception logging invitation history (non-critical):', historyError);
     }
 
-    // Get organization name for email (optional - don't fail if missing)
-    let organizationName = 'Your Organization';
-    try {
-      const { data: org, error: orgError } = await supabaseAdmin
-        .from('organizations')
-        .select('name')
-        .eq('id', organization_id)
-        .single();
-      
-      if (orgError) {
-        console.error('Could not fetch organization name (non-critical):', orgError);
-      } else if (org?.name) {
-        organizationName = org.name;
-        console.log('Organization name fetched:', organizationName);
-      }
-    } catch (orgError) {
-      console.error('Exception fetching organization name (non-critical):', orgError);
-    }
-
-    // Send invitation email (don't block on this)
-    try {
-      const loginUrl = `${Deno.env.get('SUPABASE_URL')?.replace('.supabase.co', '.lovable.app')}/auth`;
-      
-      await supabaseAdmin.functions.invoke('send-invitation-email', {
-        body: {
-          email,
-          name,
-          organizationName,
-          temporaryPassword: tempPassword,
-          language: language_preference || 'en',
-          loginUrl
-        }
-      });
-      
-      console.log('Invitation email sent to:', email);
-    } catch (emailError) {
-      console.error('Failed to send invitation email:', emailError);
-      // Don't fail the request if email fails
-    }
+    console.log('Invitation email sent by Supabase to:', email);
 
     return new Response(
       JSON.stringify({
@@ -264,7 +217,7 @@ serve(async (req) => {
           email,
           name
         },
-        message: 'User created successfully. Invitation email sent.'
+        message: 'User invited successfully. Invitation email sent via magic link.'
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },

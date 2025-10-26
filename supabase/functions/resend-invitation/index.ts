@@ -81,34 +81,30 @@ serve(async (req) => {
       throw new Error('Can only resend invitations to users with invited status');
     }
 
-    // Generate new temporary password
-    const tempPassword = crypto.randomUUID().slice(0, 16);
-
-    // Update user's password
-    const { error: updatePasswordError } = await supabaseAdmin.auth.admin.updateUserById(
-      user_id,
-      { password: tempPassword }
+    // Use Supabase native invitation resend
+    const redirectUrl = `${Deno.env.get('SUPABASE_URL')?.replace('.supabase.co', '.lovable.app')}/auth`;
+    
+    const { error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(
+      email,
+      {
+        redirectTo: redirectUrl
+      }
     );
 
-    if (updatePasswordError) {
-      throw new Error(`Failed to update password: ${updatePasswordError.message}`);
+    if (inviteError) {
+      throw new Error(`Failed to resend invitation: ${inviteError.message}`);
     }
 
-    // Update invitation tracking
-    const newExpiresAt = new Date();
-    newExpiresAt.setDate(newExpiresAt.getDate() + 7);
-
+    // Update invitation resent count
     const { error: updateError } = await supabaseAdmin
       .from('profiles')
       .update({
-        invitation_sent_at: new Date().toISOString(),
-        invitation_expires_at: newExpiresAt.toISOString(),
         invitation_resent_count: (profile.invitation_resent_count || 0) + 1
       })
       .eq('user_id', user_id);
 
     if (updateError) {
-      throw new Error(`Failed to update invitation tracking: ${updateError.message}`);
+      console.error('Failed to update resent count (non-critical):', updateError);
     }
 
     // Log invitation history
@@ -121,47 +117,11 @@ serve(async (req) => {
         metadata: { 
           email,
           resent_count: (profile.invitation_resent_count || 0) + 1,
-          new_expires_at: newExpiresAt.toISOString()
+          method: 'native_invite'
         }
       });
 
-    console.log('Invitation resent for user:', user_id);
-
-    // Get organization name for email
-    const { data: org } = await supabaseAdmin
-      .from('organizations')
-      .select('name')
-      .eq('id', organization_id)
-      .single();
-
-    // Send invitation email
-    try {
-      const loginUrl = `${Deno.env.get('SUPABASE_URL')?.replace('.supabase.co', '.lovable.app')}/auth`;
-      
-      // Get user's language preference
-      const { data: userProfile } = await supabaseAdmin
-        .from('profiles')
-        .select('language_preference')
-        .eq('user_id', user_id)
-        .single();
-      
-      await supabaseAdmin.functions.invoke('send-invitation-email', {
-        body: {
-          email,
-          name,
-          organizationName: org?.name || 'Your Organization',
-          temporaryPassword: tempPassword,
-          language: userProfile?.language_preference || 'en',
-          loginUrl,
-          isResend: true
-        }
-      });
-      
-      console.log('Invitation email resent to:', email);
-    } catch (emailError) {
-      console.error('Failed to send invitation email:', emailError);
-      // Don't fail the request if email fails
-    }
+    console.log('Invitation resent via Supabase magic link for user:', user_id, 'to:', email);
 
     return new Response(
       JSON.stringify({
