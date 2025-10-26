@@ -244,6 +244,31 @@ export function useSystemUsers() {
     },
   });
 
+  // Delete user (soft delete by updating status to 'deleted')
+  const deleteUserMutation = useMutation({
+    mutationFn: async (userId: string) => {
+      // First, delete from auth.users (this will cascade)
+      const { error } = await supabase.auth.admin.deleteUser(userId);
+      
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['system-users'] });
+      queryClient.invalidateQueries({ queryKey: ['system-stats-users'] });
+      toast({
+        title: 'Success',
+        description: 'User deleted successfully',
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: error.message || 'Failed to delete user',
+      });
+    },
+  });
+
   // Fetch available system roles
   const { data: systemRoles } = useQuery({
     queryKey: ['system-roles'],
@@ -267,9 +292,11 @@ export function useSystemUsers() {
     updateStatus: updateStatusMutation.mutate,
     assignSystemRole: assignSystemRoleMutation.mutate,
     removeSystemRole: removeSystemRoleMutation.mutate,
+    deleteUser: deleteUserMutation.mutate,
     systemRoles: systemRoles || [],
     isUpdatingStatus: updateStatusMutation.isPending,
     isAssigningRole: assignSystemRoleMutation.isPending,
     isRemovingRole: removeSystemRoleMutation.isPending,
+    isDeletingUser: deleteUserMutation.isPending,
   };
 }

@@ -18,7 +18,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 export default function SystemUsers() {
   const { language } = useLanguage();
-  const { users, isLoading } = useSystemUsers();
+  const { users, isLoading, deleteUser } = useSystemUsers();
   const { organizations } = useSystemOrganizations();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -180,6 +180,7 @@ export default function SystemUsers() {
         <SystemUsersTable
           users={filteredUsers}
           onViewDetails={handleViewDetails}
+          onDeleteUser={deleteUser}
         />
       )}
 
