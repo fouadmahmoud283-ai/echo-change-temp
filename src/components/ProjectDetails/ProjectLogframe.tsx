@@ -50,12 +50,16 @@ export default function ProjectLogframe({ project }: ProjectLogframeProps) {
       } catch (e) {
         console.error('Failed to parse expanded nodes', e);
       }
-    } else {
-      // Default: expand all Goals
+    } else if (logframeItems.length > 0) {
+      // Default: expand all Goals (only on first load)
       const goalIds = logframeItems.filter(item => item.type === 'Goal').map(item => item.id);
-      setExpandedNodes(new Set(goalIds));
+      if (goalIds.length > 0) {
+        setExpandedNodes(new Set(goalIds));
+      }
     }
-  }, [project.id, logframeItems]);
+    // Only run on project.id change, not on logframeItems change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [project.id]);
 
   // Save expanded state to localStorage
   useEffect(() => {

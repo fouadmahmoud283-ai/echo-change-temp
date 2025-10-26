@@ -21,6 +21,45 @@ import { Calendar as CalendarIcon, Save, FileText, Download, Sparkles } from 'lu
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
+const getDateRangeFromPreset = (preset: string): { from: Date; to: Date } | null => {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  
+  switch (preset) {
+    case 'lastMonth': {
+      const firstDay = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      const lastDay = new Date(now.getFullYear(), now.getMonth(), 0);
+      return { from: firstDay, to: lastDay };
+    }
+    case 'lastQuarter': {
+      const currentQuarter = Math.floor(now.getMonth() / 3);
+      const lastQuarterStart = new Date(now.getFullYear(), (currentQuarter - 1) * 3, 1);
+      const lastQuarterEnd = new Date(now.getFullYear(), currentQuarter * 3, 0);
+      return { from: lastQuarterStart, to: lastQuarterEnd };
+    }
+    case 'lastYear': {
+      const firstDay = new Date(now.getFullYear() - 1, 0, 1);
+      const lastDay = new Date(now.getFullYear() - 1, 11, 31);
+      return { from: firstDay, to: lastDay };
+    }
+    case 'thisMonth': {
+      const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+      return { from: firstDay, to: today };
+    }
+    case 'thisQuarter': {
+      const currentQuarter = Math.floor(now.getMonth() / 3);
+      const quarterStart = new Date(now.getFullYear(), currentQuarter * 3, 1);
+      return { from: quarterStart, to: today };
+    }
+    case 'thisYear': {
+      const firstDay = new Date(now.getFullYear(), 0, 1);
+      return { from: firstDay, to: today };
+    }
+    default:
+      return null;
+  }
+};
+
 interface ReportBuilderProps {
   projectId: string;
   onClose: () => void;
@@ -64,17 +103,33 @@ export const ReportBuilder = ({ projectId, onClose, editingReport }: ReportBuild
       if (template) {
         // Apply template filters
         if (template.default_filters?.dateRange) {
-          setDateRange(template.default_filters.dateRange);
+          // Check for preset
+          if (template.default_filters.dateRange.preset) {
+            const range = getDateRangeFromPreset(template.default_filters.dateRange.preset);
+            if (range) {
+              setDateRange(range);
+            }
+          } else if (template.default_filters.dateRange.from || template.default_filters.dateRange.to) {
+            // Use explicit dates if provided
+            setDateRange({
+              from: template.default_filters.dateRange.from ? new Date(template.default_filters.dateRange.from) : undefined,
+              to: template.default_filters.dateRange.to ? new Date(template.default_filters.dateRange.to) : undefined,
+            });
+          }
         }
-        if (!title) {
-          setTitle(template.name);
-        }
-        if (!description) {
-          setDescription(template.description || '');
+        
+        // Apply title and description only if not editing
+        if (!editingReport) {
+          if (!title) {
+            setTitle(template.name);
+          }
+          if (!description) {
+            setDescription(template.description || '');
+          }
         }
       }
     }
-  }, [selectedTemplate, systemTemplates, customTemplates, title, description]);
+  }, [selectedTemplate, systemTemplates, customTemplates]);
 
   const { data: reportData } = useReportData(projectId, {
     dateRange: {
@@ -204,6 +259,31 @@ export const ReportBuilder = ({ projectId, onClose, editingReport }: ReportBuild
                 </Select>
               </div>
 
+              {selectedTemplate && selectedTemplate !== 'custom' && (
+                <div className="mt-2 p-3 bg-muted rounded-lg">
+                  <p className="text-sm font-medium mb-2">
+                    {t('Template Applied')}
+                  </p>
+                  <div className="text-xs text-muted-foreground space-y-1">
+                    {(() => {
+                      const template = [...systemTemplates, ...customTemplates].find(t => t.id === selectedTemplate);
+                      if (template?.sections) {
+                        return (
+                          <div className="flex flex-wrap gap-1">
+                            {template.sections.map((section: string) => (
+                              <Badge key={section} variant="secondary" className="text-xs">
+                                {section}
+                              </Badge>
+                            ))}
+                          </div>
+                        );
+                      }
+                      return null;
+                    })()}
+                  </div>
+                </div>
+              )}
+
               <div>
                 <Label htmlFor="title">{t('Report Title')}</Label>
                 <Input
@@ -255,7 +335,7 @@ export const ReportBuilder = ({ projectId, onClose, editingReport }: ReportBuild
                         {dateRange.from ? format(dateRange.from, 'PPP') : t('Pick a date')}
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0 z-[100]" align="start">
+                    <PopoverContent className="w-auto p-0 z-[100] pointer-events-auto" align="start">
                       <Calendar
                         mode="single"
                         selected={dateRange.from}
@@ -281,7 +361,7 @@ export const ReportBuilder = ({ projectId, onClose, editingReport }: ReportBuild
                         {dateRange.to ? format(dateRange.to, 'PPP') : t('Pick a date')}
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0 z-[100]" align="start">
+                    <PopoverContent className="w-auto p-0 z-[100] pointer-events-auto" align="start">
                       <Calendar
                         mode="single"
                         selected={dateRange.to}
@@ -453,7 +533,11 @@ export const ReportBuilder = ({ projectId, onClose, editingReport }: ReportBuild
           </Card>
 
           <div className="space-y-2">
-            <Button onClick={handleSaveReport} className="w-full flex items-center gap-2">
+            <Button 
+              onClick={handleSaveReport} 
+              className="w-full flex items-center gap-2"
+              disabled={!title.trim()}
+            >
               <Save className="h-4 w-4" />
               {editingReport ? t('Update Report') : t('Save Report')}
             </Button>
@@ -464,6 +548,7 @@ export const ReportBuilder = ({ projectId, onClose, editingReport }: ReportBuild
                 size="sm"
                 onClick={() => handleExportReport('pdf')}
                 className="flex-1 flex items-center gap-1"
+                title={t('Export to PDF (Coming Soon)')}
               >
                 <Download className="h-3 w-3" />
                 {t('PDF')}
@@ -473,6 +558,7 @@ export const ReportBuilder = ({ projectId, onClose, editingReport }: ReportBuild
                 size="sm"
                 onClick={() => handleExportReport('excel')}
                 className="flex-1 flex items-center gap-1"
+                title={t('Export to Excel (Coming Soon)')}
               >
                 <Download className="h-3 w-3" />
                 {t('Excel')}
@@ -482,6 +568,7 @@ export const ReportBuilder = ({ projectId, onClose, editingReport }: ReportBuild
                 size="sm"
                 onClick={() => handleExportReport('word')}
                 className="flex-1 flex items-center gap-1"
+                title={t('Export to Word (Coming Soon)')}
               >
                 <Download className="h-3 w-3" />
                 {t('Word')}
