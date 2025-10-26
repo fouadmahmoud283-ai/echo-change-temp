@@ -22,7 +22,7 @@ type ViewMode = 'dashboard' | 'list' | 'builder' | 'view' | 'schedules';
 
 export default function ProjectReports({ project }: ProjectReportsProps) {
   const { language } = useLanguage();
-  const [viewMode, setViewMode] = useState<ViewMode>('dashboard');
+  const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [selectedReport, setSelectedReport] = useState<SavedReport | null>(null);
   const [editingReport, setEditingReport] = useState<SavedReport | null>(null);
   const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false);
