@@ -11,14 +11,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Search, Download } from 'lucide-react';
+import { Search, Download, UserPlus } from 'lucide-react';
 import SystemUsersTable from '@/components/SystemAdmin/SystemUsersTable';
 import UserDetailsDialog from '@/components/SystemAdmin/UserDetailsDialog';
+import InviteUserDialog from '@/components/SystemAdmin/InviteUserDialog';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function SystemUsers() {
   const { language } = useLanguage();
-  const { users, isLoading, deleteUser } = useSystemUsers();
+  const { users, isLoading, deleteUser, inviteUser, isInvitingUser } = useSystemUsers();
   const { organizations } = useSystemOrganizations();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -27,6 +28,7 @@ export default function SystemUsers() {
   const [roleFilter, setRoleFilter] = useState('all');
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const [isInviteOpen, setIsInviteOpen] = useState(false);
 
   // Filter users
   const filteredUsers = users.filter((user) => {
@@ -80,10 +82,16 @@ export default function SystemUsers() {
             }
           </p>
         </div>
-        <Button onClick={handleExport} variant="outline">
-          <Download className="h-4 w-4 mr-2" />
-          {language === 'en' ? 'Export' : 'تصدير'}
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={() => setIsInviteOpen(true)}>
+            <UserPlus className="h-4 w-4 mr-2" />
+            {language === 'en' ? 'Invite User' : 'دعوة مستخدم'}
+          </Button>
+          <Button onClick={handleExport} variant="outline">
+            <Download className="h-4 w-4 mr-2" />
+            {language === 'en' ? 'Export' : 'تصدير'}
+          </Button>
+        </div>
       </div>
 
       {/* Filters */}
@@ -189,6 +197,23 @@ export default function SystemUsers() {
         open={isDetailsOpen}
         onOpenChange={setIsDetailsOpen}
         userId={selectedUserId}
+      />
+
+      {/* Invite User Dialog */}
+      <InviteUserDialog
+        open={isInviteOpen}
+        onOpenChange={setIsInviteOpen}
+        onInvite={(data) => {
+          inviteUser({
+            email: data.email,
+            name: data.name,
+            organization_id: data.organization_id,
+            role: data.role,
+            job_title: data.job_title,
+          });
+          setIsInviteOpen(false);
+        }}
+        isInviting={isInvitingUser}
       />
     </div>
   );

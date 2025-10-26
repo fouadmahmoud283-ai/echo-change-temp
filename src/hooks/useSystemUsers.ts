@@ -289,6 +289,57 @@ export function useSystemUsers() {
     },
   });
 
+  // Invite user
+  const inviteUserMutation = useMutation({
+    mutationFn: async (inviteData: {
+      email: string;
+      name: string;
+      organization_id: string;
+      role: string;
+      job_title?: string;
+    }) => {
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        throw new Error('No active session');
+      }
+
+      const response = await fetch(
+        `https://mwwnbwznfngtwnhnhepf.supabase.co/functions/v1/add-organization-user`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify(inviteData),
+        }
+      );
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to invite user');
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['system-users'] });
+      queryClient.invalidateQueries({ queryKey: ['system-stats-users'] });
+      toast({
+        title: 'Success',
+        description: 'Invitation sent successfully',
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: error.message || 'Failed to send invitation',
+      });
+    },
+  });
+
   // Fetch available system roles
   const { data: systemRoles } = useQuery({
     queryKey: ['system-roles'],
@@ -313,10 +364,12 @@ export function useSystemUsers() {
     assignSystemRole: assignSystemRoleMutation.mutate,
     removeSystemRole: removeSystemRoleMutation.mutate,
     deleteUser: deleteUserMutation.mutate,
+    inviteUser: inviteUserMutation.mutate,
     systemRoles: systemRoles || [],
     isUpdatingStatus: updateStatusMutation.isPending,
     isAssigningRole: assignSystemRoleMutation.isPending,
     isRemovingRole: removeSystemRoleMutation.isPending,
     isDeletingUser: deleteUserMutation.isPending,
+    isInvitingUser: inviteUserMutation.isPending,
   };
 }

@@ -9,9 +9,11 @@ const corsHeaders = {
 interface AddUserRequest {
   name: string;
   email: string;
-  role_id: string;
+  role: string; // Basic user role: field_staff, project_manager, org_admin
+  role_id?: string; // Optional organization role ID
   organization_id: string;
-  language_preference: string;
+  language_preference?: string;
+  job_title?: string;
 }
 
 serve(async (req) => {
@@ -44,30 +46,46 @@ serve(async (req) => {
       throw new Error('Unauthorized');
     }
 
-    const { name, email, role_id, organization_id, language_preference }: AddUserRequest = await req.json();
+    const { name, email, role, role_id, organization_id, language_preference, job_title }: AddUserRequest = await req.json();
 
     // Validate required fields
-    if (!name || !email || !role_id || !organization_id) {
+    if (!name || !email || !role || !organization_id) {
       throw new Error('Missing required fields');
     }
 
-    // Check if user is org admin using the database function
-    const { data: isAdminResult, error: adminCheckError } = await supabaseAdmin
-      .rpc('is_org_admin', {
-        check_user_id: user.id,
-        check_org_id: organization_id
+    // Check if user is system admin OR org admin
+    const { data: isSystemAdmin, error: systemAdminCheckError } = await supabaseAdmin
+      .rpc('is_system_admin', {
+        check_user_id: user.id
       });
 
-    if (adminCheckError) {
-      console.error('Error checking admin status:', adminCheckError);
-      throw new Error('Failed to verify admin status');
+    let hasPermission = false;
+
+    if (isSystemAdmin) {
+      hasPermission = true;
+      console.log('System admin check passed for user:', user.id);
+    } else {
+      // Check if user is org admin
+      const { data: isAdminResult, error: adminCheckError } = await supabaseAdmin
+        .rpc('is_org_admin', {
+          check_user_id: user.id,
+          check_org_id: organization_id
+        });
+
+      if (adminCheckError) {
+        console.error('Error checking admin status:', adminCheckError);
+        throw new Error('Failed to verify admin status');
+      }
+
+      hasPermission = isAdminResult || false;
+      if (hasPermission) {
+        console.log('Org admin check passed for user:', user.id);
+      }
     }
 
-    if (!isAdminResult) {
-      throw new Error('Only organization admins can add users');
+    if (!hasPermission) {
+      throw new Error('Only system admins or organization admins can add users');
     }
-
-    console.log('Admin check passed for user:', user.id);
 
     // Check if user already exists
     const { data: existingUser } = await supabaseAdmin.auth.admin.listUsers();
@@ -131,9 +149,11 @@ serve(async (req) => {
       .upsert({
         user_id: newUser.user.id,
         name,
+        role, // Basic user role
         organization_id,
         status: 'invited',
-        language_preference,
+        language_preference: language_preference || 'en',
+        job_title: job_title || null,
         invitation_sent_at: new Date().toISOString(),
         invitation_expires_at: invitationExpiresAt.toISOString(),
         invitation_token: invitationToken,
@@ -151,23 +171,27 @@ serve(async (req) => {
 
     console.log('Profile updated/created for user:', newUser.user.id);
 
-    // Assign role
-    const { error: roleError } = await supabaseAdmin
-      .from('user_roles')
-      .insert({
-        user_id: newUser.user.id,
-        role_id,
-        assigned_by: user.id
-      });
+    // Assign organization role if role_id is provided
+    if (role_id) {
+      const { error: roleError } = await supabaseAdmin
+        .from('user_roles')
+        .insert({
+          user_id: newUser.user.id,
+          role_id,
+          assigned_by: user.id
+        });
 
-    if (roleError) {
-      console.error('Error assigning role:', roleError);
-      // Rollback
-      await supabaseAdmin.auth.admin.deleteUser(newUser.user.id);
-      throw new Error(`Failed to assign role: ${roleError.message}`);
+      if (roleError) {
+        console.error('Error assigning role:', roleError);
+        // Rollback
+        await supabaseAdmin.auth.admin.deleteUser(newUser.user.id);
+        throw new Error(`Failed to assign role: ${roleError.message}`);
+      }
+
+      console.log('Organization role assigned successfully for user:', newUser.user.id);
+    } else {
+      console.log('No organization role to assign for user:', newUser.user.id);
     }
-
-    console.log('Role assigned successfully for user:', newUser.user.id);
 
     // Log invitation history (non-critical - don't fail if this fails)
     try {
@@ -221,7 +245,7 @@ serve(async (req) => {
           name,
           organizationName,
           temporaryPassword: tempPassword,
-          language: language_preference,
+          language: language_preference || 'en',
           loginUrl
         }
       });
