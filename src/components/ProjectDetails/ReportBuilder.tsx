@@ -131,6 +131,38 @@ export const ReportBuilder = ({ projectId, onClose, editingReport }: ReportBuild
     }
   }, [selectedTemplate, systemTemplates, customTemplates]);
 
+  // Restore all fields when editing a report
+  useEffect(() => {
+    if (editingReport) {
+      // Restore all fields from the saved report
+      setTitle(editingReport.title);
+      setDescription(editingReport.description || '');
+      
+      // Restore date range
+      if (editingReport.filters.dateRange) {
+        const range = editingReport.filters.dateRange;
+        setDateRange({
+          from: range.from ? new Date(range.from) : undefined,
+          to: range.to ? new Date(range.to) : undefined,
+        });
+      }
+      
+      // Restore other filters
+      if (editingReport.filters.indicators) {
+        setSelectedIndicators(editingReport.filters.indicators);
+      }
+      if (editingReport.filters.beneficiaries) {
+        setSelectedBeneficiaries(editingReport.filters.beneficiaries);
+      }
+      if (editingReport.filters.surveys) {
+        setSelectedSurveys(editingReport.filters.surveys);
+      }
+      if (editingReport.filters.sdgs) {
+        setSelectedSdgs(editingReport.filters.sdgs);
+      }
+    }
+  }, [editingReport]);
+
   const { data: reportData } = useReportData(projectId, {
     dateRange: {
       from: dateRange.from?.toISOString(),

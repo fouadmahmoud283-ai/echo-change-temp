@@ -162,3 +162,58 @@ All colors MUST be HSL.
     transition-duration: 150ms;
   }
 }
+
+/* Print styles for better PDF export */
+@media print {
+  /* Hide navigation and actions when printing */
+  nav, .no-print, button, [role="button"] {
+    display: none !important;
+  }
+  
+  /* Optimize charts and cards for printing */
+  .recharts-wrapper {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  
+  /* Ensure proper page breaks */
+  .card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    margin-bottom: 1rem;
+  }
+  
+  /* Keep backgrounds and borders for better readability */
+  .card {
+    border: 1px solid #ddd !important;
+  }
+  
+  /* Ensure text is readable */
+  body {
+    color: black !important;
+  }
+  
+  /* Keep chart colors visible */
+  .recharts-layer path,
+  .recharts-layer rect,
+  .recharts-layer line {
+    opacity: 1 !important;
+  }
+  
+  /* Remove shadows for cleaner print */
+  * {
+    box-shadow: none !important;
+  }
+  
+  /* Ensure proper spacing */
+  .space-y-6 > * {
+    margin-top: 1.5rem;
+  }
+  
+  /* Hide dropdown menus and tooltips */
+  [role="menu"],
+  [role="tooltip"],
+  [data-radix-popper-content-wrapper] {
+    display: none !important;
+  }
+}

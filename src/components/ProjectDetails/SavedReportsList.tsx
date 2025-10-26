@@ -8,8 +8,9 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useSavedReports, SavedReport } from '@/hooks/useSavedReports';
 import { format } from 'date-fns';
-import { Edit, Trash2, FileText, Search, Download, Eye } from 'lucide-react';
+import { Edit, Trash2, FileText, Search, Download, Eye, Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { toast } from 'sonner';
 
 interface SavedReportsListProps {
   projectId: string;
@@ -38,15 +39,24 @@ export const SavedReportsList = ({ projectId, onEditReport, onViewReport }: Save
 
   const handleDeleteConfirm = async () => {
     if (reportToDelete) {
-      await deleteSavedReport.mutateAsync(reportToDelete.id);
-      setDeleteDialogOpen(false);
-      setReportToDelete(null);
+      try {
+        await deleteSavedReport.mutateAsync(reportToDelete.id);
+        setDeleteDialogOpen(false);
+        setReportToDelete(null);
+      } catch (error) {
+        console.error('Failed to delete report:', error);
+        // Error toast is already handled by the mutation
+      }
     }
   };
 
   const handleExportReport = (report: SavedReport, format: 'pdf' | 'excel' | 'word') => {
-    // This would implement the actual export functionality
-    console.log(`Exporting report ${report.id} to ${format}`);
+    // For now, open the report view where user can use browser print
+    onViewReport(report);
+    toast.info(
+      `Please use your browser's print feature to export. Export to ${format.toUpperCase()} is coming soon!`,
+      { duration: 5000 }
+    );
   };
 
   if (isLoading) {
@@ -193,9 +203,17 @@ export const SavedReportsList = ({ projectId, onEditReport, onViewReport }: Save
             <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
             <AlertDialogAction 
               onClick={handleDeleteConfirm}
+              disabled={deleteSavedReport.isPending}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {t('Delete')}
+              {deleteSavedReport.isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  {t('Deleting...')}
+                </>
+              ) : (
+                t('Delete')
+              )}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

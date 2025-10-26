@@ -9,7 +9,7 @@ import { useReportData } from '@/hooks/useReportData';
 import { SavedReport } from '@/hooks/useSavedReports';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line, Legend } from 'recharts';
 import { format } from 'date-fns';
-import { Download, ArrowLeft, Calendar, Users, Target, FileText, Sparkles, DollarSign, Loader2 } from 'lucide-react';
+import { Download, ArrowLeft, Calendar, Users, Target, FileText, Sparkles, DollarSign, Loader2, AlertCircle } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -26,7 +26,7 @@ const COLORS = ['hsl(var(--primary))', 'hsl(var(--secondary))', 'hsl(var(--accen
 export const ReportView = ({ report, onBack }: ReportViewProps) => {
   const { language } = useLanguage();
   const t = (key: string) => key; // Temporary translation function
-  const { data: reportData, isLoading } = useReportData(report.project_id, report.filters);
+  const { data: reportData, isLoading, error } = useReportData(report.project_id, report.filters);
   const [aiNarrative, setAiNarrative] = useState(report.ai_narrative || '');
   const queryClient = useQueryClient();
 
@@ -62,9 +62,18 @@ export const ReportView = ({ report, onBack }: ReportViewProps) => {
   });
 
   const handleExport = async (format: 'pdf' | 'excel' | 'word') => {
-    toast.info(`Exporting to ${format.toUpperCase()}...`);
-    // Export functionality will be implemented once type issues are resolved
-    console.log('Export format:', format, 'Report data:', reportData);
+    if (format === 'pdf') {
+      // Implement browser print as a temporary solution
+      toast.info(t('Opening print dialog...'));
+      setTimeout(() => {
+        window.print();
+      }, 500);
+    } else {
+      toast.info(
+        `Export to ${format.toUpperCase()} is coming soon! Please use the Print option for PDF export.`,
+        { duration: 5000 }
+      );
+    }
   };
 
   if (isLoading) {
@@ -89,6 +98,23 @@ export const ReportView = ({ report, onBack }: ReportViewProps) => {
           ))}
         </div>
       </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card>
+        <CardContent className="p-6">
+          <div className="text-center space-y-4">
+            <AlertCircle className="h-12 w-12 text-destructive mx-auto" />
+            <div>
+              <h3 className="font-semibold text-lg">{t('Error Loading Report')}</h3>
+              <p className="text-muted-foreground">{t('Unable to load report data. Please try again.')}</p>
+            </div>
+            <Button onClick={onBack}>{t('Go Back')}</Button>
+          </div>
+        </CardContent>
+      </Card>
     );
   }
 
@@ -156,15 +182,15 @@ export const ReportView = ({ report, onBack }: ReportViewProps) => {
             <DropdownMenuContent>
               <DropdownMenuItem onClick={() => handleExport('pdf')}>
                 <FileText className="h-4 w-4 mr-2 text-red-600" />
-                Export as PDF
+                Print as PDF
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleExport('excel')}>
-                <FileText className="h-4 w-4 mr-2 text-green-600" />
-                Export as Excel
+              <DropdownMenuItem onClick={() => handleExport('excel')} disabled>
+                <FileText className="h-4 w-4 mr-2 text-green-600 opacity-50" />
+                Export as Excel (Coming Soon)
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleExport('word')}>
-                <FileText className="h-4 w-4 mr-2 text-blue-600" />
-                Export as Word
+              <DropdownMenuItem onClick={() => handleExport('word')} disabled>
+                <FileText className="h-4 w-4 mr-2 text-blue-600 opacity-50" />
+                Export as Word (Coming Soon)
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
