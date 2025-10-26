@@ -12,6 +12,8 @@ export interface Organization {
   metadata: any;
   created_at: string;
   updated_at: string;
+  users_count?: number;
+  projects_count?: number;
 }
 
 interface CreateOrganizationData {
@@ -31,17 +33,40 @@ export function useSystemOrganizations() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Fetch all organizations
+  // Fetch all organizations with user and project counts
   const { data: organizations, isLoading, error, refetch } = useQuery({
     queryKey: ['system-organizations'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data: orgs, error: orgsError } = await supabase
         .from('organizations')
         .select('*')
         .order('created_at', { ascending: false });
 
-      if (error) throw error;
-      return data as Organization[];
+      if (orgsError) throw orgsError;
+      
+      // Fetch counts for each organization
+      const orgsWithCounts = await Promise.all(
+        (orgs || []).map(async (org) => {
+          const [usersResult, projectsResult] = await Promise.all([
+            supabase
+              .from('profiles')
+              .select('id', { count: 'exact', head: true })
+              .eq('organization_id', org.id),
+            supabase
+              .from('projects')
+              .select('id', { count: 'exact', head: true })
+              .filter('created_by', 'in', `(select user_id from profiles where organization_id = '${org.id}')`)
+          ]);
+
+          return {
+            ...org,
+            users_count: usersResult.count || 0,
+            projects_count: projectsResult.count || 0,
+          } as Organization;
+        })
+      );
+
+      return orgsWithCounts;
     },
   });
 

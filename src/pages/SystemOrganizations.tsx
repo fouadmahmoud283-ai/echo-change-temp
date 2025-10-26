@@ -179,8 +179,8 @@ export default function SystemOrganizations() {
             <OrganizationCard
               key={org.id}
               organization={org}
-              usersCount={0}
-              projectsCount={0}
+              usersCount={org.users_count || 0}
+              projectsCount={org.projects_count || 0}
               onEdit={handleEdit}
               onToggleStatus={toggleStatus}
               onDelete={handleDeleteClick}
