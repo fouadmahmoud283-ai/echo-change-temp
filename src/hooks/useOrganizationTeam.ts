@@ -105,7 +105,7 @@ export function useOrganizationTeam() {
       
       userRolesData?.forEach((ur: any) => {
         // Only include roles from the current organization
-        if (ur.organization_roles?.organization_id === userProfile.organization_id) {
+        if (ur.organization_roles?.organization_id === activeOrgId) {
           if (!userRolesMap.has(ur.user_id)) {
             userRolesMap.set(ur.user_id, []);
           }
@@ -134,7 +134,7 @@ export function useOrganizationTeam() {
 
       return usersWithRoles;
     },
-    enabled: !!userProfile?.organization_id
+    enabled: !!activeOrgId
   });
 
   // Fetch organization roles
