@@ -82,7 +82,7 @@ export default function Settings() {
 
   if (isLoading) {
     return (
-      <div className="p-6 space-y-6">
+      <div className="space-y-6">
         <div className="space-y-2">
           <Skeleton className="h-10 w-48" />
           <Skeleton className="h-5 w-96" />
@@ -93,7 +93,7 @@ export default function Settings() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="space-y-6">
       {/* Header */}
       <div className="space-y-2">
         <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
