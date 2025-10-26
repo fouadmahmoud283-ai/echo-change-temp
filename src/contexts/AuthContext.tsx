@@ -40,6 +40,11 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         setUser(session?.user ?? null);
         setLoading(false);
         
+        // Redirect to home page on sign out
+        if (event === 'SIGNED_OUT') {
+          window.location.href = '/';
+        }
+        
         // Check if user needs to complete registration
         if (session?.user && (event === 'SIGNED_IN' || event === 'USER_UPDATED')) {
           setTimeout(() => {
