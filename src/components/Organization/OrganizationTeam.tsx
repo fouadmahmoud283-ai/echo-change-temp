@@ -411,25 +411,40 @@ export function OrganizationTeam() {
                     </TableCell>
                     <TableCell>
                       {isOrgAdmin ? (
-                        <Select
-                          value={user.user_roles[0]?.role.id || ''}
-                          onValueChange={(value) => handleRoleChange(user.user_id, value)}
-                        >
-                          <SelectTrigger className="w-40">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {organizationRoles.map((role) => (
-                              <SelectItem key={role.id} value={role.id}>
-                                {role.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <div className="flex items-center gap-2">
+                          <Select
+                            value={user.user_roles[0]?.role.id || ''}
+                            onValueChange={(value) => handleRoleChange(user.user_id, value)}
+                          >
+                            <SelectTrigger className="w-40">
+                              <SelectValue placeholder={user.user_roles.length === 0 ? (language === 'en' ? 'Assign Role' : 'تعيين دور') : undefined} />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {organizationRoles.map((role) => (
+                                <SelectItem key={role.id} value={role.id}>
+                                  {role.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          {user.has_incomplete_setup && (
+                            <Badge variant="outline" className="bg-warning/10 text-warning border-warning/20">
+                              <AlertCircle className="h-3 w-3 mr-1" />
+                              {language === 'en' ? 'No Role' : 'بدون دور'}
+                            </Badge>
+                          )}
+                        </div>
                       ) : (
-                        <Badge className={getRoleColor(user.user_roles[0]?.role.name || '')}>
-                          {user.user_roles[0]?.role.name || 'No Role'}
-                        </Badge>
+                        <div className="flex items-center gap-2">
+                          <Badge className={getRoleColor(user.user_roles[0]?.role.name || '')}>
+                            {user.user_roles[0]?.role.name || (language === 'en' ? 'No Role' : 'بدون دور')}
+                          </Badge>
+                          {user.has_incomplete_setup && (
+                            <Badge variant="outline" className="bg-warning/10 text-warning border-warning/20">
+                              <AlertCircle className="h-3 w-3 mr-1" />
+                            </Badge>
+                          )}
+                        </div>
                       )}
                     </TableCell>
                     <TableCell>
