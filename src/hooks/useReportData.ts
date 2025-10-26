@@ -114,7 +114,7 @@ export const useReportData = (projectId: string, filters?: SavedReport['filters'
         .from('surveys')
         .select(`
           *,
-          survey_responses(*)
+          survey_responses!fk_survey_responses_survey(*)
         `)
         .eq('project_id', projectId);
 
