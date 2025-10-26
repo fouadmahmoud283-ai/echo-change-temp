@@ -23,6 +23,8 @@ import SystemAdminSetup from "./pages/SystemAdminSetup";
 import SystemOrganizations from "./pages/SystemOrganizations";
 import SystemUsers from "./pages/SystemUsers";
 import SystemRoles from "./pages/SystemRoles";
+import SystemRoleForm from "./pages/SystemRoleForm";
+import SystemRoleDetails from "./pages/SystemRoleDetails";
 import SystemAdminGuard from "./components/SystemAdmin/SystemAdminGuard";
 
 const queryClient = new QueryClient();
@@ -80,6 +82,30 @@ const App = () => (
                     element={
                       <SystemAdminGuard>
                         <SystemRoles />
+                      </SystemAdminGuard>
+                    } 
+                  />
+                  <Route 
+                    path="/system-admin/roles/new" 
+                    element={
+                      <SystemAdminGuard>
+                        <SystemRoleForm />
+                      </SystemAdminGuard>
+                    } 
+                  />
+                  <Route 
+                    path="/system-admin/roles/edit/:id" 
+                    element={
+                      <SystemAdminGuard>
+                        <SystemRoleForm />
+                      </SystemAdminGuard>
+                    } 
+                  />
+                  <Route 
+                    path="/system-admin/roles/:id" 
+                    element={
+                      <SystemAdminGuard>
+                        <SystemRoleDetails />
                       </SystemAdminGuard>
                     } 
                   />

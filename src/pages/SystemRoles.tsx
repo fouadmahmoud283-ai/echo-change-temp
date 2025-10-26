@@ -1,11 +1,11 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useSystemRoles } from '@/hooks/useSystemRoles';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Shield, Users, Edit, Trash2, Eye } from 'lucide-react';
-import RoleFormDialog from '@/components/SystemAdmin/RoleFormDialog';
+import { Plus, Shield, Edit, Trash2, Eye } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   AlertDialog,
@@ -17,54 +17,26 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import type { SystemRole } from '@/hooks/useSystemRoles';
 
 export default function SystemRoles() {
   const { language } = useLanguage();
-  const {
-    roles,
-    isLoading,
-    getRoleDetails,
-    createRole,
-    updateRole,
-    deleteRole,
-    isCreating,
-    isUpdating,
-    isDeleting,
-  } = useSystemRoles();
+  const navigate = useNavigate();
+  const { roles, isLoading, deleteRole } = useSystemRoles();
 
-  const [selectedRole, setSelectedRole] = useState<SystemRole | null>(null);
-  const [isFormOpen, setIsFormOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [roleToDelete, setRoleToDelete] = useState<string | null>(null);
-  const [viewDetailsOpen, setViewDetailsOpen] = useState(false);
-  const [roleDetails, setRoleDetails] = useState<any>(null);
 
   const handleCreate = () => {
-    setSelectedRole(null);
-    setIsFormOpen(true);
+    navigate('/system-admin/roles/new');
   };
 
   const handleEdit = (role: SystemRole) => {
-    setSelectedRole(role);
-    setIsFormOpen(true);
+    navigate(`/system-admin/roles/edit/${role.id}`);
   };
 
-  const handleSubmit = (data: any) => {
-    if (selectedRole) {
-      updateRole(data);
-    } else {
-      createRole(data);
-    }
-    setIsFormOpen(false);
+  const handleView = (role: SystemRole) => {
+    navigate(`/system-admin/roles/${role.id}`);
   };
 
   const handleDeleteClick = (id: string) => {
@@ -78,12 +50,6 @@ export default function SystemRoles() {
       setDeleteDialogOpen(false);
       setRoleToDelete(null);
     }
-  };
-
-  const handleViewDetails = async (role: SystemRole) => {
-    const details = await getRoleDetails(role.id);
-    setRoleDetails(details);
-    setViewDetailsOpen(true);
   };
 
   const getPermissionCount = (permissions: Record<string, boolean>) => {
@@ -161,7 +127,7 @@ export default function SystemRoles() {
                     variant="outline"
                     size="sm"
                     className="flex-1"
-                    onClick={() => handleViewDetails(role)}
+                    onClick={() => handleView(role)}
                   >
                     <Eye className="h-4 w-4 mr-2" />
                     {language === 'en' ? 'View' : 'عرض'}
@@ -187,15 +153,6 @@ export default function SystemRoles() {
         </div>
       )}
 
-      {/* Form Dialog */}
-      <RoleFormDialog
-        open={isFormOpen}
-        onOpenChange={setIsFormOpen}
-        role={selectedRole}
-        onSubmit={handleSubmit}
-        isSubmitting={isCreating || isUpdating}
-      />
-
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
@@ -220,65 +177,6 @@ export default function SystemRoles() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      {/* View Details Dialog */}
-      <Dialog open={viewDetailsOpen} onOpenChange={setViewDetailsOpen}>
-        <DialogContent className="sm:max-w-[600px]">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Shield className="h-5 w-5" />
-              {roleDetails?.role?.name}
-            </DialogTitle>
-            <DialogDescription>
-              {roleDetails?.role?.description || (language === 'en' ? 'No description' : 'لا يوجد وصف')}
-            </DialogDescription>
-          </DialogHeader>
-
-          {roleDetails && (
-            <div className="space-y-4">
-              <div>
-                <h3 className="font-semibold mb-2 flex items-center gap-2">
-                  <Users className="h-4 w-4" />
-                  {language === 'en' ? 'Users with this role' : 'المستخدمون بهذا الدور'}
-                  <Badge variant="secondary">{roleDetails.userCount}</Badge>
-                </h3>
-                {roleDetails.users.length > 0 ? (
-                  <ScrollArea className="h-32 border rounded-md p-2">
-                    <div className="space-y-1">
-                      {roleDetails.users.map((userRole: any) => (
-                        <div key={userRole.user_id} className="text-sm">
-                          {userRole.profiles?.name || userRole.user_id}
-                        </div>
-                      ))}
-                    </div>
-                  </ScrollArea>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    {language === 'en' ? 'No users assigned' : 'لم يتم تعيين مستخدمين'}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <h3 className="font-semibold mb-2">
-                  {language === 'en' ? 'Permissions' : 'الصلاحيات'}
-                </h3>
-                <div className="border rounded-md p-3 space-y-2">
-                  {Object.entries(roleDetails.role.permissions).map(([key, value]) => (
-                    value && (
-                      <div key={key} className="flex items-center gap-2 text-sm">
-                        <Badge variant="outline" className="text-xs">
-                          {key.replace(/_/g, ' ')}
-                        </Badge>
-                      </div>
-                    )
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
