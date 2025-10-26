@@ -14,7 +14,13 @@ export function AppLayout({ children }: AppLayoutProps) {
   const { language } = useLanguage();
 
   if (!user) {
-    return <>{children}</>;
+    return (
+      <div className="flex justify-center min-h-screen w-full">
+        <div className="w-full max-w-[1400px]">
+          {children}
+        </div>
+      </div>
+    );
   }
 
   return (

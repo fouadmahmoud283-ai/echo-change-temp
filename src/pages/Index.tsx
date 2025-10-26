@@ -35,7 +35,7 @@ const Index = () => {
     <div className="min-h-screen bg-gradient-to-br from-primary/10 to-secondary/10 transition-all duration-300">
       {/* Navigation Header */}
       <header className="relative z-50">
-        <nav className="container mx-auto px-3 sm:px-4 md:px-6 py-3 sm:py-4 md:py-6">
+        <nav className="px-4 sm:px-6 lg:px-8 py-3 sm:py-4 md:py-6">
           <div className="flex items-center justify-between gap-2 sm:gap-4">
             {/* Logo/Title */}
             <div className="flex-1">
@@ -96,7 +96,7 @@ const Index = () => {
       </header>
 
       {/* Hero Section */}
-      <main className="container mx-auto px-3 sm:px-4 md:px-6 py-6 sm:py-8 md:py-12 lg:py-16">
+      <main className="px-4 sm:px-6 lg:px-8 py-6 sm:py-8 md:py-12 lg:py-16">
         <section className="text-center max-w-4xl mx-auto mb-16 lg:mb-24">
           <h1 className="text-2xl xs:text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-4 sm:mb-6 bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent leading-[1.2] sm:leading-tight transition-all duration-300">
             {language === 'en' 
