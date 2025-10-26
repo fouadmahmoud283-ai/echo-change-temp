@@ -1331,6 +1331,14 @@ export type Database = {
         Args: { logframe_id: string }
         Returns: undefined
       }
+      get_user_display_roles: {
+        Args: { check_user_id: string }
+        Returns: {
+          role_id: string
+          role_name: string
+          role_type: string
+        }[]
+      }
       is_org_admin: {
         Args: { check_org_id: string; check_user_id: string }
         Returns: boolean

@@ -90,12 +90,19 @@ export default function SystemUsersTable({
                   )}
                 </TableCell>
                 <TableCell>
-                  <Badge variant="outline">
-                    {user.role === 'field_staff' 
-                      ? language === 'en' ? 'Field Staff' : 'موظف ميداني'
-                      : user.role
-                    }
-                  </Badge>
+                  <div className="flex flex-wrap gap-1">
+                    {user.system_user_roles && user.system_user_roles.length > 0 ? (
+                      user.system_user_roles.map((sur, idx) => (
+                        <Badge key={`${user.user_id}-${idx}`} variant="default" className="text-xs">
+                          {sur.system_roles?.name || 'N/A'}
+                        </Badge>
+                      ))
+                    ) : (
+                      <Badge variant="outline" className="text-xs text-muted-foreground">
+                        {language === 'en' ? 'No System Role' : 'لا يوجد دور نظام'}
+                      </Badge>
+                    )}
+                  </div>
                 </TableCell>
                 <TableCell>
                   <Badge className={getStatusColor(user.status)}>

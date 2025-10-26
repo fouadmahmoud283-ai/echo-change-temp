@@ -38,7 +38,6 @@ export default function Settings() {
   const [formData, setFormData] = useState({
     name: profile?.name || '',
     organization: profile?.organization || '',
-    role: profile?.role || 'field_staff',
     phone: profile?.phone || '',
     job_title: profile?.job_title || '',
     timezone: profile?.timezone || 'UTC',
@@ -50,7 +49,6 @@ export default function Settings() {
       setFormData({
         name: profile.name || '',
         organization: profile.organization || '',
-        role: profile.role || 'field_staff',
         phone: profile.phone || '',
         job_title: profile.job_title || '',
         timezone: profile.timezone || 'UTC',
@@ -229,34 +227,6 @@ export default function Settings() {
                       value={formData.organization}
                       onChange={(e) => setFormData(prev => ({ ...prev, organization: e.target.value }))}
                     />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="role">
-                      {language === 'en' ? 'System Role' : 'دور النظام'}
-                    </Label>
-                    <Select 
-                      value={formData.role} 
-                      onValueChange={(value) => setFormData(prev => ({ ...prev, role: value as any }))}
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="field_staff">
-                          {language === 'en' ? 'Field Staff' : 'موظف ميداني'}
-                        </SelectItem>
-                        <SelectItem value="project_manager">
-                          {language === 'en' ? 'Project Manager' : 'مدير المشروع'}
-                        </SelectItem>
-                        <SelectItem value="admin">
-                          {language === 'en' ? 'Admin' : 'مسؤول'}
-                        </SelectItem>
-                        <SelectItem value="donor">
-                          {language === 'en' ? 'Donor' : 'مانح'}
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
                   </div>
 
                   <Button type="submit" disabled={loading} className="w-full">

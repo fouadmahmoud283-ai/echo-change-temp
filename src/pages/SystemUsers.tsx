@@ -25,7 +25,6 @@ export default function SystemUsers() {
   const [searchQuery, setSearchQuery] = useState('');
   const [organizationFilter, setOrganizationFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [roleFilter, setRoleFilter] = useState('all');
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [isInviteOpen, setIsInviteOpen] = useState(false);
@@ -37,9 +36,8 @@ export default function SystemUsers() {
       user.user_id.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesOrg = organizationFilter === 'all' || user.organization_id === organizationFilter;
     const matchesStatus = statusFilter === 'all' || user.status === statusFilter;
-    const matchesRole = roleFilter === 'all' || user.role === roleFilter;
     
-    return matchesSearch && matchesOrg && matchesStatus && matchesRole;
+    return matchesSearch && matchesOrg && matchesStatus;
   });
 
   const handleViewDetails = (userId: string) => {
@@ -49,11 +47,11 @@ export default function SystemUsers() {
 
   const handleExport = () => {
     // Simple CSV export
-    const headers = ['Name', 'Organization', 'Role', 'Status', 'Joined'];
+    const headers = ['Name', 'Organization', 'System Roles', 'Status', 'Joined'];
     const rows = filteredUsers.map(user => [
       user.name,
       user.organizations?.name || 'N/A',
-      user.role,
+      user.system_user_roles?.map(sur => sur.system_roles?.name).join('; ') || 'None',
       user.status,
       new Date(user.created_at).toLocaleDateString(),
     ]);
@@ -95,8 +93,8 @@ export default function SystemUsers() {
       </div>
 
       {/* Filters */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="relative lg:col-span-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="relative">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder={language === 'en' ? 'Search users...' : 'البحث عن المستخدمين...'}
