@@ -18,13 +18,22 @@ export const useProjects = () => {
     queryFn: async () => {
       if (!activeOrgId) return [];
       
+      // First, get all user IDs in the organization
+      const { data: orgUsers, error: usersError } = await supabase
+        .from('profiles')
+        .select('user_id')
+        .eq('organization_id', activeOrgId);
+
+      if (usersError) throw usersError;
+      const userIds = orgUsers?.map(u => u.user_id) || [];
+
+      if (userIds.length === 0) return [];
+
+      // Then get projects created by those users
       const { data, error } = await supabase
         .from('projects')
-        .select(`
-          *,
-          profiles!projects_created_by_fkey(organization_id)
-        `)
-        .eq('profiles.organization_id', activeOrgId)
+        .select('*')
+        .in('created_by', userIds)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
