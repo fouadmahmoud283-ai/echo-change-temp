@@ -7,11 +7,16 @@ import {
   Settings,
   LogOut,
   Globe,
-  Bell
+  Bell,
+  Shield,
+  Building2,
+  Database,
+  UserCog
 } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useSystemAdmin } from "@/hooks/useSystemAdmin";
 import {
   Sidebar,
   SidebarContent,
@@ -37,6 +42,7 @@ export function AppSidebar() {
   const { open } = useSidebar();
   const { signOut } = useAuth();
   const { language, isRTL, toggleLanguage } = useLanguage();
+  const { isSystemAdmin } = useSystemAdmin();
   const location = useLocation();
   const currentPath = location.pathname;
 
@@ -75,6 +81,64 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+
+        {/* System Admin Section */}
+        {isSystemAdmin && (
+          <SidebarGroup>
+            <SidebarGroupLabel className="text-primary font-medium">
+              {open && (language === 'en' ? 'System Admin' : 'إدارة النظام')}
+            </SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild>
+                    <NavLink 
+                      to="/system-admin" 
+                      end
+                      className={({ isActive }) => getNavCls({ isActive })}
+                    >
+                      <Shield className={`h-4 w-4 ${isRTL ? 'ml-2' : 'mr-2'}`} />
+                      {open && <span>{language === 'en' ? 'Dashboard' : 'لوحة التحكم'}</span>}
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild>
+                    <NavLink 
+                      to="/system-admin/organizations"
+                      className={({ isActive }) => getNavCls({ isActive })}
+                    >
+                      <Building2 className={`h-4 w-4 ${isRTL ? 'ml-2' : 'mr-2'}`} />
+                      {open && <span>{language === 'en' ? 'Organizations' : 'المنظمات'}</span>}
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild>
+                    <NavLink 
+                      to="/system-admin/users"
+                      className={({ isActive }) => getNavCls({ isActive })}
+                    >
+                      <Database className={`h-4 w-4 ${isRTL ? 'ml-2' : 'mr-2'}`} />
+                      {open && <span>{language === 'en' ? 'System Users' : 'مستخدمو النظام'}</span>}
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild>
+                    <NavLink 
+                      to="/system-admin/roles"
+                      className={({ isActive }) => getNavCls({ isActive })}
+                    >
+                      <UserCog className={`h-4 w-4 ${isRTL ? 'ml-2' : 'mr-2'}`} />
+                      {open && <span>{language === 'en' ? 'Roles' : 'الأدوار'}</span>}
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
 
         {/* Settings and Actions */}
         <SidebarGroup className="mt-auto">

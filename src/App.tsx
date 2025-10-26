@@ -18,6 +18,8 @@ import Team from "./pages/Team";
 import Settings from "./pages/Settings";
 import Notifications from "./pages/Notifications";
 import NotFound from "./pages/NotFound";
+import SystemAdmin from "./pages/SystemAdmin";
+import SystemAdminGuard from "./components/SystemAdmin/SystemAdminGuard";
 
 const queryClient = new QueryClient();
 
@@ -42,6 +44,67 @@ const App = () => (
                   <Route path="/team" element={<Team />} />
                   <Route path="/settings" element={<Settings />} />
                   <Route path="/notifications" element={<Notifications />} />
+                  
+                  {/* System Admin Routes */}
+                  <Route 
+                    path="/system-admin" 
+                    element={
+                      <SystemAdminGuard>
+                        <SystemAdmin />
+                      </SystemAdminGuard>
+                    } 
+                  />
+                  <Route 
+                    path="/system-admin/organizations" 
+                    element={
+                      <SystemAdminGuard>
+                        <div className="container mx-auto p-6">
+                          <h1 className="text-2xl font-bold">Organizations Management - Coming Soon</h1>
+                        </div>
+                      </SystemAdminGuard>
+                    } 
+                  />
+                  <Route 
+                    path="/system-admin/users" 
+                    element={
+                      <SystemAdminGuard>
+                        <div className="container mx-auto p-6">
+                          <h1 className="text-2xl font-bold">Users Management - Coming Soon</h1>
+                        </div>
+                      </SystemAdminGuard>
+                    } 
+                  />
+                  <Route 
+                    path="/system-admin/roles" 
+                    element={
+                      <SystemAdminGuard>
+                        <div className="container mx-auto p-6">
+                          <h1 className="text-2xl font-bold">Roles Management - Coming Soon</h1>
+                        </div>
+                      </SystemAdminGuard>
+                    } 
+                  />
+                  <Route 
+                    path="/system-admin/settings" 
+                    element={
+                      <SystemAdminGuard>
+                        <div className="container mx-auto p-6">
+                          <h1 className="text-2xl font-bold">System Settings - Coming Soon</h1>
+                        </div>
+                      </SystemAdminGuard>
+                    } 
+                  />
+                  <Route 
+                    path="/system-admin/audit-logs" 
+                    element={
+                      <SystemAdminGuard>
+                        <div className="container mx-auto p-6">
+                          <h1 className="text-2xl font-bold">Audit Logs - Coming Soon</h1>
+                        </div>
+                      </SystemAdminGuard>
+                    } 
+                  />
+                  
                   {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                   <Route path="*" element={<NotFound />} />
                 </Routes>
