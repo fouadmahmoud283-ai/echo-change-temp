@@ -5,8 +5,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Plus } from 'lucide-react';
 import { useOrganizationTeam, OrganizationRole, AddUserData } from '@/hooks/useOrganizationTeam';
+import { useProjects } from '@/hooks/useProjects';
 
 interface AddUserDialogProps {
   roles: OrganizationRole[];
@@ -15,18 +17,20 @@ interface AddUserDialogProps {
 export function AddUserDialog({ roles }: AddUserDialogProps) {
   const { language } = useLanguage();
   const { addUser } = useOrganizationTeam();
+  const { projects } = useProjects();
   const [open, setOpen] = useState(false);
   const [formData, setFormData] = useState<AddUserData>({
     name: '',
     email: '',
     role_id: '',
+    project_ids: [],
     language_preference: 'en'
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.name || !formData.email || !formData.role_id) {
+    if (!formData.name || !formData.email || !formData.role_id || formData.project_ids.length === 0) {
       return;
     }
 
@@ -38,11 +42,20 @@ export function AddUserDialog({ roles }: AddUserDialogProps) {
 
     try {
       await addUser.mutateAsync(formData);
-      setFormData({ name: '', email: '', role_id: '', language_preference: 'en' });
+      setFormData({ name: '', email: '', role_id: '', project_ids: [], language_preference: 'en' });
       setOpen(false);
     } catch (error) {
       // Error handled by mutation
     }
+  };
+
+  const toggleProject = (projectId: string) => {
+    setFormData(prev => ({
+      ...prev,
+      project_ids: prev.project_ids.includes(projectId)
+        ? prev.project_ids.filter(id => id !== projectId)
+        : [...prev.project_ids, projectId]
+    }));
   };
 
   return (
@@ -111,6 +124,38 @@ export function AddUserDialog({ roles }: AddUserDialogProps) {
 
           <div className="space-y-2">
             <Label>
+              {language === 'en' ? 'Assign to Projects' : 'تعيين إلى المشاريع'}
+            </Label>
+            {!projects || projects.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                {language === 'en' 
+                  ? 'No projects available. Create a project first.' 
+                  : 'لا توجد مشاريع متاحة. قم بإنشاء مشروع أولاً.'
+                }
+              </p>
+            ) : (
+              <div className="border rounded-md p-4 max-h-40 overflow-y-auto space-y-2">
+                {projects.map((project) => (
+                  <div key={project.id} className="flex items-center space-x-2">
+                    <Checkbox
+                      id={`project-${project.id}`}
+                      checked={formData.project_ids.includes(project.id)}
+                      onCheckedChange={() => toggleProject(project.id)}
+                    />
+                    <label
+                      htmlFor={`project-${project.id}`}
+                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                    >
+                      {project.name}
+                    </label>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <Label>
               {language === 'en' ? 'Language Preference' : 'تفضيل اللغة'}
             </Label>
             <Select 
@@ -131,7 +176,10 @@ export function AddUserDialog({ roles }: AddUserDialogProps) {
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               {language === 'en' ? 'Cancel' : 'إلغاء'}
             </Button>
-            <Button type="submit" disabled={addUser.isPending}>
+            <Button 
+              type="submit" 
+              disabled={addUser.isPending || !formData.role_id || formData.project_ids.length === 0}
+            >
               {addUser.isPending 
                 ? (language === 'en' ? 'Adding...' : 'جارٍ الإضافة...')
                 : (language === 'en' ? 'Add User' : 'إضافة مستخدم')

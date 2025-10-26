@@ -9,8 +9,9 @@ const corsHeaders = {
 interface AddUserRequest {
   name: string;
   email: string;
-  role: string; // Basic user role: field_staff, project_manager, org_admin
-  role_id?: string; // Optional organization role ID
+  role?: string; // Basic user role: field_staff, project_manager, org_admin (deprecated)
+  role_id: string; // Organization role ID
+  project_ids: string[]; // Array of project IDs to assign user to
   organization_id: string;
   language_preference?: string;
   job_title?: string;
@@ -46,11 +47,11 @@ serve(async (req) => {
       throw new Error('Unauthorized');
     }
 
-    const { name, email, role, role_id, organization_id, language_preference, job_title }: AddUserRequest = await req.json();
+    const { name, email, role_id, project_ids, organization_id, language_preference, job_title }: AddUserRequest = await req.json();
 
     // Validate required fields
-    if (!name || !email || !role || !organization_id) {
-      throw new Error('Missing required fields');
+    if (!name || !email || !role_id || !organization_id || !project_ids || project_ids.length === 0) {
+      throw new Error('Missing required fields. User must be assigned to at least one project.');
     }
 
     // Check if user is system admin OR org admin
@@ -138,13 +139,28 @@ serve(async (req) => {
 
     console.log('Auth user invited successfully:', newUser.user.id);
 
+    // Get "Organization Member" system role
+    const { data: orgMemberRole, error: orgMemberRoleError } = await supabaseAdmin
+      .from('system_roles')
+      .select('id')
+      .eq('name', 'Organization Member')
+      .single();
+
+    if (orgMemberRoleError || !orgMemberRole) {
+      console.error('Error fetching Organization Member role:', orgMemberRoleError);
+      await supabaseAdmin.auth.admin.deleteUser(newUser.user.id);
+      throw new Error('Organization Member system role not found. Please contact support.');
+    }
+
+    console.log('Found Organization Member system role:', orgMemberRole.id);
+
     // Update profile (trigger auto-creates it, we use UPSERT to handle timing)
     const { error: profileError } = await supabaseAdmin
       .from('profiles')
       .upsert({
         user_id: newUser.user.id,
         name,
-        role, // Basic user role
+        role: 'field_staff', // Default basic user role
         organization_id,
         status: 'invited',
         language_preference: language_preference || 'en',
@@ -162,27 +178,95 @@ serve(async (req) => {
 
     console.log('Profile updated/created for user:', newUser.user.id);
 
-    // Assign organization role if role_id is provided
-    if (role_id) {
-      const { error: roleError } = await supabaseAdmin
-        .from('user_roles')
-        .insert({
-          user_id: newUser.user.id,
-          role_id,
-          assigned_by: user.id
-        });
+    // Assign "Organization Member" system role
+    const { error: systemRoleError } = await supabaseAdmin
+      .from('system_user_roles')
+      .insert({
+        user_id: newUser.user.id,
+        system_role_id: orgMemberRole.id,
+        assigned_by: user.id
+      });
 
-      if (roleError) {
-        console.error('Error assigning role:', roleError);
-        // Rollback
-        await supabaseAdmin.auth.admin.deleteUser(newUser.user.id);
-        throw new Error(`Failed to assign role: ${roleError.message}`);
-      }
-
-      console.log('Organization role assigned successfully for user:', newUser.user.id);
-    } else {
-      console.log('No organization role to assign for user:', newUser.user.id);
+    if (systemRoleError) {
+      console.error('Error assigning system role:', systemRoleError);
+      await supabaseAdmin.auth.admin.deleteUser(newUser.user.id);
+      throw new Error(`Failed to assign system role: ${systemRoleError.message}`);
     }
+
+    console.log('System role "Organization Member" assigned successfully');
+
+    // Assign organization role
+    const { error: roleError } = await supabaseAdmin
+      .from('user_roles')
+      .insert({
+        user_id: newUser.user.id,
+        role_id,
+        assigned_by: user.id
+      });
+
+    if (roleError) {
+      console.error('Error assigning organization role:', roleError);
+      // Rollback
+      await supabaseAdmin.auth.admin.deleteUser(newUser.user.id);
+      throw new Error(`Failed to assign organization role: ${roleError.message}`);
+    }
+
+    console.log('Organization role assigned successfully');
+
+    // Validate and assign user to projects
+    // First, get all user IDs in the organization to verify project ownership
+    const { data: orgProfiles, error: orgProfilesError } = await supabaseAdmin
+      .from('profiles')
+      .select('user_id')
+      .eq('organization_id', organization_id);
+
+    if (orgProfilesError) {
+      console.error('Error fetching organization profiles:', orgProfilesError);
+      await supabaseAdmin.auth.admin.deleteUser(newUser.user.id);
+      throw new Error(`Failed to verify organization: ${orgProfilesError.message}`);
+    }
+
+    const orgUserIds = orgProfiles?.map(p => p.user_id) || [];
+
+    // Validate projects belong to the organization
+    const { data: projects, error: projectsError } = await supabaseAdmin
+      .from('projects')
+      .select('id, created_by, name')
+      .in('id', project_ids);
+
+    if (projectsError) {
+      console.error('Error fetching projects:', projectsError);
+      await supabaseAdmin.auth.admin.deleteUser(newUser.user.id);
+      throw new Error(`Failed to fetch projects: ${projectsError.message}`);
+    }
+
+    // Filter only projects that belong to the organization
+    const validProjects = projects?.filter(p => orgUserIds.includes(p.created_by)) || [];
+
+    if (validProjects.length === 0) {
+      console.error('No valid projects found for organization');
+      await supabaseAdmin.auth.admin.deleteUser(newUser.user.id);
+      throw new Error('No valid projects found for this organization. Please verify project IDs.');
+    }
+
+    // Insert project team assignments
+    const projectTeamInserts = validProjects.map(project => ({
+      project_id: project.id,
+      user_id: newUser.user.id,
+      role_id: role_id  // Use the organization role for project assignment
+    }));
+
+    const { error: teamError } = await supabaseAdmin
+      .from('project_team')
+      .insert(projectTeamInserts);
+
+    if (teamError) {
+      console.error('Error assigning to projects:', teamError);
+      await supabaseAdmin.auth.admin.deleteUser(newUser.user.id);
+      throw new Error(`Failed to assign to projects: ${teamError.message}`);
+    }
+
+    console.log(`User assigned to ${validProjects.length} project(s):`, validProjects.map(p => p.name).join(', '));
 
     // Log invitation history (non-critical - don't fail if this fails)
     try {
@@ -217,7 +301,7 @@ serve(async (req) => {
           email,
           name
         },
-        message: 'User invited successfully. Invitation email sent via magic link.'
+        message: `User invited successfully and assigned to ${validProjects.length} project(s). Invitation email sent.`
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },

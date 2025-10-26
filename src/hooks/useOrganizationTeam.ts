@@ -35,6 +35,7 @@ export interface AddUserData {
   name: string;
   email: string;
   role_id: string;
+  project_ids: string[];
   language_preference: string;
 }
 
@@ -164,6 +165,7 @@ export function useOrganizationTeam() {
           name: userData.name,
           email: userData.email,
           role_id: userData.role_id,
+          project_ids: userData.project_ids,
           organization_id: activeOrgId,
           language_preference: userData.language_preference
         }
@@ -176,9 +178,10 @@ export function useOrganizationTeam() {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['organization-users', activeOrgId] });
+      queryClient.invalidateQueries({ queryKey: ['team'] });
       toast({
         title: "User added successfully",
-        description: `${data.name} has been invited. An email with login credentials has been sent to their email address.`
+        description: data.message || `${data.name} has been invited and assigned to projects.`
       });
     },
     onError: (error: any) => {
