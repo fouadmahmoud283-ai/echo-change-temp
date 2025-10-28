@@ -13,6 +13,7 @@ import {
   Database,
   UserCog
 } from "lucide-react";
+import InlabLogo from "@/assets/inlab-logo.svg";
 import { NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -58,8 +59,13 @@ export function AppSidebar() {
     <Sidebar side={isRTL ? "right" : "left"}>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel className="text-primary font-bold text-lg">
-            {open && (language === 'en' ? 'Inpakt' : 'إنباكت')}
+          <SidebarGroupLabel className="text-primary font-bold text-lg flex items-center gap-2">
+            {open && (
+              <>
+                <img src={InlabLogo} alt="Inpakt Logo" className="h-6 w-6" />
+                <span>{language === 'en' ? 'Inpakt' : 'إنباكت'}</span>
+              </>
+            )}
           </SidebarGroupLabel>
 
           <SidebarGroupContent>
