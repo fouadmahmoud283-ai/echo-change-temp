@@ -49,38 +49,51 @@ export const useDashboardData = () => {
         currency: 'USD',
       };
 
-      // Fetch all projects for the organization
+      // Step 1: Get all user IDs in the organization
+      const { data: orgProfiles, error: profilesError } = await supabase
+        .from('profiles')
+        .select('user_id')
+        .eq('organization_id', activeOrgId);
+
+      if (profilesError) throw profilesError;
+
+      const userIds = orgProfiles?.map(p => p.user_id) || [];
+
+      if (userIds.length === 0) {
+        return {
+          totalProjects: 0,
+          activeProjects: 0,
+          totalBeneficiaries: 0,
+          totalTeamMembers: orgProfiles?.length || 0,
+          reportsGenerated: 0,
+          totalBudget: 0,
+          currency: 'USD',
+        };
+      }
+
+      // Step 2: Fetch all projects for users in the organization
       const { data: projects, error: projectsError } = await supabase
         .from('projects')
-        .select(`
-          status,
-          budget,
-          currency,
-          profiles!projects_created_by_fkey(organization_id)
-        `)
-        .eq('profiles.organization_id', activeOrgId);
+        .select('id, status, budget, currency, created_by')
+        .in('created_by', userIds);
 
       if (projectsError) throw projectsError;
 
-      // Fetch all beneficiaries
+      const projectIds = projects?.map(p => p.id) || [];
+
+      // Step 3: Fetch beneficiaries for those projects
       const { data: beneficiaries, error: beneficiariesError } = await supabase
         .from('beneficiaries')
-        .select('count');
+        .select('count, project_id')
+        .in('project_id', projectIds.length > 0 ? projectIds : ['00000000-0000-0000-0000-000000000000']);
 
       if (beneficiariesError) throw beneficiariesError;
 
-      // Fetch organization members
-      const { data: teamMembers, error: teamError } = await supabase
-        .from('profiles')
-        .select('id')
-        .eq('organization_id', activeOrgId);
-
-      if (teamError) throw teamError;
-
-      // Fetch reports
+      // Step 4: Fetch reports for those projects
       const { data: reports, error: reportsError } = await supabase
         .from('reports')
-        .select('status');
+        .select('status, project_id')
+        .in('project_id', projectIds.length > 0 ? projectIds : ['00000000-0000-0000-0000-000000000000']);
 
       if (reportsError) throw reportsError;
 
@@ -94,7 +107,7 @@ export const useDashboardData = () => {
         totalProjects: projects?.length || 0,
         activeProjects,
         totalBeneficiaries,
-        totalTeamMembers: teamMembers?.length || 0,
+        totalTeamMembers: orgProfiles?.length || 0,
         reportsGenerated: publishedReports,
         totalBudget,
         currency,
@@ -108,13 +121,20 @@ export const useDashboardData = () => {
     queryFn: async (): Promise<ProjectBySDG[]> => {
       if (!activeOrgId) return [];
       
+      // Get user IDs in the organization
+      const { data: orgProfiles } = await supabase
+        .from('profiles')
+        .select('user_id')
+        .eq('organization_id', activeOrgId);
+
+      const userIds = orgProfiles?.map(p => p.user_id) || [];
+      if (userIds.length === 0) return [];
+
+      // Get projects for those users
       const { data, error } = await supabase
         .from('projects')
-        .select(`
-          sdgs,
-          profiles!projects_created_by_fkey(organization_id)
-        `)
-        .eq('profiles.organization_id', activeOrgId);
+        .select('sdgs, created_by')
+        .in('created_by', userIds);
 
       if (error) throw error;
 
@@ -139,17 +159,29 @@ export const useDashboardData = () => {
     queryFn: async (): Promise<BeneficiaryByCategory[]> => {
       if (!activeOrgId) return [];
       
+      // Get user IDs in the organization
+      const { data: orgProfiles } = await supabase
+        .from('profiles')
+        .select('user_id')
+        .eq('organization_id', activeOrgId);
+
+      const userIds = orgProfiles?.map(p => p.user_id) || [];
+      if (userIds.length === 0) return [];
+
+      // Get projects for those users
+      const { data: projects } = await supabase
+        .from('projects')
+        .select('id, created_by')
+        .in('created_by', userIds);
+
+      const projectIds = projects?.map(p => p.id) || [];
+      if (projectIds.length === 0) return [];
+
+      // Get beneficiaries for those projects
       const { data, error } = await supabase
         .from('beneficiaries')
-        .select(`
-          category,
-          count,
-          projects!beneficiaries_project_id_fkey(
-            id,
-            profiles!projects_created_by_fkey(organization_id)
-          )
-        `)
-        .eq('projects.profiles.organization_id', activeOrgId);
+        .select('category, count, project_id')
+        .in('project_id', projectIds);
 
       if (error) throw error;
 
@@ -173,17 +205,20 @@ export const useDashboardData = () => {
       
       const activities: ActivityItem[] = [];
 
+      // Get user IDs in the organization
+      const { data: orgProfiles } = await supabase
+        .from('profiles')
+        .select('user_id')
+        .eq('organization_id', activeOrgId);
+
+      const userIds = orgProfiles?.map(p => p.user_id) || [];
+      if (userIds.length === 0) return [];
+
       // Fetch recent projects
       const { data: recentProjects } = await supabase
         .from('projects')
-        .select(`
-          id,
-          name,
-          created_at,
-          created_by,
-          profiles!projects_created_by_fkey(name, organization_id)
-        `)
-        .eq('profiles.organization_id', activeOrgId)
+        .select('id, name, created_at, created_by, profiles!projects_created_by_fkey(name)')
+        .in('created_by', userIds)
         .order('created_at', { ascending: false })
         .limit(5);
 
@@ -198,35 +233,35 @@ export const useDashboardData = () => {
         });
       });
 
-      // Fetch recent reports
-      const { data: recentReports } = await supabase
-        .from('reports')
-        .select(`
-          id,
-          name,
-          created_at,
-          created_by,
-          profiles!reports_created_by_fkey(name),
-          projects!reports_project_id_fkey(
-            name,
-            profiles!projects_created_by_fkey(organization_id)
-          )
-        `)
-        .eq('projects.profiles.organization_id', activeOrgId)
-        .eq('status', 'published')
-        .order('created_at', { ascending: false })
-        .limit(5);
+      // Get project IDs for reports
+      const { data: projects } = await supabase
+        .from('projects')
+        .select('id, created_by')
+        .in('created_by', userIds);
 
-      recentReports?.forEach(r => {
-        activities.push({
-          id: r.id,
-          type: 'report_published',
-          title: 'Report published',
-          actor: (r.profiles as any)?.name || 'Unknown',
-          timestamp: r.created_at,
-          projectName: (r.projects as any)?.name,
+      const projectIds = projects?.map(p => p.id) || [];
+
+      if (projectIds.length > 0) {
+        // Fetch recent reports
+        const { data: recentReports } = await supabase
+          .from('reports')
+          .select('id, name, created_at, created_by, status, project_id, profiles!reports_created_by_fkey(name), projects!reports_project_id_fkey(name)')
+          .in('project_id', projectIds)
+          .eq('status', 'published')
+          .order('created_at', { ascending: false })
+          .limit(5);
+
+        recentReports?.forEach(r => {
+          activities.push({
+            id: r.id,
+            type: 'report_published',
+            title: 'Report published',
+            actor: (r.profiles as any)?.name || 'Unknown',
+            timestamp: r.created_at,
+            projectName: (r.projects as any)?.name,
+          });
         });
-      });
+      }
 
       // Sort by timestamp and limit
       return activities
