@@ -3,6 +3,20 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { SavedReport } from './useSavedReports';
 
+interface LogframeItem {
+  id: string;
+  type: string;
+  name: string;
+  description?: string;
+  parent_id?: string;
+  linked_indicator_id?: string;
+  linked_indicator_name?: string;
+}
+
+interface LogframeItemWithChildren extends LogframeItem {
+  children?: LogframeItemWithChildren[];
+}
+
 export interface ReportData {
   project: {
     id: string;
@@ -30,10 +44,14 @@ export interface ReportData {
     progress: number;
   }>;
   logframe: {
-    goals: number;
-    outcomes: number;
-    outputs: number;
-    activities: number;
+    summary: {
+      goals: number;
+      outcomes: number;
+      outputs: number;
+      activities: number;
+    };
+    items: LogframeItem[];
+    hierarchy: LogframeItemWithChildren[];
   };
   surveys: {
     total: number;
@@ -101,11 +119,16 @@ export const useReportData = (projectId: string, filters?: SavedReport['filters'
       const { data: indicators, error: indicatorsError } = await indicatorsQuery;
       if (indicatorsError) throw indicatorsError;
 
-      // Fetch logframe data
+      // Fetch logframe data with indicator names
       const { data: logframe, error: logframeError } = await supabase
         .from('logframe')
-        .select('*')
-        .eq('project_id', projectId);
+        .select(`
+          *,
+          indicators!logframe_linked_indicator_id_fkey(name)
+        `)
+        .eq('project_id', projectId)
+        .order('type')
+        .order('order_index');
 
       if (logframeError) throw logframeError;
 
@@ -219,11 +242,38 @@ export const useReportData = (projectId: string, filters?: SavedReport['filters'
         };
       }) || [];
 
+      // Process logframe items
+      const logframeItems: LogframeItem[] = logframe?.map(item => ({
+        id: item.id,
+        type: item.type,
+        name: item.name,
+        description: item.description,
+        parent_id: item.parent_id,
+        linked_indicator_id: item.linked_indicator_id,
+        linked_indicator_name: (item.indicators as any)?.name,
+      })) || [];
+
+      // Build logframe hierarchy
+      const buildHierarchy = (items: LogframeItem[], parentId: string | null = null): LogframeItemWithChildren[] => {
+        return items
+          .filter(item => item.parent_id === parentId)
+          .map(item => ({
+            ...item,
+            children: buildHierarchy(items, item.id)
+          }));
+      };
+
+      const logframeHierarchy = buildHierarchy(logframeItems, null);
+
       const logframeStats = {
-        goals: logframe?.filter(l => l.type === 'goal').length || 0,
-        outcomes: logframe?.filter(l => l.type === 'outcome').length || 0,
-        outputs: logframe?.filter(l => l.type === 'output').length || 0,
-        activities: logframe?.filter(l => l.type === 'activity').length || 0,
+        summary: {
+          goals: logframe?.filter(l => l.type === 'goal').length || 0,
+          outcomes: logframe?.filter(l => l.type === 'outcome').length || 0,
+          outputs: logframe?.filter(l => l.type === 'output').length || 0,
+          activities: logframe?.filter(l => l.type === 'activity').length || 0,
+        },
+        items: logframeItems,
+        hierarchy: logframeHierarchy,
       };
 
       const totalSurveys = surveys?.length || 0;

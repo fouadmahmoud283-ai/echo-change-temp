@@ -16,10 +16,10 @@ import { useBeneficiaries } from '@/hooks/useBeneficiaries';
 import { useIndicators } from '@/hooks/useIndicators';
 import { useSurveys } from '@/hooks/useSurveys';
 import { useReportTemplates } from '@/hooks/useReportTemplates';
-import { format } from 'date-fns';
 import { Calendar as CalendarIcon, Save, FileText, Download, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import { getTranslation, formatDateRTL } from '@/translations/reports';
 
 const getDateRangeFromPreset = (preset: string): { from: Date; to: Date } | null => {
   const now = new Date();
@@ -68,7 +68,8 @@ interface ReportBuilderProps {
 
 export const ReportBuilder = ({ projectId, onClose, editingReport }: ReportBuilderProps) => {
   const { language } = useLanguage();
-  const t = (key: string) => key; // Temporary translation function
+  const t = (key: string) => getTranslation(key, language);
+  const isRTL = language === 'ar';
   const { createSavedReport, updateSavedReport } = useSavedReports(projectId);
   const { beneficiaries } = useBeneficiaries(projectId);
   const { indicators } = useIndicators(projectId);
@@ -237,7 +238,7 @@ export const ReportBuilder = ({ projectId, onClose, editingReport }: ReportBuild
   };
 
   return (
-    <div className={`space-y-6 ${language === 'ar' ? 'rtl' : 'ltr'}`}>
+    <div className={`space-y-6 ${isRTL ? 'rtl' : 'ltr'}`} dir={isRTL ? 'rtl' : 'ltr'}>
       <div className="flex justify-between items-center">
         <h3 className="text-lg font-semibold">
           {editingReport ? t('Edit Report') : t('Create New Report')}
@@ -359,12 +360,13 @@ export const ReportBuilder = ({ projectId, onClose, editingReport }: ReportBuild
                       <Button
                         variant="outline"
                         className={cn(
-                          'w-full pl-3 text-left font-normal flex items-center',
-                          !dateRange.from && 'text-muted-foreground'
+                          'w-full text-left font-normal flex items-center',
+                          !dateRange.from && 'text-muted-foreground',
+                          isRTL ? 'justify-end pl-3' : 'justify-start pl-3'
                         )}
                       >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {dateRange.from ? format(dateRange.from, 'PPP') : t('Pick a date')}
+                        <CalendarIcon className={isRTL ? 'ml-2 h-4 w-4' : 'mr-2 h-4 w-4'} />
+                        {dateRange.from ? formatDateRTL(dateRange.from, language) : t('Pick a date')}
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0 z-[100] pointer-events-auto" align="start">
@@ -385,12 +387,13 @@ export const ReportBuilder = ({ projectId, onClose, editingReport }: ReportBuild
                       <Button
                         variant="outline"
                         className={cn(
-                          'w-full pl-3 text-left font-normal flex items-center',
-                          !dateRange.to && 'text-muted-foreground'
+                          'w-full text-left font-normal flex items-center',
+                          !dateRange.to && 'text-muted-foreground',
+                          isRTL ? 'justify-end pl-3' : 'justify-start pl-3'
                         )}
                       >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {dateRange.to ? format(dateRange.to, 'PPP') : t('Pick a date')}
+                        <CalendarIcon className={isRTL ? 'ml-2 h-4 w-4' : 'mr-2 h-4 w-4'} />
+                        {dateRange.to ? formatDateRTL(dateRange.to, language) : t('Pick a date')}
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0 z-[100] pointer-events-auto" align="start">
@@ -417,7 +420,7 @@ export const ReportBuilder = ({ projectId, onClose, editingReport }: ReportBuild
                 <Label>{t('SDG Goals')}</Label>
                 <div className="grid grid-cols-2 gap-2 mt-2">
                   {sdgOptions.map((sdg) => (
-                    <div key={sdg} className="flex items-center space-x-2">
+                    <div key={sdg} className={`flex items-center ${isRTL ? 'space-x-reverse space-x-2' : 'space-x-2'}`}>
                       <Checkbox
                         id={sdg}
                         checked={selectedSdgs.includes(sdg)}

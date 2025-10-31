@@ -213,10 +213,10 @@ export const ReportsDashboard = ({ projectId, onOpenReportBuilder, onOpenSavedRe
             <div>
               <h4 className="font-medium mb-2">{t('Logframe Elements')}</h4>
               <div className="space-y-1 text-sm text-muted-foreground">
-                <div>Goals: {reportData.logframe.goals}</div>
-                <div>Outcomes: {reportData.logframe.outcomes}</div>
-                <div>Outputs: {reportData.logframe.outputs}</div>
-                <div>Activities: {reportData.logframe.activities}</div>
+                <div>Goals: {reportData.logframe.summary.goals}</div>
+                <div>Outcomes: {reportData.logframe.summary.outcomes}</div>
+                <div>Outputs: {reportData.logframe.summary.outputs}</div>
+                <div>Activities: {reportData.logframe.summary.activities}</div>
               </div>
             </div>
             <div>

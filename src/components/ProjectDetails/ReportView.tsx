@@ -8,13 +8,14 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useReportData } from '@/hooks/useReportData';
 import { SavedReport } from '@/hooks/useSavedReports';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line, Legend } from 'recharts';
-import { format } from 'date-fns';
-import { Download, ArrowLeft, Calendar, Users, Target, FileText, Sparkles, DollarSign, Loader2, AlertCircle } from 'lucide-react';
+import { Download, ArrowLeft, Calendar, Users, Target, FileText, Sparkles, DollarSign, Loader2, AlertCircle, ArrowRight } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { supabase } from '@/integrations/supabase/client';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { getTranslation, formatNumber, formatDateRTL } from '@/translations/reports';
+import { ReportLogframeSection } from './ReportLogframeSection';
 
 interface ReportViewProps {
   report: SavedReport;
@@ -25,7 +26,8 @@ const COLORS = ['hsl(var(--primary))', 'hsl(var(--secondary))', 'hsl(var(--accen
 
 export const ReportView = ({ report, onBack }: ReportViewProps) => {
   const { language } = useLanguage();
-  const t = (key: string) => key; // Temporary translation function
+  const t = (key: string) => getTranslation(key, language);
+  const isRTL = language === 'ar';
   const { data: reportData, isLoading, error } = useReportData(report.project_id, report.filters);
   const [aiNarrative, setAiNarrative] = useState(report.ai_narrative || '');
   const queryClient = useQueryClient();
@@ -136,12 +138,12 @@ export const ReportView = ({ report, onBack }: ReportViewProps) => {
     : 0;
 
   return (
-    <div id="report-content" className={`space-y-6 ${language === 'ar' ? 'rtl' : 'ltr'}`}>
+    <div id="report-content" className={`space-y-6 ${isRTL ? 'rtl' : 'ltr'}`} dir={isRTL ? 'rtl' : 'ltr'}>
       {/* Report Header */}
       <div className="flex justify-between items-start">
         <div>
           <Button variant="ghost" onClick={onBack} className="mb-4 flex items-center gap-2">
-            <ArrowLeft className="h-4 w-4" />
+            {isRTL ? <ArrowRight className="h-4 w-4" /> : <ArrowLeft className="h-4 w-4" />}
             {t('Back to Reports')}
           </Button>
           <div className="space-y-2">
@@ -151,17 +153,17 @@ export const ReportView = ({ report, onBack }: ReportViewProps) => {
             )}
             <div className="flex items-center gap-4 text-sm text-muted-foreground">
               <div className="flex items-center gap-1">
-                <Calendar className="h-4 w-4" />
-                {format(new Date(report.created_at), 'PPP')}
+                <Calendar className={isRTL ? 'h-4 w-4 ml-1' : 'h-4 w-4 mr-1'} />
+                {formatDateRTL(new Date(report.created_at), language)}
               </div>
               {report.filters.dateRange?.from && (
                 <div className="flex items-center gap-1">
-                  <span>Data from:</span>
-                  <span>{format(new Date(report.filters.dateRange.from), 'PPP')}</span>
+                  <span>{t('Data from:')}</span>
+                  <span>{formatDateRTL(new Date(report.filters.dateRange.from), language)}</span>
                   {report.filters.dateRange.to && (
                     <>
-                      <span>to</span>
-                      <span>{format(new Date(report.filters.dateRange.to), 'PPP')}</span>
+                      <span>{t('to')}</span>
+                      <span>{formatDateRTL(new Date(report.filters.dateRange.to), language)}</span>
                     </>
                   )}
                 </div>
@@ -192,16 +194,16 @@ export const ReportView = ({ report, onBack }: ReportViewProps) => {
             </DropdownMenuTrigger>
             <DropdownMenuContent>
               <DropdownMenuItem onClick={() => handleExport('pdf')}>
-                <FileText className="h-4 w-4 mr-2 text-red-600" />
-                Print as PDF
+                <FileText className={`h-4 w-4 text-red-600 ${isRTL ? 'ml-2' : 'mr-2'}`} />
+                {t('Print as PDF')}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => handleExport('excel')} disabled>
-                <FileText className="h-4 w-4 mr-2 text-green-600 opacity-50" />
-                Export as Excel (Coming Soon)
+                <FileText className={`h-4 w-4 text-green-600 opacity-50 ${isRTL ? 'ml-2' : 'mr-2'}`} />
+                {t('Export as Excel (Coming Soon)')}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => handleExport('word')} disabled>
-                <FileText className="h-4 w-4 mr-2 text-blue-600 opacity-50" />
-                Export as Word (Coming Soon)
+                <FileText className={`h-4 w-4 text-blue-600 opacity-50 ${isRTL ? 'ml-2' : 'mr-2'}`} />
+                {t('Export as Word (Coming Soon)')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -229,10 +231,10 @@ export const ReportView = ({ report, onBack }: ReportViewProps) => {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <Card className="bg-gradient-to-br from-primary/10 to-primary/5">
           <CardContent className="p-6">
-            <div className="flex items-center space-x-2">
+            <div className={`flex items-center ${isRTL ? 'space-x-reverse space-x-2' : 'space-x-2'}`}>
               <Users className="h-8 w-8 text-primary" />
               <div>
-                <p className="text-2xl font-bold">{reportData.beneficiaries.total.toLocaleString()}</p>
+                <p className="text-2xl font-bold">{formatNumber(reportData.beneficiaries.total, language)}</p>
                 <p className="text-sm text-muted-foreground">{t('Total Beneficiaries')}</p>
               </div>
             </div>
@@ -241,14 +243,14 @@ export const ReportView = ({ report, onBack }: ReportViewProps) => {
 
         <Card className="bg-gradient-to-br from-secondary/10 to-secondary/5">
           <CardContent className="p-6">
-            <div className="flex items-center space-x-2">
+            <div className={`flex items-center ${isRTL ? 'space-x-reverse space-x-2' : 'space-x-2'}`}>
               <Target className="h-8 w-8 text-secondary" />
               <div>
-                <p className="text-2xl font-bold">{reportData.indicators.length}</p>
+                <p className="text-2xl font-bold">{formatNumber(reportData.indicators.length, language)}</p>
                 <p className="text-sm text-muted-foreground">{t('Indicators')}</p>
                 <div className="mt-2">
                   <Progress value={avgProgress} className="h-2" />
-                  <p className="text-xs text-muted-foreground mt-1">{avgProgress}% {t('Average Progress')}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{formatNumber(avgProgress, language)}% {t('Average Progress')}</p>
                 </div>
               </div>
             </div>
@@ -257,13 +259,13 @@ export const ReportView = ({ report, onBack }: ReportViewProps) => {
 
         <Card className="bg-gradient-to-br from-accent/10 to-accent/5">
           <CardContent className="p-6">
-            <div className="flex items-center space-x-2">
+            <div className={`flex items-center ${isRTL ? 'space-x-reverse space-x-2' : 'space-x-2'}`}>
               <FileText className="h-8 w-8 text-accent" />
               <div>
-                <p className="text-2xl font-bold">{reportData.surveys.responses}</p>
+                <p className="text-2xl font-bold">{formatNumber(reportData.surveys.responses, language)}</p>
                 <p className="text-sm text-muted-foreground">{t('Survey Responses')}</p>
                 <p className="text-xs text-muted-foreground">
-                  {reportData.surveys.completionRate}% {t('Completion Rate')}
+                  {formatNumber(reportData.surveys.completionRate, language)}% {t('Completion Rate')}
                 </p>
               </div>
             </div>
@@ -272,10 +274,10 @@ export const ReportView = ({ report, onBack }: ReportViewProps) => {
 
         <Card className="bg-gradient-to-br from-muted/10 to-muted/5">
           <CardContent className="p-6">
-            <div className="flex items-center space-x-2">
+            <div className={`flex items-center ${isRTL ? 'space-x-reverse space-x-2' : 'space-x-2'}`}>
               <Users className="h-8 w-8 text-muted-foreground" />
               <div>
-                <p className="text-2xl font-bold">{reportData.team.total}</p>
+                <p className="text-2xl font-bold">{formatNumber(reportData.team.total, language)}</p>
                 <p className="text-sm text-muted-foreground">{t('Team Members')}</p>
               </div>
             </div>
@@ -294,10 +296,10 @@ export const ReportView = ({ report, onBack }: ReportViewProps) => {
               <h4 className="font-semibold mb-3">{t('Project Details')}</h4>
               <div className="space-y-2 text-sm">
                 <div><span className="font-medium">{t('Status')}:</span> <Badge>{reportData.project.status}</Badge></div>
-                <div><span className="font-medium">{t('Start Date')}:</span> {format(new Date(reportData.project.start_date), 'PPP')}</div>
-                <div><span className="font-medium">{t('End Date')}:</span> {format(new Date(reportData.project.end_date), 'PPP')}</div>
+                <div><span className="font-medium">{t('Start Date')}:</span> {formatDateRTL(new Date(reportData.project.start_date), language)}</div>
+                <div><span className="font-medium">{t('End Date')}:</span> {formatDateRTL(new Date(reportData.project.end_date), language)}</div>
                 {reportData.project.budget && (
-                  <div><span className="font-medium">{t('Budget')}:</span> {reportData.project.budget.toLocaleString()} {reportData.project.currency}</div>
+                  <div><span className="font-medium">{t('Budget')}:</span> {formatNumber(reportData.project.budget, language)} {reportData.project.currency}</div>
                 )}
               </div>
             </div>
@@ -305,24 +307,27 @@ export const ReportView = ({ report, onBack }: ReportViewProps) => {
             <div>
               <h4 className="font-semibold mb-3">{t('Logframe Elements')}</h4>
               <div className="space-y-2 text-sm">
-                <div>{t('Goals')}: {reportData.logframe.goals}</div>
-                <div>{t('Outcomes')}: {reportData.logframe.outcomes}</div>
-                <div>{t('Outputs')}: {reportData.logframe.outputs}</div>
-                <div>{t('Activities')}: {reportData.logframe.activities}</div>
+                <div>{t('Goals')}: {formatNumber(reportData.logframe.summary.goals, language)}</div>
+                <div>{t('Outcomes')}: {formatNumber(reportData.logframe.summary.outcomes, language)}</div>
+                <div>{t('Outputs')}: {formatNumber(reportData.logframe.summary.outputs, language)}</div>
+                <div>{t('Activities')}: {formatNumber(reportData.logframe.summary.activities, language)}</div>
               </div>
             </div>
 
             <div>
               <h4 className="font-semibold mb-3">{t('Data Collection')}</h4>
               <div className="space-y-2 text-sm">
-                <div>{t('Active Surveys')}: {reportData.surveys.total}</div>
-                <div>{t('Total Responses')}: {reportData.surveys.responses}</div>
-                <div>{t('Completion Rate')}: {reportData.surveys.completionRate}%</div>
+                <div>{t('Active Surveys')}: {formatNumber(reportData.surveys.total, language)}</div>
+                <div>{t('Total Responses')}: {formatNumber(reportData.surveys.responses, language)}</div>
+                <div>{t('Completion Rate')}: {formatNumber(reportData.surveys.completionRate, language)}%</div>
               </div>
             </div>
           </div>
         </CardContent>
       </Card>
+
+      {/* Logframe Structure Section */}
+      <ReportLogframeSection logframe={reportData.logframe} language={language} />
 
       {/* Financial Overview Card */}
       <Card>
@@ -337,29 +342,29 @@ export const ReportView = ({ report, onBack }: ReportViewProps) => {
             <div>
               <p className="text-sm text-muted-foreground">{t('Total Budget')}</p>
               <p className="text-2xl font-bold">
-                {reportData.financials.totalBudget.toLocaleString()} {reportData.project.currency}
+                {formatNumber(reportData.financials.totalBudget, language)} {reportData.project.currency}
               </p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">{t('Total Expenses')}</p>
               <p className="text-2xl font-bold text-red-600">
-                {reportData.financials.totalExpenses.toLocaleString()} {reportData.project.currency}
+                {formatNumber(reportData.financials.totalExpenses, language)} {reportData.project.currency}
               </p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">{t('Total Income')}</p>
               <p className="text-2xl font-bold text-green-600">
-                {reportData.financials.totalIncome.toLocaleString()} {reportData.project.currency}
+                {formatNumber(reportData.financials.totalIncome, language)} {reportData.project.currency}
               </p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">{t('Remaining Budget')}</p>
               <p className="text-2xl font-bold">
-                {reportData.financials.remainingBudget.toLocaleString()} {reportData.project.currency}
+                {formatNumber(reportData.financials.remainingBudget, language)} {reportData.project.currency}
               </p>
               <Progress value={reportData.financials.budgetUtilization} className="h-2 mt-2" />
               <p className="text-xs text-muted-foreground mt-1">
-                {reportData.financials.budgetUtilization.toFixed(1)}% {t('utilized')}
+                {formatNumber(Number(reportData.financials.budgetUtilization.toFixed(1)), language)}% {t('utilized')}
               </p>
             </div>
           </div>
