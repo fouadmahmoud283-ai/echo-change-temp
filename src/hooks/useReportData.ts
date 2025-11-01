@@ -265,16 +265,16 @@ export const useReportData = (projectId: string, filters?: SavedReport['filters'
 
       const logframeHierarchy = buildHierarchy(logframeItems, null);
 
-      const logframeStats = {
-        summary: {
-          goals: logframe?.filter(l => l.type === 'goal').length || 0,
-          outcomes: logframe?.filter(l => l.type === 'outcome').length || 0,
-          outputs: logframe?.filter(l => l.type === 'output').length || 0,
-          activities: logframe?.filter(l => l.type === 'activity').length || 0,
-        },
-        items: logframeItems,
-        hierarchy: logframeHierarchy,
-      };
+    const logframeStats = {
+      summary: {
+        goals: logframe?.filter(l => l.type.toLowerCase() === 'goal').length || 0,
+        outcomes: logframe?.filter(l => l.type.toLowerCase() === 'outcome').length || 0,
+        outputs: logframe?.filter(l => l.type.toLowerCase() === 'output').length || 0,
+        activities: logframe?.filter(l => l.type.toLowerCase() === 'activity').length || 0,
+      },
+      items: logframeItems,
+      hierarchy: logframeHierarchy,
+    };
 
       const totalSurveys = surveys?.length || 0;
       const totalResponses = surveys?.reduce((sum, s) => sum + (s.survey_responses?.length || 0), 0) || 0;
