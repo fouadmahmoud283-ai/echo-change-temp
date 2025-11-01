@@ -320,6 +320,7 @@ export type Database = {
           description: string | null
           id: string
           linked_indicator_id: string | null
+          means_of_verification: string | null
           name: string
           order_index: number | null
           parent_id: string | null
@@ -335,6 +336,7 @@ export type Database = {
           description?: string | null
           id?: string
           linked_indicator_id?: string | null
+          means_of_verification?: string | null
           name: string
           order_index?: number | null
           parent_id?: string | null
@@ -350,6 +352,7 @@ export type Database = {
           description?: string | null
           id?: string
           linked_indicator_id?: string | null
+          means_of_verification?: string | null
           name?: string
           order_index?: number | null
           parent_id?: string | null

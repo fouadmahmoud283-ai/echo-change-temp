@@ -381,13 +381,13 @@ export default function ProjectLogframe({ project }: ProjectLogframeProps) {
                 <thead>
                   <tr className="bg-muted">
                     <th className="border border-gray-300 p-3 text-left">
-                      {language === 'en' ? 'Type' : 'النوع'}
+                      {language === 'en' ? 'Intervention Logic' : 'المنطق التدخلي'}
                     </th>
                     <th className="border border-gray-300 p-3 text-left">
-                      {language === 'en' ? 'Name & Description' : 'الاسم والوصف'}
+                      {language === 'en' ? 'Indicators' : 'المؤشرات'}
                     </th>
                     <th className="border border-gray-300 p-3 text-left">
-                      {language === 'en' ? 'Indicator' : 'المؤشر'}
+                      {language === 'en' ? 'Means of Verification' : 'وسائل التحقق'}
                     </th>
                     <th className="border border-gray-300 p-3 text-left">
                       {language === 'en' ? 'Assumptions' : 'الافتراضات'}
@@ -398,46 +398,52 @@ export default function ProjectLogframe({ project }: ProjectLogframeProps) {
                   </tr>
                 </thead>
                 <tbody>
-                  {logframeItems.map(item => {
-                    const linkedIndicator = getLinkedIndicator(item.linked_indicator_id);
-                    return (
-                      <tr key={item.id}>
+                  {/* Render hierarchically: Goal -> Outcome -> Output -> Activity */}
+                  {hierarchyData.map(goal => (
+                    <>
+                      {/* Goal Row */}
+                      <tr key={goal.id} className="bg-purple-50 dark:bg-purple-950/20">
                         <td className="border border-gray-300 p-3">
-                          <Badge className={getTypeColor(item.type)}>
-                            {getTypeLabel(item.type)}
-                          </Badge>
-                        </td>
-                        <td className="border border-gray-300 p-3">
-                          <div className="font-medium">{item.name}</div>
-                          {item.description && (
-                            <div className="text-sm text-muted-foreground mt-1">
-                              {item.description}
+                          <div className="flex items-start gap-2">
+                            <Badge className={getTypeColor(goal.type)}>
+                              {getTypeLabel(goal.type)}
+                            </Badge>
+                            <div>
+                              <div className="font-medium">{goal.name}</div>
+                              {goal.description && (
+                                <div className="text-sm text-muted-foreground mt-1">
+                                  {goal.description}
+                                </div>
+                              )}
                             </div>
-                          )}
+                          </div>
                         </td>
                         <td className="border border-gray-300 p-3">
-                          {linkedIndicator ? (
-                            <Badge variant="outline">{linkedIndicator.name}</Badge>
+                          {getLinkedIndicator(goal.linked_indicator_id) ? (
+                            <Badge variant="outline">{getLinkedIndicator(goal.linked_indicator_id)?.name}</Badge>
                           ) : (
-                            <span className="text-sm text-muted-foreground">
-                              {language === 'en' ? 'No indicator' : 'لا يوجد مؤشر'}
-                            </span>
+                            <span className="text-sm text-muted-foreground">-</span>
                           )}
                         </td>
                         <td className="border border-gray-300 p-3">
                           <div className="text-sm whitespace-pre-wrap">
-                            {item.assumptions || '-'}
+                            {goal.means_of_verification || '-'}
+                          </div>
+                        </td>
+                        <td className="border border-gray-300 p-3">
+                          <div className="text-sm whitespace-pre-wrap">
+                            {goal.assumptions || '-'}
                           </div>
                         </td>
                         <td className="border border-gray-300 p-3">
                           <div className="flex gap-1">
-                            <Button variant="outline" size="sm" onClick={() => handleEdit(item)}>
+                            <Button variant="outline" size="sm" onClick={() => handleEdit(goal)}>
                               <Edit className="h-3 w-3" />
                             </Button>
                             <Button 
                               variant="outline" 
                               size="sm" 
-                              onClick={() => handleDelete(item)}
+                              onClick={() => handleDelete(goal)}
                               className="text-red-600 hover:text-red-700"
                             >
                               <Trash2 className="h-3 w-3" />
@@ -445,8 +451,171 @@ export default function ProjectLogframe({ project }: ProjectLogframeProps) {
                           </div>
                         </td>
                       </tr>
-                    );
-                  })}
+
+                      {/* Outcomes under this Goal */}
+                      {goal.children?.map((outcome: any) => (
+                        <>
+                          <tr key={outcome.id} className="bg-blue-50 dark:bg-blue-950/20">
+                            <td className="border border-gray-300 p-3">
+                              <div className="flex items-start gap-2 pl-8">
+                                <Badge className={getTypeColor(outcome.type)}>
+                                  {getTypeLabel(outcome.type)}
+                                </Badge>
+                                <div>
+                                  <div className="font-medium">{outcome.name}</div>
+                                  {outcome.description && (
+                                    <div className="text-sm text-muted-foreground mt-1">
+                                      {outcome.description}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            </td>
+                            <td className="border border-gray-300 p-3">
+                              {getLinkedIndicator(outcome.linked_indicator_id) ? (
+                                <Badge variant="outline">{getLinkedIndicator(outcome.linked_indicator_id)?.name}</Badge>
+                              ) : (
+                                <span className="text-sm text-muted-foreground">-</span>
+                              )}
+                            </td>
+                            <td className="border border-gray-300 p-3">
+                              <div className="text-sm whitespace-pre-wrap">
+                                {outcome.means_of_verification || '-'}
+                              </div>
+                            </td>
+                            <td className="border border-gray-300 p-3">
+                              <div className="text-sm whitespace-pre-wrap">
+                                {outcome.assumptions || '-'}
+                              </div>
+                            </td>
+                            <td className="border border-gray-300 p-3">
+                              <div className="flex gap-1">
+                                <Button variant="outline" size="sm" onClick={() => handleEdit(outcome)}>
+                                  <Edit className="h-3 w-3" />
+                                </Button>
+                                <Button 
+                                  variant="outline" 
+                                  size="sm" 
+                                  onClick={() => handleDelete(outcome)}
+                                  className="text-red-600 hover:text-red-700"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </Button>
+                              </div>
+                            </td>
+                          </tr>
+
+                          {/* Outputs under this Outcome */}
+                          {outcome.children?.map((output: any) => (
+                            <>
+                              <tr key={output.id} className="bg-green-50 dark:bg-green-950/20">
+                                <td className="border border-gray-300 p-3">
+                                  <div className="flex items-start gap-2 pl-16">
+                                    <Badge className={getTypeColor(output.type)}>
+                                      {getTypeLabel(output.type)}
+                                    </Badge>
+                                    <div>
+                                      <div className="font-medium">{output.name}</div>
+                                      {output.description && (
+                                        <div className="text-sm text-muted-foreground mt-1">
+                                          {output.description}
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+                                </td>
+                                <td className="border border-gray-300 p-3">
+                                  {getLinkedIndicator(output.linked_indicator_id) ? (
+                                    <Badge variant="outline">{getLinkedIndicator(output.linked_indicator_id)?.name}</Badge>
+                                  ) : (
+                                    <span className="text-sm text-muted-foreground">-</span>
+                                  )}
+                                </td>
+                                <td className="border border-gray-300 p-3">
+                                  <div className="text-sm whitespace-pre-wrap">
+                                    {output.means_of_verification || '-'}
+                                  </div>
+                                </td>
+                                <td className="border border-gray-300 p-3">
+                                  <div className="text-sm whitespace-pre-wrap">
+                                    {output.assumptions || '-'}
+                                  </div>
+                                </td>
+                                <td className="border border-gray-300 p-3">
+                                  <div className="flex gap-1">
+                                    <Button variant="outline" size="sm" onClick={() => handleEdit(output)}>
+                                      <Edit className="h-3 w-3" />
+                                    </Button>
+                                    <Button 
+                                      variant="outline" 
+                                      size="sm" 
+                                      onClick={() => handleDelete(output)}
+                                      className="text-red-600 hover:text-red-700"
+                                    >
+                                      <Trash2 className="h-3 w-3" />
+                                    </Button>
+                                  </div>
+                                </td>
+                              </tr>
+
+                              {/* Activities under this Output */}
+                              {output.children?.map((activity: any) => (
+                                <tr key={activity.id} className="bg-orange-50 dark:bg-orange-950/20">
+                                  <td className="border border-gray-300 p-3">
+                                    <div className="flex items-start gap-2 pl-24">
+                                      <Badge className={getTypeColor(activity.type)}>
+                                        {getTypeLabel(activity.type)}
+                                      </Badge>
+                                      <div>
+                                        <div className="font-medium">{activity.name}</div>
+                                        {activity.description && (
+                                          <div className="text-sm text-muted-foreground mt-1">
+                                            {activity.description}
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </td>
+                                  <td className="border border-gray-300 p-3">
+                                    {getLinkedIndicator(activity.linked_indicator_id) ? (
+                                      <Badge variant="outline">{getLinkedIndicator(activity.linked_indicator_id)?.name}</Badge>
+                                    ) : (
+                                      <span className="text-sm text-muted-foreground">-</span>
+                                    )}
+                                  </td>
+                                  <td className="border border-gray-300 p-3">
+                                    <div className="text-sm whitespace-pre-wrap">
+                                      {activity.means_of_verification || '-'}
+                                    </div>
+                                  </td>
+                                  <td className="border border-gray-300 p-3">
+                                    <div className="text-sm whitespace-pre-wrap">
+                                      {activity.assumptions || '-'}
+                                    </div>
+                                  </td>
+                                  <td className="border border-gray-300 p-3">
+                                    <div className="flex gap-1">
+                                      <Button variant="outline" size="sm" onClick={() => handleEdit(activity)}>
+                                        <Edit className="h-3 w-3" />
+                                      </Button>
+                                      <Button 
+                                        variant="outline" 
+                                        size="sm" 
+                                        onClick={() => handleDelete(activity)}
+                                        className="text-red-600 hover:text-red-700"
+                                      >
+                                        <Trash2 className="h-3 w-3" />
+                                      </Button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              ))}
+                            </>
+                          ))}
+                        </>
+                      ))}
+                    </>
+                  ))}
                 </tbody>
               </table>
             </div>

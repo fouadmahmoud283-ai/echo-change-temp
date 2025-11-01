@@ -45,6 +45,7 @@ export const reportTranslations = {
     'Output': 'Output',
     'Activity': 'Activity',
     'Linked Indicator': 'Linked Indicator',
+    'Means of Verification': 'Means of Verification',
     'Description': 'Description',
     'No logframe elements found': 'No logframe elements found',
     
@@ -161,6 +162,7 @@ export const reportTranslations = {
     'Output': 'مخرج',
     'Activity': 'نشاط',
     'Linked Indicator': 'مؤشر مرتبط',
+    'Means of Verification': 'وسائل التحقق',
     'Description': 'الوصف',
     'No logframe elements found': 'لم يتم العثور على عناصر الإطار المنطقي',
     

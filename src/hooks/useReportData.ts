@@ -11,6 +11,7 @@ interface LogframeItem {
   parent_id?: string;
   linked_indicator_id?: string;
   linked_indicator_name?: string;
+  means_of_verification?: string;
 }
 
 interface LogframeItemWithChildren extends LogframeItem {

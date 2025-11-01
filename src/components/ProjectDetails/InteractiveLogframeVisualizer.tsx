@@ -496,6 +496,15 @@ export default function InteractiveLogframeVisualizer({
               </div>
             )}
 
+            {selectedNode?.means_of_verification && (
+              <div>
+                <h4 className="font-semibold mb-2">
+                  {language === 'en' ? 'Means of Verification' : 'وسائل التحقق'}
+                </h4>
+                <p className="text-sm text-muted-foreground whitespace-pre-wrap">{selectedNode.means_of_verification}</p>
+              </div>
+            )}
+
             {selectedNode?.assumptions && (
               <div>
                 <h4 className="font-semibold mb-2">

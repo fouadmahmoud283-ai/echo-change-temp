@@ -11,6 +11,7 @@ interface LogframeItem {
   parent_id?: string;
   linked_indicator_id?: string;
   linked_indicator_name?: string;
+  means_of_verification?: string;
 }
 
 interface LogframeData {
@@ -95,6 +96,15 @@ export const ReportLogframeSection = ({ logframe, language }: ReportLogframeSect
                 <Target className="h-3 w-3 text-primary" />
                 <span className="text-muted-foreground">{t('Linked Indicator')}:</span>
                 <span className="font-medium text-primary">{item.linked_indicator_name}</span>
+              </div>
+            )}
+            
+            {item.means_of_verification && (
+              <div className="text-sm">
+                <span className="text-muted-foreground font-medium">
+                  {t('Means of Verification')}:
+                </span>
+                <p className="text-muted-foreground mt-1">{item.means_of_verification}</p>
               </div>
             )}
           </div>

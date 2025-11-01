@@ -10,6 +10,7 @@ export interface LogframeItem {
   name: string;
   description?: string | null;
   assumptions?: string | null;
+  means_of_verification?: string | null;
   linked_indicator_id?: string | null;
   parent_id?: string | null;
   order_index: number | null;

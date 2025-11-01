@@ -15,6 +15,7 @@ const logframeSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   description: z.string().optional().nullable(),
   assumptions: z.string().optional().nullable(),
+  means_of_verification: z.string().optional().nullable(),
   linked_indicator_id: z.string().optional().nullable(),
   parent_id: z.string().optional().nullable(),
   order_index: z.number().default(0).nullable(),
@@ -47,6 +48,7 @@ export default function LogframeForm({
     name: item?.name || '',
     description: item?.description || '',
     assumptions: item?.assumptions || '',
+    means_of_verification: item?.means_of_verification || '',
     linked_indicator_id: item?.linked_indicator_id || '',
     parent_id: item?.parent_id || '',
     order_index: item?.order_index || 0,
@@ -61,6 +63,7 @@ export default function LogframeForm({
         name: item.name,
         description: item.description || '',
         assumptions: item.assumptions || '',
+        means_of_verification: item.means_of_verification || '',
         linked_indicator_id: item.linked_indicator_id || '',
         parent_id: item.parent_id || '',
         order_index: item.order_index,
@@ -71,6 +74,7 @@ export default function LogframeForm({
         name: '',
         description: '',
         assumptions: '',
+        means_of_verification: '',
         linked_indicator_id: '',
         parent_id: '',
         order_index: 0,
@@ -90,6 +94,7 @@ export default function LogframeForm({
         parent_id: formData.parent_id?.trim() || null,
         description: formData.description?.trim() || null,
         assumptions: formData.assumptions?.trim() || null,
+        means_of_verification: formData.means_of_verification?.trim() || null,
       };
       
       const validatedData = logframeSchema.parse(cleanedData);
@@ -225,40 +230,6 @@ export default function LogframeForm({
             />
           </div>
 
-          {/* Assumptions */}
-          <div className="space-y-2">
-            <Label>{language === 'en' ? 'Assumptions & Risks' : 'الافتراضات والمخاطر'}</Label>
-            <Textarea
-              value={formData.assumptions}
-              onChange={(e) => setFormData({ ...formData, assumptions: e.target.value })}
-              placeholder={language === 'en' 
-                ? 'Key assumptions and potential risks...' 
-                : 'الافتراضات الرئيسية والمخاطر المحتملة...'
-              }
-              className="min-h-[60px]"
-            />
-          </div>
-
-          {/* Linked Indicator */}
-          <div className="space-y-2">
-            <Label>{language === 'en' ? 'Linked Indicator' : 'المؤشر المرتبط'}</Label>
-            <Select 
-              value={formData.linked_indicator_id || 'none'} 
-              onValueChange={(value) => setFormData({ ...formData, linked_indicator_id: value === 'none' ? '' : value })}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder={language === 'en' ? 'Select indicator (optional)' : 'اختر مؤشر (اختياري)'} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">{language === 'en' ? 'No indicator' : 'بدون مؤشر'}</SelectItem>
-                {indicators.map((indicator) => (
-                  <SelectItem key={indicator.id} value={indicator.id}>
-                    {indicator.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
 
           {/* Order Index */}
           <div className="space-y-2">
