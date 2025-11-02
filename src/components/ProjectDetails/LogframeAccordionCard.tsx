@@ -184,6 +184,18 @@ export default function LogframeAccordionCard({
                         <p className="text-sm text-muted-foreground">{item.description}</p>
                       )}
 
+                      {/* Means of Verification */}
+                      {item.means_of_verification && (
+                        <div className="w-full">
+                          <p className="text-xs font-medium text-muted-foreground mb-1">
+                            {language === 'en' ? 'Means of Verification:' : 'وسائل التحقق:'}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            {item.means_of_verification}
+                          </p>
+                        </div>
+                      )}
+
                       {/* Assumptions */}
                       {item.assumptions && (
                         <div className="w-full">
@@ -273,6 +285,18 @@ export default function LogframeAccordionCard({
                 {/* Description */}
                 {item.description && (
                   <p className="text-sm text-muted-foreground">{item.description}</p>
+                )}
+
+                {/* Means of Verification */}
+                {item.means_of_verification && (
+                  <div>
+                    <p className="text-xs font-medium text-muted-foreground mb-1">
+                      {language === 'en' ? 'Means of Verification:' : 'وسائل التحقق:'}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {item.means_of_verification}
+                    </p>
+                  </div>
                 )}
 
                 {/* Assumptions */}

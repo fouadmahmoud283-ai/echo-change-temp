@@ -230,6 +230,54 @@ export default function LogframeForm({
             />
           </div>
 
+          {/* Linked Indicator */}
+          <div className="space-y-2">
+            <Label>{language === 'en' ? 'Linked Indicator' : 'المؤشر المرتبط'}</Label>
+            <Select 
+              value={formData.linked_indicator_id} 
+              onValueChange={(value) => setFormData({ ...formData, linked_indicator_id: value })}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder={language === 'en' ? 'Select an indicator (optional)' : 'اختر مؤشراً (اختياري)'} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">{language === 'en' ? 'None' : 'لا شيء'}</SelectItem>
+                {indicators?.map((indicator) => (
+                  <SelectItem key={indicator.id} value={indicator.id}>
+                    {indicator.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Means of Verification */}
+          <div className="space-y-2">
+            <Label>{language === 'en' ? 'Means of Verification' : 'وسائل التحقق'}</Label>
+            <Textarea
+              value={formData.means_of_verification}
+              onChange={(e) => setFormData({ ...formData, means_of_verification: e.target.value })}
+              placeholder={language === 'en' 
+                ? 'How will the indicator be verified? (e.g., surveys, reports, documents...)' 
+                : 'كيف سيتم التحقق من المؤشر؟ (مثل: استطلاعات، تقارير، وثائق...)'
+              }
+              className="min-h-[80px]"
+            />
+          </div>
+
+          {/* Assumptions */}
+          <div className="space-y-2">
+            <Label>{language === 'en' ? 'Assumptions & Risks' : 'الافتراضات والمخاطر'}</Label>
+            <Textarea
+              value={formData.assumptions}
+              onChange={(e) => setFormData({ ...formData, assumptions: e.target.value })}
+              placeholder={language === 'en' 
+                ? 'What conditions must hold for success? What risks might affect this?' 
+                : 'ما الشروط التي يجب أن تتحقق للنجاح؟ ما المخاطر التي قد تؤثر على ذلك؟'
+              }
+              className="min-h-[80px]"
+            />
+          </div>
 
           {/* Order Index */}
           <div className="space-y-2">
