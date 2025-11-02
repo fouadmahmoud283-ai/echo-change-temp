@@ -4,8 +4,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Bot, Eye, Network, Workflow, Maximize2, Minimize2, Edit, Trash2 } from 'lucide-react';
+import { Plus, Bot, Eye, Network, Workflow, Maximize2, Minimize2, Edit, Trash2, Download, FileSpreadsheet, FileText } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useLogframe, LogframeItem } from '@/hooks/useLogframe';
 import { useIndicators } from '@/hooks/useIndicators';
 import LogframeForm from './LogframeForm';
@@ -13,6 +14,9 @@ import LogframeVisualizer from './LogframeVisualizer';
 import InteractiveLogframeVisualizer from './InteractiveLogframeVisualizer';
 import LogframeAccordionCard from './LogframeAccordionCard';
 import { toast } from '@/hooks/use-toast';
+import * as XLSX from 'xlsx';
+import html2canvas from 'html2canvas';
+import jsPDF from 'jspdf';
 
 interface ProjectLogframeProps {
   project: {
@@ -178,6 +182,202 @@ export default function ProjectLogframe({ project }: ProjectLogframeProps) {
       } as any);
       setIsEditing(false);
       setIsDialogOpen(true);
+    }
+  };
+
+  const handleExportMatrix = async (format: 'pdf' | 'excel') => {
+    if (format === 'excel') {
+      exportToExcel();
+    } else {
+      exportToPDF();
+    }
+  };
+
+  const exportToExcel = () => {
+    // Prepare data structure for Excel
+    const data: any[] = [];
+    
+    // Add header row
+    data.push([
+      language === 'en' ? 'Level' : 'المستوى',
+      language === 'en' ? 'Intervention Logic' : 'المنطق التدخلي',
+      language === 'en' ? 'Description' : 'الوصف',
+      language === 'en' ? 'Indicators' : 'المؤشرات',
+      language === 'en' ? 'Means of Verification' : 'وسائل التحقق',
+      language === 'en' ? 'Assumptions' : 'الافتراضات'
+    ]);
+
+    // Add empty row for spacing
+    data.push([]);
+
+    // Recursive function to add items hierarchically
+    const addItemToData = (item: any, level: number = 0) => {
+      const indent = '  '.repeat(level);
+      const indicator = getLinkedIndicator(item.linked_indicator_id);
+      
+      data.push([
+        getTypeLabel(item.type),
+        indent + item.name,
+        item.description || '',
+        indicator?.name || '',
+        item.means_of_verification || '',
+        item.assumptions || ''
+      ]);
+
+      // Add children recursively
+      if (item.children && item.children.length > 0) {
+        item.children.forEach((child: any) => addItemToData(child, level + 1));
+      }
+    };
+
+    // Add all hierarchy items
+    hierarchyData.forEach((goal: any) => {
+      addItemToData(goal, 0);
+    });
+
+    // Create worksheet
+    const ws = XLSX.utils.aoa_to_sheet(data);
+    
+    // Set column widths
+    ws['!cols'] = [
+      { wch: 12 },  // Level
+      { wch: 35 },  // Intervention Logic
+      { wch: 40 },  // Description
+      { wch: 25 },  // Indicators
+      { wch: 30 },  // Means of Verification
+      { wch: 30 }   // Assumptions
+    ];
+
+    // Create workbook
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Logframe Matrix');
+
+    // Add project info sheet
+    const projectInfo = [
+      [language === 'en' ? 'Project Name' : 'اسم المشروع', project.name],
+      [language === 'en' ? 'Export Date' : 'تاريخ التصدير', new Date().toLocaleString()],
+      [],
+      [language === 'en' ? 'Summary' : 'ملخص'],
+      [language === 'en' ? 'Goals' : 'الأهداف', logframeItems.filter(i => i.type === 'Goal').length],
+      [language === 'en' ? 'Outcomes' : 'النتائج', logframeItems.filter(i => i.type === 'Outcome').length],
+      [language === 'en' ? 'Outputs' : 'المخرجات', logframeItems.filter(i => i.type === 'Output').length],
+      [language === 'en' ? 'Activities' : 'الأنشطة', logframeItems.filter(i => i.type === 'Activity').length]
+    ];
+
+    const infoWs = XLSX.utils.aoa_to_sheet(projectInfo);
+    infoWs['!cols'] = [{ wch: 25 }, { wch: 40 }];
+    XLSX.utils.book_append_sheet(wb, infoWs, 'Project Info');
+
+    // Export file
+    XLSX.writeFile(wb, `${project.name}_Logframe_Matrix_${Date.now()}.xlsx`);
+    
+    toast({
+      title: language === 'en' ? 'Export Successful' : 'تم التصدير بنجاح',
+      description: language === 'en' 
+        ? 'Logframe matrix has been exported to Excel' 
+        : 'تم تصدير مصفوفة الإطار المنطقي إلى Excel'
+    });
+  };
+
+  const exportToPDF = async () => {
+    toast({
+      title: language === 'en' ? 'Generating PDF...' : 'جاري إنشاء PDF...',
+      description: language === 'en' ? 'Please wait' : 'يرجى الانتظار'
+    });
+
+    try {
+      // Find the table element
+      const tableElement = document.querySelector('.logframe-matrix-table') as HTMLElement;
+      
+      if (!tableElement) {
+        throw new Error('Table not found');
+      }
+
+      // Temporarily remove the actions column for cleaner PDF
+      const actionCells = tableElement.querySelectorAll('td:last-child, th:last-child');
+      actionCells.forEach(cell => {
+        (cell as HTMLElement).style.display = 'none';
+      });
+
+      // Convert table to canvas
+      const canvas = await html2canvas(tableElement, {
+        scale: 2,
+        useCORS: true,
+        logging: false,
+        backgroundColor: '#ffffff'
+      });
+
+      // Restore action cells
+      actionCells.forEach(cell => {
+        (cell as HTMLElement).style.display = '';
+      });
+
+      // Create PDF
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF({
+        orientation: 'landscape',
+        unit: 'mm',
+        format: 'a4'
+      });
+
+      // Add title
+      pdf.setFontSize(16);
+      pdf.text(
+        `${project.name} - ${language === 'en' ? 'Logframe Matrix' : 'مصفوفة الإطار المنطقي'}`,
+        10,
+        10
+      );
+
+      // Calculate image dimensions
+      const imgWidth = 277; // A4 landscape width minus margins
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      let heightLeft = imgHeight;
+      let position = 20;
+
+      // Add image to PDF (with pagination if needed)
+      pdf.addImage(imgData, 'PNG', 10, position, imgWidth, imgHeight);
+      heightLeft -= 180; // A4 landscape height minus margins
+
+      // Add more pages if needed
+      while (heightLeft > 0) {
+        position = heightLeft - imgHeight + 20;
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', 10, position, imgWidth, imgHeight);
+        heightLeft -= 180;
+      }
+
+      // Add footer
+      const pageCount = pdf.getNumberOfPages();
+      for (let i = 1; i <= pageCount; i++) {
+        pdf.setPage(i);
+        pdf.setFontSize(10);
+        pdf.text(
+          `${language === 'en' ? 'Page' : 'صفحة'} ${i} ${language === 'en' ? 'of' : 'من'} ${pageCount}`,
+          pdf.internal.pageSize.getWidth() / 2,
+          pdf.internal.pageSize.getHeight() - 10,
+          { align: 'center' }
+        );
+      }
+
+      // Save PDF
+      pdf.save(`${project.name}_Logframe_Matrix_${Date.now()}.pdf`);
+
+      toast({
+        title: language === 'en' ? 'Export Successful' : 'تم التصدير بنجاح',
+        description: language === 'en' 
+          ? 'Logframe matrix has been exported to PDF' 
+          : 'تم تصدير مصفوفة الإطار المنطقي إلى PDF'
+      });
+
+    } catch (error) {
+      console.error('PDF export error:', error);
+      toast({
+        title: language === 'en' ? 'Export Failed' : 'فشل التصدير',
+        description: language === 'en' 
+          ? 'Failed to export PDF. Please try again.' 
+          : 'فشل تصدير PDF. يرجى المحاولة مرة أخرى.',
+        variant: 'destructive'
+      });
     }
   };
 
@@ -372,12 +572,30 @@ export default function ProjectLogframe({ project }: ProjectLogframeProps) {
         </div>
       ) : (
         <Card>
-          <CardHeader>
+          <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>{language === 'en' ? 'Logframe Matrix' : 'مصفوفة الإطار المنطقي'}</CardTitle>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm">
+                  <Download className="h-4 w-4 mr-2" />
+                  {language === 'en' ? 'Export' : 'تصدير'}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem onClick={() => handleExportMatrix('pdf')}>
+                  <FileText className="h-4 w-4 mr-2 text-red-600" />
+                  {language === 'en' ? 'Export as PDF' : 'تصدير كـ PDF'}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleExportMatrix('excel')}>
+                  <FileSpreadsheet className="h-4 w-4 mr-2 text-green-600" />
+                  {language === 'en' ? 'Export as Excel' : 'تصدير كـ Excel'}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </CardHeader>
           <CardContent>
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse border border-gray-300">
+              <table className="logframe-matrix-table w-full border-collapse border border-gray-300">
                 <thead>
                   <tr className="bg-muted">
                     <th className="border border-gray-300 p-3 text-left">
