@@ -14,7 +14,7 @@ import type { Database } from '@/integrations/supabase/types';
 
 type Project = Database['public']['Tables']['projects']['Row'];
 
-type SortField = 'name' | 'startDate' | 'endDate' | 'status' | 'budget';
+type SortField = 'name' | 'startDate' | 'endDate' | 'status';
 type SortDirection = 'asc' | 'desc';
 
 export default function ProjectsTable() {
@@ -84,9 +84,6 @@ export default function ProjectsTable() {
       } else if (sortField === 'status') {
         aValue = a.status;
         bValue = b.status;
-      } else if (sortField === 'budget') {
-        aValue = a.budget || 0;
-        bValue = b.budget || 0;
       }
 
       if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1;
@@ -171,9 +168,6 @@ export default function ProjectsTable() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-24">
-                  {language === 'en' ? 'ID' : 'المعرف'}
-                </TableHead>
                 <TableHead>
                   <Button
                     variant="ghost"
@@ -218,17 +212,6 @@ export default function ProjectsTable() {
                   </Button>
                 </TableHead>
                  <TableHead>{language === 'en' ? 'Location' : 'الموقع'}</TableHead>
-                 <TableHead>{language === 'en' ? 'SDGs' : 'أهداف التنمية المستدامة'}</TableHead>
-                <TableHead>
-                  <Button
-                    variant="ghost"
-                    onClick={() => handleSort('budget')}
-                    className="h-auto p-0 font-semibold hover:bg-transparent"
-                  >
-                    {language === 'en' ? 'Budget' : 'الميزانية'}
-                    <ArrowUpDown className="ml-2 h-4 w-4" />
-                  </Button>
-                </TableHead>
                 <TableHead>{language === 'en' ? 'Actions' : 'الإجراءات'}</TableHead>
               </TableRow>
             </TableHeader>
@@ -237,27 +220,24 @@ export default function ProjectsTable() {
                 // Loading skeleton
                 Array.from({ length: itemsPerPage }).map((_, index) => (
                   <TableRow key={index}>
-                    <TableCell><Skeleton className="h-4 w-20" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-40" /></TableCell>
                     <TableCell><Skeleton className="h-6 w-20" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-32" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-24" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-24" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-32" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-16" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-24" /></TableCell>
                     <TableCell><Skeleton className="h-8 w-24" /></TableCell>
                   </TableRow>
                 ))
               ) : error ? (
                 <TableRow>
-                  <TableCell colSpan={10} className="text-center text-red-500 py-8">
+                  <TableCell colSpan={7} className="text-center text-red-500 py-8">
                     {language === 'en' ? 'Error loading projects' : 'خطأ في تحميل المشاريع'}: {error.message}
                   </TableCell>
                 </TableRow>
               ) : paginatedProjects.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={10} className="text-center text-muted-foreground py-8">
+                  <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
                     {language === 'en' ? 'No projects found' : 'لم يتم العثور على مشاريع'}
                   </TableCell>
                 </TableRow>
@@ -266,7 +246,6 @@ export default function ProjectsTable() {
                   const statusLabel = getStatusLabel(project.status || 'planning');
                   return (
                     <TableRow key={project.id} className="hover:bg-muted/50">
-                      <TableCell className="font-mono text-sm">{project.id.slice(0, 8)}...</TableCell>
                       <TableCell className="font-medium">{project.name}</TableCell>
                       <TableCell>
                         <Badge className={getStatusColor(project.status || 'planning')}>
@@ -283,16 +262,6 @@ export default function ProjectsTable() {
                             `${(project.location as any)?.city || ''}, ${(project.location as any)?.country || ''}`.replace(/^,\s*/, '').replace(/,\s*$/, '') || 'N/A'
                           ) : 'N/A'
                         }
-                      </TableCell>
-                      <TableCell>
-                        {project.sdgs && project.sdgs.length > 0 ? (
-                          <span className="text-sm">
-                            {project.sdgs.slice(0, 2).join(', ')}{project.sdgs.length > 2 && '...'}
-                          </span>
-                        ) : 'N/A'}
-                      </TableCell>
-                      <TableCell>
-                        {project.budget ? formatCurrency(Number(project.budget), project.currency || 'USD') : 'N/A'}
                       </TableCell>
                       <TableCell>
                         <Button asChild size="sm" variant="outline">
