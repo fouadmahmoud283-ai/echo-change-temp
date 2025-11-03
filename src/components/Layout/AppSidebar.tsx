@@ -18,6 +18,7 @@ import { NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useSystemAdmin } from "@/hooks/useSystemAdmin";
+import { cn } from "@/lib/utils";
 import {
   Sidebar,
   SidebarContent,
@@ -48,6 +49,7 @@ export function AppSidebar() {
   const currentPath = location.pathname;
 
   const isActive = (path: string) => currentPath === path;
+  const isSystemAdminSectionActive = () => currentPath.startsWith('/system-admin');
   const getNavCls = ({ isActive }: { isActive: boolean }) =>
     isActive ? "bg-muted text-primary font-medium" : "hover:bg-muted/50";
 
@@ -59,7 +61,7 @@ export function AppSidebar() {
     <Sidebar side={isRTL ? "right" : "left"}>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel className="text-primary font-bold text-lg flex items-center gap-2">
+          <SidebarGroupLabel className="text-primary font-bold text-lg flex items-center gap-2 mb-4">
             {open && (
               <>
                 <img src={InlabLogo} alt="Inpakt Logo" className="h-6 w-6" />
@@ -91,7 +93,12 @@ export function AppSidebar() {
         {/* System Admin Section */}
         {isSystemAdmin && (
           <SidebarGroup>
-            <SidebarGroupLabel className="text-primary font-medium">
+            <SidebarGroupLabel 
+              className={cn(
+                "text-primary font-medium",
+                isSystemAdminSectionActive() && "bg-muted/50 rounded-md"
+              )}
+            >
               {open && (language === 'en' ? 'System Admin' : 'إدارة النظام')}
             </SidebarGroupLabel>
             <SidebarGroupContent>
