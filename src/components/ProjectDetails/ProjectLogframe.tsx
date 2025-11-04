@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Bot, Eye, Network, Workflow, Maximize2, Minimize2, Edit, Trash2, Download, FileSpreadsheet, FileText } from 'lucide-react';
+import { Plus, Bot, Eye, Network, Workflow, Maximize2, Minimize2, Edit, Trash2, Download, FileSpreadsheet, FileText, Sparkles } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useLogframe, LogframeItem } from '@/hooks/useLogframe';
@@ -12,6 +12,7 @@ import { useIndicators } from '@/hooks/useIndicators';
 import LogframeForm from './LogframeForm';
 import LogframeVisualizer from './LogframeVisualizer';
 import InteractiveLogframeVisualizer from './InteractiveLogframeVisualizer';
+import D3LogframeTree from './D3LogframeTree';
 import LogframeAccordionCard from './LogframeAccordionCard';
 import { toast } from '@/hooks/use-toast';
 import * as XLSX from 'xlsx';
@@ -41,7 +42,7 @@ export default function ProjectLogframe({ project }: ProjectLogframeProps) {
   const [selectedItem, setSelectedItem] = useState<LogframeItem | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  const [viewMode, setViewMode] = useState<'tree' | 'table' | 'visualizer'>('tree');
+  const [viewMode, setViewMode] = useState<'tree' | 'table' | 'visualizer' | 'd3tree'>('tree');
   const [showAIDialog, setShowAIDialog] = useState(false);
   const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set());
 
@@ -488,6 +489,23 @@ export default function ProjectLogframe({ project }: ProjectLogframeProps) {
             </Tooltip>
           </TooltipProvider>
           
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button 
+                  variant={viewMode === 'd3tree' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setViewMode('d3tree')}
+                >
+                  <Sparkles className="h-4 w-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>{language === 'en' ? 'Professional Tree View' : 'عرض الشجرة الاحترافي'}</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+          
           <Button variant="outline" size="sm" onClick={() => setShowAIDialog(true)}>
             <Bot className="h-4 w-4 mr-2" />
             {language === 'en' ? 'AI Suggestions' : 'اقتراحات الذكاء الاصطناعي'}
@@ -547,6 +565,11 @@ export default function ProjectLogframe({ project }: ProjectLogframeProps) {
             </div>
           </CardContent>
         </Card>
+      ) : viewMode === 'd3tree' ? (
+        <D3LogframeTree 
+          logframeItems={logframeItems}
+          indicators={indicators as any}
+        />
       ) : viewMode === 'visualizer' ? (
         <InteractiveLogframeVisualizer 
           logframeItems={logframeItems}
