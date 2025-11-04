@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Plus, Edit, Trash2, GripVertical, Eye, Save, Sparkles, ChevronDown, ChevronUp, Settings, BookOpen, Layers } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useSurvey } from '@/hooks/useSurveys';
 import { SurveyQuestion, CreateQuestionData, questionTypeNeedsOptions, QuestionType, getQuestionTypeLabel as getTypeLabel, ValidationRules, ConditionalLogic, getQuestionTypeCategory, SurveySettings as SurveySettingsType, SurveySection } from '@/types/survey';
 import { ValidationRulesBuilder } from './ValidationRulesBuilder';
@@ -121,22 +122,36 @@ export default function SurveyBuilder({ surveyId }: SurveyBuilderProps) {
           </Badge>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setShowQuestionLibrary(true)}>
-            <BookOpen className="h-4 w-4 mr-2" />
-            {language === 'en' ? 'Question Library' : 'مكتبة الأسئلة'}
-          </Button>
-          <Button variant="outline" onClick={() => setShowSettings(true)}>
-            <Settings className="h-4 w-4 mr-2" />
-            {language === 'en' ? 'Settings' : 'الإعدادات'}
-          </Button>
-          <Button variant="outline" onClick={() => setShowPreview(true)}>
-            <Eye className="h-4 w-4 mr-2" />
-            {language === 'en' ? 'Preview' : 'معاينة'}
-          </Button>
-          <Button>
-            <Save className="h-4 w-4 mr-2" />
-            {language === 'en' ? 'Save & Publish' : 'حفظ ونشر'}
-          </Button>
+          <TooltipProvider>
+            <Button variant="outline" onClick={() => setShowQuestionLibrary(true)}>
+              <BookOpen className="h-4 w-4 mr-2" />
+              {language === 'en' ? 'Question Library' : 'مكتبة الأسئلة'}
+            </Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="outline" size="icon" onClick={() => setShowSettings(true)}>
+                  <Settings className="h-4 w-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>{language === 'en' ? 'Settings' : 'الإعدادات'}</p>
+              </TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="outline" size="icon" onClick={() => setShowPreview(true)}>
+                  <Eye className="h-4 w-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>{language === 'en' ? 'Preview' : 'معاينة'}</p>
+              </TooltipContent>
+            </Tooltip>
+            <Button>
+              <Save className="h-4 w-4 mr-2" />
+              {language === 'en' ? 'Save & Publish' : 'حفظ ونشر'}
+            </Button>
+          </TooltipProvider>
         </div>
       </div>
 
