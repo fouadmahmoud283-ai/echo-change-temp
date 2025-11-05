@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useMemo } from 'react';
+import { useState, useRef, useCallback, useMemo, useEffect } from 'react';
 import Tree from 'react-d3-tree';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -57,6 +57,11 @@ export default function D3LogframeTree({
       });
     }
   }, [orientation]);
+
+  // Center tree on mount and orientation change
+  useEffect(() => {
+    centerTree();
+  }, [centerTree]);
 
   // Zoom controls
   const handleZoomIn = () => setZoom(prev => Math.min(prev + 0.2, 2));
@@ -301,11 +306,6 @@ export default function D3LogframeTree({
             }}
             enableLegacyTransitions={true}
             transitionDuration={500}
-            onUpdate={(e) => {
-              if (e) {
-                centerTree();
-              }
-            }}
           />
         ) : (
           <div className="flex items-center justify-center h-full text-muted-foreground">
