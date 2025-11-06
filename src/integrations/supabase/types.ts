@@ -214,15 +214,98 @@ export type Database = {
           },
         ]
       }
+      indicator_calculation_history: {
+        Row: {
+          calculated_at: string
+          calculation_method: string | null
+          contributing_responses: Json | null
+          id: string
+          indicator_id: string
+          new_value: string | null
+          previous_value: string | null
+          triggered_by: string | null
+        }
+        Insert: {
+          calculated_at?: string
+          calculation_method?: string | null
+          contributing_responses?: Json | null
+          id?: string
+          indicator_id: string
+          new_value?: string | null
+          previous_value?: string | null
+          triggered_by?: string | null
+        }
+        Update: {
+          calculated_at?: string
+          calculation_method?: string | null
+          contributing_responses?: Json | null
+          id?: string
+          indicator_id?: string
+          new_value?: string | null
+          previous_value?: string | null
+          triggered_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "indicator_calculation_history_indicator_id_fkey"
+            columns: ["indicator_id"]
+            isOneToOne: false
+            referencedRelation: "indicators"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      indicator_question_links: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          indicator_id: string
+          question_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          indicator_id: string
+          question_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          indicator_id?: string
+          question_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "indicator_question_links_indicator_id_fkey"
+            columns: ["indicator_id"]
+            isOneToOne: false
+            referencedRelation: "indicators"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "indicator_question_links_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "survey_questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       indicators: {
         Row: {
           actual_value: string | null
+          auto_calculate: boolean | null
+          calculation_source: string | null
           calculation_type: string | null
           created_at: string
           description: string | null
           esg_indicator: string | null
           id: string
           iris_indicator: string | null
+          last_calculated_at: string | null
           name: string
           project_id: string | null
           sdg_indicator: string | null
@@ -234,12 +317,15 @@ export type Database = {
         }
         Insert: {
           actual_value?: string | null
+          auto_calculate?: boolean | null
+          calculation_source?: string | null
           calculation_type?: string | null
           created_at?: string
           description?: string | null
           esg_indicator?: string | null
           id?: string
           iris_indicator?: string | null
+          last_calculated_at?: string | null
           name: string
           project_id?: string | null
           sdg_indicator?: string | null
@@ -251,12 +337,15 @@ export type Database = {
         }
         Update: {
           actual_value?: string | null
+          auto_calculate?: boolean | null
+          calculation_source?: string | null
           calculation_type?: string | null
           created_at?: string
           description?: string | null
           esg_indicator?: string | null
           id?: string
           iris_indicator?: string | null
+          last_calculated_at?: string | null
           name?: string
           project_id?: string | null
           sdg_indicator?: string | null
@@ -1330,6 +1419,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      calculate_indicator_from_surveys: {
+        Args: { p_indicator_id: string }
+        Returns: undefined
+      }
       delete_logframe_cascade: {
         Args: { logframe_id: string }
         Returns: undefined
