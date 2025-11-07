@@ -426,6 +426,7 @@ export default function ProjectIndicators({ project }: ProjectIndicatorsProps) {
         indicator={selectedIndicator}
         onSave={handleSave}
         isLoading={createIndicator.isPending || updateIndicator.isPending}
+        projectId={project.id}
       />
 
       {/* Delete Confirmation Dialog */}

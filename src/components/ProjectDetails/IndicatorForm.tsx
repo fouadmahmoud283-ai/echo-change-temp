@@ -3,14 +3,19 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useIndicatorCalculation } from '@/hooks/useIndicatorCalculation';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
 import { Indicator } from '@/hooks/useIndicators';
+import { Calculator, Link as LinkIcon, X, RefreshCw } from 'lucide-react';
 
 const indicatorSchema = z.object({
   name: z.string().min(1, 'Indicator name is required').max(255, 'Name must be less than 255 characters'),
@@ -40,6 +45,7 @@ interface IndicatorFormProps {
   indicator?: Indicator | null;
   onSave: (data: IndicatorFormData) => void;
   isLoading?: boolean;
+  projectId: string;
 }
 
 export default function IndicatorForm({ 
@@ -47,10 +53,47 @@ export default function IndicatorForm({
   onOpenChange, 
   indicator, 
   onSave, 
-  isLoading = false 
+  isLoading = false,
+  projectId
 }: IndicatorFormProps) {
   const { language } = useLanguage();
   const isEditing = !!indicator;
+  const [selectedQuestionId, setSelectedQuestionId] = useState<string>('');
+
+  // Fetch available survey questions for this project
+  const { data: availableQuestions = [] } = useQuery({
+    queryKey: ['project-survey-questions', projectId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('survey_questions')
+        .select(`
+          id,
+          question_text,
+          question_type,
+          survey_id,
+          surveys!inner (
+            id,
+            title,
+            project_id
+          )
+        `)
+        .eq('surveys.project_id', projectId);
+
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: open && !!projectId,
+  });
+
+  // Use the indicator calculation hook
+  const {
+    linkedQuestions,
+    isLoadingLinks,
+    linkIndicatorToQuestion,
+    unlinkIndicatorFromQuestion,
+    triggerCalculation,
+    calculationHistory,
+  } = useIndicatorCalculation(indicator?.id);
 
   const form = useForm<IndicatorFormData>({
     resolver: zodResolver(indicatorSchema),
@@ -95,8 +138,31 @@ export default function IndicatorForm({
 
   const handleClose = () => {
     form.reset();
+    setSelectedQuestionId('');
     onOpenChange(false);
   };
+
+  const handleLinkQuestion = () => {
+    if (selectedQuestionId && indicator?.id) {
+      linkIndicatorToQuestion.mutate({ questionId: selectedQuestionId });
+      setSelectedQuestionId('');
+    }
+  };
+
+  const handleUnlinkQuestion = (linkId: string) => {
+    unlinkIndicatorFromQuestion.mutate({ linkId });
+  };
+
+  const handleTriggerCalculation = () => {
+    if (indicator?.id) {
+      triggerCalculation.mutate();
+    }
+  };
+
+  // Filter out already linked questions
+  const unlinkedQuestions = availableQuestions.filter(
+    (q: any) => !linkedQuestions.some((lq: any) => lq.question_id === q.id)
+  );
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -377,6 +443,136 @@ export default function IndicatorForm({
                 </FormItem>
               )}
             />
+
+            {/* Survey Question Linking Section - Only shown when editing */}
+            {isEditing && indicator?.id && (
+              <>
+                <Separator className="my-6" />
+                
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-lg font-semibold flex items-center gap-2">
+                        <LinkIcon className="h-5 w-5" />
+                        {language === 'en' ? 'Link to Survey Questions' : 'ربط بأسئلة المسح'}
+                      </h3>
+                      <p className="text-sm text-muted-foreground">
+                        {language === 'en' 
+                          ? 'Link survey questions to automatically calculate this indicator'
+                          : 'ربط أسئلة المسح لحساب هذا المؤشر تلقائياً'
+                        }
+                      </p>
+                    </div>
+                    {linkedQuestions.length > 0 && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleTriggerCalculation}
+                        disabled={triggerCalculation.isPending}
+                      >
+                        <Calculator className="h-4 w-4 mr-2" />
+                        {triggerCalculation.isPending 
+                          ? (language === 'en' ? 'Calculating...' : 'جاري الحساب...')
+                          : (language === 'en' ? 'Calculate Now' : 'احسب الآن')
+                        }
+                      </Button>
+                    )}
+                  </div>
+
+                  {/* Display Linked Questions */}
+                  {linkedQuestions.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-sm font-medium">
+                        {language === 'en' ? 'Linked Questions:' : 'الأسئلة المربوطة:'}
+                      </p>
+                      <div className="space-y-2">
+                        {linkedQuestions.map((link: any) => (
+                          <div
+                            key={link.id}
+                            className="flex items-center justify-between p-3 border rounded-lg bg-muted/50"
+                          >
+                            <div className="flex-1">
+                              <p className="font-medium text-sm">
+                                {link.survey_questions?.question_text}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {language === 'en' ? 'Survey:' : 'المسح:'} {link.survey_questions?.surveys?.title}
+                                {' '}<Badge variant="outline" className="ml-2">{link.survey_questions?.question_type}</Badge>
+                              </p>
+                            </div>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleUnlinkQuestion(link.id)}
+                              disabled={unlinkIndicatorFromQuestion.isPending}
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Add New Question Link */}
+                  {unlinkedQuestions.length > 0 && (
+                    <div className="flex gap-2">
+                      <Select value={selectedQuestionId} onValueChange={setSelectedQuestionId}>
+                        <SelectTrigger className="flex-1">
+                          <SelectValue placeholder={language === 'en' ? 'Select a question to link' : 'اختر سؤالاً للربط'} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {unlinkedQuestions.map((question: any) => (
+                            <SelectItem key={question.id} value={question.id}>
+                              {question.surveys?.title} - {question.question_text}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Button
+                        type="button"
+                        onClick={handleLinkQuestion}
+                        disabled={!selectedQuestionId || linkIndicatorToQuestion.isPending}
+                      >
+                        <LinkIcon className="h-4 w-4 mr-2" />
+                        {language === 'en' ? 'Link' : 'ربط'}
+                      </Button>
+                    </div>
+                  )}
+
+                  {linkedQuestions.length === 0 && unlinkedQuestions.length === 0 && (
+                    <p className="text-sm text-muted-foreground text-center py-4">
+                      {language === 'en' 
+                        ? 'No survey questions available in this project.'
+                        : 'لا توجد أسئلة مسح متاحة في هذا المشروع.'
+                      }
+                    </p>
+                  )}
+
+                  {/* Calculation History */}
+                  {calculationHistory.length > 0 && (
+                    <div className="mt-4 space-y-2">
+                      <p className="text-sm font-medium flex items-center gap-2">
+                        <RefreshCw className="h-4 w-4" />
+                        {language === 'en' ? 'Recent Calculations:' : 'الحسابات الأخيرة:'}
+                      </p>
+                      <div className="space-y-1 max-h-32 overflow-y-auto">
+                        {calculationHistory.slice(0, 5).map((calc: any) => (
+                          <div key={calc.id} className="text-xs p-2 bg-muted/30 rounded">
+                            <span className="font-medium">{calc.new_value}</span>
+                            {' '}<span className="text-muted-foreground">
+                              ({new Date(calc.calculated_at).toLocaleDateString()})
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
 
             <DialogFooter>
               <Button
