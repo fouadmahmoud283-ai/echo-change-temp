@@ -20,6 +20,9 @@ export interface Indicator {
   sdg_indicator?: string;
   iris_indicator?: string;
   esg_indicator?: string;
+  auto_calculate?: boolean;
+  last_calculated_at?: string;
+  calculation_source?: string;
 }
 
 export const useIndicators = (projectId: string) => {
@@ -48,7 +51,7 @@ export const useIndicators = (projectId: string) => {
   const createIndicator = useMutation({
     mutationFn: async (newIndicator: Omit<Indicator, 'id' | 'created_at' | 'updated_at'>) => {
       // Extract only the fields that exist in the database
-      const { source_library, calculation_type, ...dbFields } = newIndicator;
+      const { source_library, calculation_type, auto_calculate, ...dbFields } = newIndicator;
       
       const insertData: any = {
         ...dbFields,
@@ -58,6 +61,7 @@ export const useIndicators = (projectId: string) => {
       // Add new fields if they exist in the database schema
       if (source_library) insertData.source_library = source_library;
       if (calculation_type) insertData.calculation_type = calculation_type;
+      if (auto_calculate !== undefined) insertData.auto_calculate = auto_calculate;
 
       const { data, error } = await supabase
         .from('indicators')
@@ -85,13 +89,14 @@ export const useIndicators = (projectId: string) => {
   });
 
   const updateIndicator = useMutation({
-    mutationFn: async ({ id, source_library, calculation_type, ...updates }: Partial<Indicator> & { id: string }) => {
+    mutationFn: async ({ id, source_library, calculation_type, auto_calculate, ...updates }: Partial<Indicator> & { id: string }) => {
       // Create update object with only database fields
       const updateData: any = { ...updates };
       
       // Add new fields if they exist in the database schema
       if (source_library) updateData.source_library = source_library;
       if (calculation_type) updateData.calculation_type = calculation_type;
+      if (auto_calculate !== undefined) updateData.auto_calculate = auto_calculate;
 
       const { data, error } = await supabase
         .from('indicators')

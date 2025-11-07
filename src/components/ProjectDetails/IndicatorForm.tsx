@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { Switch } from '@/components/ui/switch';
 import { Indicator } from '@/hooks/useIndicators';
 import { Calculator, Link as LinkIcon, X, RefreshCw } from 'lucide-react';
 
@@ -35,6 +36,7 @@ const indicatorSchema = z.object({
   sdg_indicator: z.string().optional().default(''),
   iris_indicator: z.string().optional().default(''),
   esg_indicator: z.string().optional().default(''),
+  auto_calculate: z.boolean().optional().default(false),
 });
 
 type IndicatorFormData = z.infer<typeof indicatorSchema>;
@@ -109,6 +111,7 @@ export default function IndicatorForm({
       sdg_indicator: '',
       iris_indicator: '',
       esg_indicator: '',
+      auto_calculate: false,
     },
   });
 
@@ -126,6 +129,7 @@ export default function IndicatorForm({
         sdg_indicator: indicator.sdg_indicator || '',
         iris_indicator: indicator.iris_indicator || '',
         esg_indicator: indicator.esg_indicator || '',
+        auto_calculate: indicator.auto_calculate || false,
       });
     } else if (!indicator && open) {
       form.reset();
@@ -479,6 +483,33 @@ export default function IndicatorForm({
                       </Button>
                     )}
                   </div>
+
+                  {/* Auto-Calculate Toggle */}
+                  <FormField
+                    control={form.control}
+                    name="auto_calculate"
+                    render={({ field }) => (
+                      <FormItem className="flex items-center justify-between p-4 border rounded-lg bg-muted/30">
+                        <div className="space-y-0.5">
+                          <FormLabel className="text-base">
+                            {language === 'en' ? 'Auto-Calculate' : 'الحساب التلقائي'}
+                          </FormLabel>
+                          <p className="text-sm text-muted-foreground">
+                            {language === 'en' 
+                              ? 'Automatically recalculate this indicator when new survey responses are submitted'
+                              : 'إعادة حساب هذا المؤشر تلقائياً عند إرسال استجابات مسح جديدة'
+                            }
+                          </p>
+                        </div>
+                        <FormControl>
+                          <Switch
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
 
                   {/* Display Linked Questions */}
                   {linkedQuestions.length > 0 && (
