@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Plus, Edit, Trash2, Target, TrendingUp, Bot, Search, Upload } from 'lucide-react';
+import { Plus, Edit, Trash2, Target, TrendingUp, Bot, Search, Upload, RefreshCw } from 'lucide-react';
 import { useIndicators, type Indicator } from '@/hooks/useIndicators';
 import IndicatorForm from './IndicatorForm';
 import BulkUploadIndicatorsDialog from './BulkUploadIndicatorsDialog';
@@ -338,7 +338,15 @@ export default function ProjectIndicators({ project }: ProjectIndicatorsProps) {
                       <TableRow key={indicator.id}>
                         <TableCell className="font-medium max-w-xs">
                           <div>
-                            <div className="font-medium">{indicator.name}</div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-medium">{indicator.name}</span>
+                              {indicator.auto_calculate && (
+                                <Badge variant="secondary" className="text-xs">
+                                  <RefreshCw className="h-3 w-3 mr-1" />
+                                  {language === 'en' ? 'Auto' : 'تلقائي'}
+                                </Badge>
+                              )}
+                            </div>
                             <div className="text-xs text-muted-foreground">
                               {language === 'en' ? 'Updated' : 'محدث'}: {new Date(indicator.updated_at).toLocaleDateString()}
                             </div>
