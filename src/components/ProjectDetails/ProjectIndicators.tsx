@@ -10,9 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Plus, Edit, Trash2, Target, TrendingUp, Bot, Search, Upload, RefreshCw, Filter } from 'lucide-react';
-import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
+import { Plus, Edit, Trash2, Target, TrendingUp, Bot, Search, Upload, RefreshCw } from 'lucide-react';
 import { useIndicators, type Indicator } from '@/hooks/useIndicators';
 import IndicatorForm from './IndicatorForm';
 import BulkUploadIndicatorsDialog from './BulkUploadIndicatorsDialog';
@@ -37,7 +35,6 @@ export default function ProjectIndicators({ project }: ProjectIndicatorsProps) {
   
   const [searchTerm, setSearchTerm] = useState('');
   const [sourceFilter, setSourceFilter] = useState<string>('all');
-  const [showOnlyAutoCalculate, setShowOnlyAutoCalculate] = useState(false);
   const [selectedIndicator, setSelectedIndicator] = useState<Indicator | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [showAIDialog, setShowAIDialog] = useState(false);
@@ -50,8 +47,7 @@ export default function ProjectIndicators({ project }: ProjectIndicatorsProps) {
                          (indicator.iris_indicator && indicator.iris_indicator.toLowerCase().includes(searchTerm.toLowerCase())) ||
                          (indicator.esg_indicator && indicator.esg_indicator.toLowerCase().includes(searchTerm.toLowerCase()));
     const matchesSource = sourceFilter === 'all' || (indicator as any).source_library === sourceFilter;
-    const matchesAutoCalculate = !showOnlyAutoCalculate || indicator.auto_calculate === true;
-    return matchesSearch && matchesSource && matchesAutoCalculate;
+    return matchesSearch && matchesSource;
   });
 
   const getProgressPercentage = (actual: string, target: string, type: string) => {
@@ -284,17 +280,6 @@ export default function ProjectIndicators({ project }: ProjectIndicatorsProps) {
               <SelectItem value="custom">{language === 'en' ? 'Custom' : 'مخصص'}</SelectItem>
             </SelectContent>
           </Select>
-          <div className="flex items-center space-x-2 px-3 py-2 border rounded-md bg-background">
-            <Filter className="h-4 w-4 text-muted-foreground" />
-            <Switch
-              id="auto-calculate-filter"
-              checked={showOnlyAutoCalculate}
-              onCheckedChange={setShowOnlyAutoCalculate}
-            />
-            <Label htmlFor="auto-calculate-filter" className="text-sm cursor-pointer">
-              {language === 'en' ? 'Auto-calculate only' : 'تلقائي فقط'}
-            </Label>
-          </div>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => setShowAIDialog(true)}>
