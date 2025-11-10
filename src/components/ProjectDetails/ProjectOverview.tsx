@@ -72,9 +72,20 @@ export default function ProjectOverview({ project }: ProjectOverviewProps) {
 
   const getLocationText = () => {
     if (typeof project.location === 'object' && project.location) {
-      return project.location.city || project.location.address || 'Location';
+      // Check if it's the new EgyptLocation format with governorates
+      if (project.location.governorates && Array.isArray(project.location.governorates)) {
+        const govs = project.location.governorates;
+        const names = govs.map((g: any) => language === 'en' ? g.governorate : g.governorateAr);
+        if (names.length === 0) return language === 'en' ? 'Not specified' : 'غير محدد';
+        if (names.length <= 3) return names.join(', ');
+        return language === 'en' 
+          ? `${names.slice(0, 2).join(', ')} (+${names.length - 2} more)`
+          : `${names.slice(0, 2).join(', ')} (+${names.length - 2} أخرى)`;
+      }
+      // Fallback for old location format
+      return project.location.city || project.location.address || (language === 'en' ? 'Location' : 'الموقع');
     }
-    return project.location || 'Not specified';
+    return language === 'en' ? 'Not specified' : 'غير محدد';
   };
 
   // Calculate project progress

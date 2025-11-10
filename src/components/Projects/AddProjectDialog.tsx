@@ -17,21 +17,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { Plus, CalendarIcon, Upload, X, MapPin } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
-import LocationSelector from './LocationSelector';
-
-interface Location {
-  latitude: number;
-  longitude: number;
-  address: string;
-  country: string;
-  region?: string;
-  city?: string;
-}
+import EgyptMultiLocationSelector, { EgyptLocation } from './EgyptMultiLocationSelector';
 
 interface ProjectFormData {
   name: string;
   description: string;
-  location: Location | null;
+  location: EgyptLocation | null;
   startDate: Date | null;
   endDate: Date | null;
   budget: string;
@@ -104,8 +95,16 @@ export default function AddProjectDialog({ children }: AddProjectDialogProps) {
       newErrors.name = language === 'en' ? 'Project name is required' : 'اسم المشروع مطلوب';
     }
 
-    if (!formData.location) {
-      newErrors.location = language === 'en' ? 'Location is required' : 'الموقع مطلوب';
+    if (!formData.location || formData.location.governorates.length === 0) {
+      newErrors.location = language === 'en' ? 'At least one location is required' : 'الموقع مطلوب (محافظة واحدة على الأقل)';
+    } else {
+      // Validate that each governorate has at least one city
+      const govWithoutCities = formData.location.governorates.find(g => g.cities.length === 0);
+      if (govWithoutCities) {
+        newErrors.location = language === 'en' 
+          ? `Please select at least one city for ${govWithoutCities.governorate}` 
+          : `يرجى اختيار مدينة واحدة على الأقل لـ ${govWithoutCities.governorateAr}`;
+      }
     }
 
     if (!formData.startDate) {
@@ -309,9 +308,9 @@ export default function AddProjectDialog({ children }: AddProjectDialogProps) {
           {/* Location */}
           <div className="space-y-2">
             <Label className="text-sm font-medium">
-              {language === 'en' ? 'Location' : 'الموقع'} *
+              {language === 'en' ? 'Project Locations (Egyptian Governorates)' : 'مواقع المشروع (المحافظات المصرية)'} *
             </Label>
-            <LocationSelector 
+            <EgyptMultiLocationSelector 
               value={formData.location} 
               onChange={(location) => setFormData(prev => ({ ...prev, location }))}
             >
@@ -320,15 +319,22 @@ export default function AddProjectDialog({ children }: AddProjectDialogProps) {
                   <div className="flex items-center space-x-2">
                     <MapPin className="h-4 w-4 text-muted-foreground" />
                     <span className="text-sm">
-                      {formData.location 
-                        ? formData.location.address 
-                        : (language === 'en' ? 'Click to select location' : 'انقر لتحديد الموقع')
+                      {formData.location && formData.location.governorates.length > 0
+                        ? (() => {
+                            const govs = formData.location.governorates;
+                            const names = govs.map(g => language === 'en' ? g.governorate : g.governorateAr);
+                            if (names.length <= 2) return names.join(', ');
+                            return language === 'en' 
+                              ? `${names[0]}, ${names[1]} (+${names.length - 2} more)`
+                              : `${names[0]}, ${names[1]} (+${names.length - 2} أخرى)`;
+                          })()
+                        : (language === 'en' ? 'Click to select locations' : 'انقر لتحديد المواقع')
                       }
                     </span>
                   </div>
                 </CardContent>
               </Card>
-            </LocationSelector>
+            </EgyptMultiLocationSelector>
             {errors.location && <p className="text-sm text-destructive">{errors.location}</p>}
           </div>
 

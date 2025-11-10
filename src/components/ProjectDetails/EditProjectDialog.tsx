@@ -26,15 +26,7 @@ import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { Checkbox } from '@/components/ui/checkbox';
-import LocationSelector from '@/components/Projects/LocationSelector';
-
-interface Location {
-  city?: string;
-  country?: string;
-  latitude?: number;
-  longitude?: number;
-  address?: string;
-}
+import EgyptMultiLocationSelector, { EgyptLocation } from '@/components/Projects/EgyptMultiLocationSelector';
 
 interface EditProjectDialogProps {
   open: boolean;
@@ -237,16 +229,26 @@ export default function EditProjectDialog({
 
           {/* Location */}
           <div className="space-y-2">
-            <Label>{language === 'en' ? 'Location' : 'الموقع'}</Label>
-            <LocationSelector
-              value={formData.location}
+            <Label>{language === 'en' ? 'Project Locations (Egyptian Governorates)' : 'مواقع المشروع (المحافظات المصرية)'}</Label>
+            <EgyptMultiLocationSelector
+              value={formData.location as EgyptLocation | null}
               onChange={(location) => setFormData({ ...formData, location })}
             >
               <Button variant="outline" className="w-full justify-start" type="button">
                 <MapPin className="mr-2 h-4 w-4" />
-                {formData.location?.address || (language === 'en' ? 'Select location' : 'اختر الموقع')}
+                {formData.location && (formData.location as any).governorates?.length > 0
+                  ? (() => {
+                      const govs = (formData.location as any).governorates;
+                      const names = govs.map((g: any) => language === 'en' ? g.governorate : g.governorateAr);
+                      if (names.length <= 2) return names.join(', ');
+                      return language === 'en' 
+                        ? `${names[0]}, ${names[1]} (+${names.length - 2} more)`
+                        : `${names[0]}, ${names[1]} (+${names.length - 2} أخرى)`;
+                    })()
+                  : (language === 'en' ? 'Select locations' : 'اختر المواقع')
+                }
               </Button>
-            </LocationSelector>
+            </EgyptMultiLocationSelector>
           </div>
 
           {/* Dates */}

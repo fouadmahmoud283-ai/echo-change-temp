@@ -259,7 +259,15 @@ export default function ProjectsTable() {
                         {project.location ? 
                           (typeof project.location === 'string' ? 
                             project.location : 
-                            `${(project.location as any)?.city || ''}, ${(project.location as any)?.country || ''}`.replace(/^,\s*/, '').replace(/,\s*$/, '') || 'N/A'
+                            (project.location as any)?.governorates?.length > 0 ?
+                              (() => {
+                                const govs = (project.location as any).governorates;
+                                const names = govs.map((g: any) => g.governorate);
+                                if (names.length === 1) return names[0];
+                                if (names.length === 2) return names.join(', ');
+                                return `${names[0]}, ${names[1]} (+${names.length - 2})`;
+                              })()
+                            : `${(project.location as any)?.city || ''}, ${(project.location as any)?.country || ''}`.replace(/^,\s*/, '').replace(/,\s*$/, '') || 'N/A'
                           ) : 'N/A'
                         }
                       </TableCell>
