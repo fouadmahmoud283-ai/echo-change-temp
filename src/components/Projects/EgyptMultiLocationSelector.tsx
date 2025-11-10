@@ -66,7 +66,7 @@ export default function EgyptMultiLocationSelector({ value, onChange, children }
   const [open, setOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGovernorates, setSelectedGovernorates] = useState<Map<string, Set<string>>>(
-    new Map(value?.governorates.map(g => [g.governorate, new Set(g.cities)]) || [])
+    new Map(value?.governorates?.map(g => [g.governorate, new Set(g.cities)]) || [])
   );
 
   const filteredGovernorates = useMemo(() => {
@@ -166,7 +166,7 @@ export default function EgyptMultiLocationSelector({ value, onChange, children }
   }, [selectedGovernorates]);
 
   const getLocationDisplay = () => {
-    if (!value || value.governorates.length === 0) {
+    if (!value || !value.governorates || value.governorates.length === 0) {
       return language === 'en' ? 'Select locations' : 'اختر المواقع';
     }
 
@@ -176,7 +176,7 @@ export default function EgyptMultiLocationSelector({ value, onChange, children }
     }
     return language === 'en' 
       ? `${govNames[0]}, ${govNames[1]} (+${govNames.length - 2} more)`
-      : `${govNames[0]}, ${govNames[1]} (+${govNames.length - 2} أخرى)`;
+      : `${govNames[0]}, ${govNames[1]} (+${govNames.length - 2} أخrى)`;
   };
 
   return (
