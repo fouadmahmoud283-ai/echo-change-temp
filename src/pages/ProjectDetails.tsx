@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, BarChart3, Users, Target, Workflow, UserCheck, FileText, Download, DollarSign } from 'lucide-react';
+import { ArrowLeft, BarChart3, Users, Target, Workflow, UserCheck, FileText, Download, DollarSign, TrendingUp } from 'lucide-react';
 
 // Import tab components
 import ProjectOverview from '@/components/ProjectDetails/ProjectOverview';
@@ -17,6 +17,7 @@ import ProjectTeam from '@/components/ProjectDetails/ProjectTeam';
 import ProjectSurveys from '@/components/ProjectDetails/ProjectSurveys';
 import ProjectReports from '@/components/ProjectDetails/ProjectReports';
 import ProjectFinancials from '@/components/ProjectDetails/ProjectFinancials';
+import ProjectCEA from '@/components/ProjectDetails/ProjectCEA';
 
 export default function ProjectDetails() {
   const { id } = useParams();
@@ -111,6 +112,12 @@ export default function ProjectDetails() {
       label: language === 'en' ? 'Reports' : 'التقارير',
       icon: Download,
       component: ProjectReports
+    },
+    {
+      id: 'cea',
+      label: language === 'en' ? 'CEA Analysis' : 'تحليل فعالية التكلفة',
+      icon: TrendingUp,
+      component: ProjectCEA
     }
   ];
 
@@ -139,7 +146,7 @@ export default function ProjectDetails() {
         <CardContent className="p-0">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <CardHeader className="pb-0">
-              <TabsList className="grid grid-cols-3 lg:grid-cols-8 w-full h-auto p-1">
+              <TabsList className="grid grid-cols-3 lg:grid-cols-9 w-full h-auto p-1">
                 {tabs.map(tab => {
                   const IconComponent = tab.icon;
                   return (

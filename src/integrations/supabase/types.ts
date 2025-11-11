@@ -117,6 +117,287 @@ export type Database = {
           },
         ]
       }
+      cea_analyses: {
+        Row: {
+          analysis_name: string
+          analysis_type: string
+          created_at: string
+          created_by: string | null
+          discount_rate: number | null
+          id: string
+          intervention_ids: Json
+          perspective: string
+          project_id: string
+          results: Json | null
+          sensitivity_analysis: Json | null
+          time_horizon: string
+          updated_at: string
+        }
+        Insert: {
+          analysis_name: string
+          analysis_type: string
+          created_at?: string
+          created_by?: string | null
+          discount_rate?: number | null
+          id?: string
+          intervention_ids?: Json
+          perspective?: string
+          project_id: string
+          results?: Json | null
+          sensitivity_analysis?: Json | null
+          time_horizon?: string
+          updated_at?: string
+        }
+        Update: {
+          analysis_name?: string
+          analysis_type?: string
+          created_at?: string
+          created_by?: string | null
+          discount_rate?: number | null
+          id?: string
+          intervention_ids?: Json
+          perspective?: string
+          project_id?: string
+          results?: Json | null
+          sensitivity_analysis?: Json | null
+          time_horizon?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cea_analyses_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cea_comparisons: {
+        Row: {
+          analysis_id: string
+          comparison_results: Json | null
+          created_at: string
+          icer: number | null
+          id: string
+          intervention_a_id: string
+          intervention_b_id: string
+          recommendation: string | null
+        }
+        Insert: {
+          analysis_id: string
+          comparison_results?: Json | null
+          created_at?: string
+          icer?: number | null
+          id?: string
+          intervention_a_id: string
+          intervention_b_id: string
+          recommendation?: string | null
+        }
+        Update: {
+          analysis_id?: string
+          comparison_results?: Json | null
+          created_at?: string
+          icer?: number | null
+          id?: string
+          intervention_a_id?: string
+          intervention_b_id?: string
+          recommendation?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cea_comparisons_analysis_id_fkey"
+            columns: ["analysis_id"]
+            isOneToOne: false
+            referencedRelation: "cea_analyses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cea_comparisons_intervention_a_id_fkey"
+            columns: ["intervention_a_id"]
+            isOneToOne: false
+            referencedRelation: "cea_interventions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cea_comparisons_intervention_b_id_fkey"
+            columns: ["intervention_b_id"]
+            isOneToOne: false
+            referencedRelation: "cea_interventions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cea_intervention_costs: {
+        Row: {
+          amount: number
+          cost_category: string
+          created_at: string
+          description: string | null
+          id: string
+          intervention_id: string
+          linked_expense_id: string | null
+          time_period: string
+        }
+        Insert: {
+          amount: number
+          cost_category: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          intervention_id: string
+          linked_expense_id?: string | null
+          time_period?: string
+        }
+        Update: {
+          amount?: number
+          cost_category?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          intervention_id?: string
+          linked_expense_id?: string | null
+          time_period?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cea_intervention_costs_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: false
+            referencedRelation: "cea_interventions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cea_intervention_costs_linked_expense_id_fkey"
+            columns: ["linked_expense_id"]
+            isOneToOne: false
+            referencedRelation: "financial_expenses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cea_intervention_outcomes: {
+        Row: {
+          actual_value: number | null
+          baseline_value: number | null
+          created_at: string
+          data_source: string | null
+          id: string
+          intervention_id: string
+          linked_indicator_id: string | null
+          measurement_date: string | null
+          outcome_measure: string
+          outcome_type: string
+          target_value: number | null
+          unit: string
+          updated_at: string
+        }
+        Insert: {
+          actual_value?: number | null
+          baseline_value?: number | null
+          created_at?: string
+          data_source?: string | null
+          id?: string
+          intervention_id: string
+          linked_indicator_id?: string | null
+          measurement_date?: string | null
+          outcome_measure: string
+          outcome_type: string
+          target_value?: number | null
+          unit: string
+          updated_at?: string
+        }
+        Update: {
+          actual_value?: number | null
+          baseline_value?: number | null
+          created_at?: string
+          data_source?: string | null
+          id?: string
+          intervention_id?: string
+          linked_indicator_id?: string | null
+          measurement_date?: string | null
+          outcome_measure?: string
+          outcome_type?: string
+          target_value?: number | null
+          unit?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cea_intervention_outcomes_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: false
+            referencedRelation: "cea_interventions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cea_intervention_outcomes_linked_indicator_id_fkey"
+            columns: ["linked_indicator_id"]
+            isOneToOne: false
+            referencedRelation: "indicators"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cea_interventions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          description_ar: string | null
+          end_date: string | null
+          id: string
+          intervention_type: string
+          name: string
+          name_ar: string | null
+          project_id: string
+          start_date: string | null
+          status: string
+          target_population: number | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          description_ar?: string | null
+          end_date?: string | null
+          id?: string
+          intervention_type: string
+          name: string
+          name_ar?: string | null
+          project_id: string
+          start_date?: string | null
+          status?: string
+          target_population?: number | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          description_ar?: string | null
+          end_date?: string | null
+          id?: string
+          intervention_type?: string
+          name?: string
+          name_ar?: string | null
+          project_id?: string
+          start_date?: string | null
+          status?: string
+          target_population?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cea_interventions_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       financial_expenses: {
         Row: {
           added_by: string | null
