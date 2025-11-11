@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { ceaTranslations } from '@/translations/cea';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
-import { ceaTranslations } from '@/translations/cea';
 import { useCEAInterventions } from '@/hooks/useCEAInterventions';
 import CEADashboard from './CEA/CEADashboard';
 import InterventionList from './CEA/InterventionList';
@@ -16,7 +16,7 @@ interface ProjectCEAProps {
 export default function ProjectCEA({ project }: ProjectCEAProps) {
   const { language } = useLanguage();
   const t = ceaTranslations[language];
-  const [formOpen, setFormOpen] = useState(false);
+  const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingIntervention, setEditingIntervention] = useState<CEAIntervention | undefined>();
 
   const {
@@ -29,56 +29,39 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
 
   const handleSubmit = (data: any) => {
     if (editingIntervention) {
-      updateIntervention.mutate(data, {
-        onSuccess: () => {
-          setFormOpen(false);
-          setEditingIntervention(undefined);
-        },
-      });
+      updateIntervention.mutate({ id: editingIntervention.id, ...data });
     } else {
-      createIntervention.mutate(
-        { ...data, project_id: project.id },
-        {
-          onSuccess: () => {
-            setFormOpen(false);
-          },
-        }
-      );
+      createIntervention.mutate(data);
     }
+    setIsFormOpen(false);
+    setEditingIntervention(undefined);
   };
 
   const handleEdit = (intervention: CEAIntervention) => {
     setEditingIntervention(intervention);
-    setFormOpen(true);
+    setIsFormOpen(true);
   };
 
   const handleDelete = (id: string) => {
     deleteIntervention.mutate(id);
   };
 
-  const handleOpenChange = (open: boolean) => {
-    setFormOpen(open);
-    if (!open) {
-      setEditingIntervention(undefined);
-    }
-  };
-
   if (isLoading) {
-    return <div className="text-center py-12">Loading...</div>;
+    return <div>Loading...</div>;
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold">{t.ceaAnalysis}</h2>
+          <h2 className="text-2xl font-bold">{t.cea}</h2>
           <p className="text-muted-foreground">
             {language === 'en'
-              ? 'Analyze and compare the cost-effectiveness of different interventions'
-              : 'تحليل ومقارنة فعالية التكلفة للتدخلات المختلفة'}
+              ? 'Compare costs and outcomes of different interventions to make informed decisions'
+              : 'قارن التكاليف والنتائج لمختلف التدخلات لاتخاذ قرارات مستنيرة'}
           </p>
         </div>
-        <Button onClick={() => setFormOpen(true)}>
+        <Button onClick={() => setIsFormOpen(true)}>
           <Plus className="h-4 w-4 mr-2" />
           {t.addIntervention}
         </Button>
@@ -86,8 +69,8 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
 
       <CEADashboard interventions={interventions || []} />
 
-      <div className="space-y-4">
-        <h3 className="text-lg font-semibold">{t.interventions}</h3>
+      <div>
+        <h3 className="text-lg font-semibold mb-4">{t.interventions}</h3>
         <InterventionList
           interventions={interventions || []}
           onEdit={handleEdit}
@@ -96,11 +79,14 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
       </div>
 
       <InterventionForm
-        open={formOpen}
-        onOpenChange={handleOpenChange}
+        open={isFormOpen}
+        onOpenChange={(open) => {
+          setIsFormOpen(open);
+          if (!open) setEditingIntervention(undefined);
+        }}
         intervention={editingIntervention}
+        projectId={project.id}
         onSubmit={handleSubmit}
-        isLoading={createIntervention.isPending || updateIntervention.isPending}
       />
     </div>
   );

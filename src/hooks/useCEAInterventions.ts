@@ -5,9 +5,10 @@ import { toast } from 'sonner';
 import type { CEAIntervention } from '@/types/cea';
 
 export const useCEAInterventions = (projectId: string) => {
-  const queryClient = useQueryClient();
   const { user } = useAuth();
+  const queryClient = useQueryClient();
 
+  // Fetch interventions
   const { data: interventions, isLoading, error } = useQuery({
     queryKey: ['cea-interventions', projectId],
     queryFn: async () => {
@@ -23,8 +24,9 @@ export const useCEAInterventions = (projectId: string) => {
     enabled: !!user && !!projectId,
   });
 
+  // Create intervention
   const createIntervention = useMutation({
-    mutationFn: async (intervention: Omit<CEAIntervention, 'id' | 'created_at' | 'updated_at' | 'created_by'>) => {
+    mutationFn: async (intervention: Omit<CEAIntervention, 'id' | 'created_at' | 'updated_at'>) => {
       const { data, error } = await supabase
         .from('cea_interventions')
         .insert([{
@@ -42,16 +44,16 @@ export const useCEAInterventions = (projectId: string) => {
       toast.success('Intervention created successfully');
     },
     onError: (error) => {
-      console.error('Error creating intervention:', error);
-      toast.error('Failed to create intervention');
+      toast.error('Failed to create intervention: ' + error.message);
     },
   });
 
+  // Update intervention
   const updateIntervention = useMutation({
-    mutationFn: async ({ id, ...intervention }: Partial<CEAIntervention> & { id: string }) => {
+    mutationFn: async ({ id, ...updates }: Partial<CEAIntervention> & { id: string }) => {
       const { data, error } = await supabase
         .from('cea_interventions')
-        .update(intervention)
+        .update(updates)
         .eq('id', id)
         .select()
         .single();
@@ -64,11 +66,11 @@ export const useCEAInterventions = (projectId: string) => {
       toast.success('Intervention updated successfully');
     },
     onError: (error) => {
-      console.error('Error updating intervention:', error);
-      toast.error('Failed to update intervention');
+      toast.error('Failed to update intervention: ' + error.message);
     },
   });
 
+  // Delete intervention
   const deleteIntervention = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
@@ -83,8 +85,7 @@ export const useCEAInterventions = (projectId: string) => {
       toast.success('Intervention deleted successfully');
     },
     onError: (error) => {
-      console.error('Error deleting intervention:', error);
-      toast.error('Failed to delete intervention');
+      toast.error('Failed to delete intervention: ' + error.message);
     },
   });
 

@@ -51,8 +51,8 @@ export interface CEAAnalysis {
   time_horizon: '1_year' | '5_years' | 'lifetime';
   discount_rate: number;
   perspective: 'societal' | 'healthcare' | 'organizational';
-  results?: any;
-  sensitivity_analysis?: any;
+  results: Record<string, any>;
+  sensitivity_analysis: Record<string, any>;
   created_by?: string;
   created_at: string;
   updated_at: string;
@@ -64,7 +64,7 @@ export interface CEAComparison {
   intervention_a_id: string;
   intervention_b_id: string;
   icer?: number;
-  comparison_results?: any;
+  comparison_results: Record<string, any>;
   recommendation?: string;
   created_at: string;
 }

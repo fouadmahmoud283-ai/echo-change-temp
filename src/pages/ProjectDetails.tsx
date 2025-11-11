@@ -96,6 +96,12 @@ export default function ProjectDetails() {
       component: ProjectFinancials
     },
     {
+      id: 'cea',
+      label: language === 'en' ? 'CEA' : 'تحليل فعالية التكلفة',
+      icon: TrendingUp,
+      component: ProjectCEA
+    },
+    {
       id: 'team',
       label: language === 'en' ? 'Team & Roles' : 'الفريق والأدوار',
       icon: UserCheck,
@@ -112,12 +118,6 @@ export default function ProjectDetails() {
       label: language === 'en' ? 'Reports' : 'التقارير',
       icon: Download,
       component: ProjectReports
-    },
-    {
-      id: 'cea',
-      label: language === 'en' ? 'CEA Analysis' : 'تحليل فعالية التكلفة',
-      icon: TrendingUp,
-      component: ProjectCEA
     }
   ];
 

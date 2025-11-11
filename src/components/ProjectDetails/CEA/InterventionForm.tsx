@@ -1,57 +1,53 @@
-import { useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { ceaTranslations } from '@/translations/cea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ceaTranslations } from '@/translations/cea';
+import { Button } from '@/components/ui/button';
 import type { CEAIntervention } from '@/types/cea';
 
 interface InterventionFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   intervention?: CEAIntervention;
+  projectId: string;
   onSubmit: (data: any) => void;
-  isLoading?: boolean;
 }
 
 export default function InterventionForm({
   open,
   onOpenChange,
   intervention,
+  projectId,
   onSubmit,
-  isLoading,
 }: InterventionFormProps) {
   const { language } = useLanguage();
   const t = ceaTranslations[language];
-  
-  const [formData, setFormData] = useState({
-    name: intervention?.name || '',
-    name_ar: intervention?.name_ar || '',
-    description: intervention?.description || '',
-    description_ar: intervention?.description_ar || '',
-    intervention_type: intervention?.intervention_type || 'program',
-    target_population: intervention?.target_population || '',
-    status: intervention?.status || 'planned',
-    start_date: intervention?.start_date || '',
-    end_date: intervention?.end_date || '',
+
+  const form = useForm({
+    defaultValues: {
+      name: intervention?.name || '',
+      name_ar: intervention?.name_ar || '',
+      description: intervention?.description || '',
+      description_ar: intervention?.description_ar || '',
+      intervention_type: intervention?.intervention_type || 'program',
+      target_population: intervention?.target_population || undefined,
+      status: intervention?.status || 'planned',
+      start_date: intervention?.start_date || '',
+      end_date: intervention?.end_date || '',
+    },
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    const submitData = {
-      ...formData,
-      target_population: formData.target_population ? parseInt(formData.target_population as any) : null,
-    };
-    
-    if (intervention) {
-      onSubmit({ id: intervention.id, ...submitData });
-    } else {
-      onSubmit(submitData);
-    }
+  const handleSubmit = (data: any) => {
+    onSubmit({
+      ...data,
+      project_id: projectId,
+      target_population: data.target_population ? parseInt(data.target_population) : null,
+    });
+    form.reset();
   };
 
   return (
@@ -63,128 +59,168 @@ export default function InterventionForm({
           </DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="name">{t.name} *</Label>
-              <Input
-                id="name"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                required
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="name"
+                rules={{ required: 'Name is required' }}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t.interventionName} (EN)</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="e.g., School Nutrition Program" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="name_ar"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t.interventionName} (AR)</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="مثال: برنامج التغذية المدرسية" dir="rtl" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="name_ar">{t.nameAr}</Label>
-              <Input
-                id="name_ar"
-                value={formData.name_ar}
-                onChange={(e) => setFormData({ ...formData, name_ar: e.target.value })}
-                dir="rtl"
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="intervention_type"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t.interventionType}</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="program">{t.types.program}</SelectItem>
+                        <SelectItem value="service">{t.types.service}</SelectItem>
+                        <SelectItem value="activity">{t.types.activity}</SelectItem>
+                        <SelectItem value="policy">{t.types.policy}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="status"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t.status}</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="planned">{t.statuses.planned}</SelectItem>
+                        <SelectItem value="active">{t.statuses.active}</SelectItem>
+                        <SelectItem value="completed">{t.statuses.completed}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
             </div>
-          </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="description">{t.description}</Label>
-            <Textarea
-              id="description"
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              rows={3}
+            <FormField
+              control={form.control}
+              name="target_population"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t.targetPopulation}</FormLabel>
+                  <FormControl>
+                    <Input type="number" {...field} placeholder="e.g., 500" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="description_ar">{t.descriptionAr}</Label>
-            <Textarea
-              id="description_ar"
-              value={formData.description_ar}
-              onChange={(e) => setFormData({ ...formData, description_ar: e.target.value })}
-              rows={3}
-              dir="rtl"
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="start_date"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t.startDate}</FormLabel>
+                    <FormControl>
+                      <Input type="date" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="end_date"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t.endDate}</FormLabel>
+                    <FormControl>
+                      <Input type="date" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t.description} (EN)</FormLabel>
+                  <FormControl>
+                    <Textarea {...field} rows={3} placeholder="Describe the intervention..." />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="intervention_type">{t.interventionType} *</Label>
-              <Select
-                value={formData.intervention_type}
-                onValueChange={(value) => setFormData({ ...formData, intervention_type: value as any })}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="program">{t.program}</SelectItem>
-                  <SelectItem value="service">{t.service}</SelectItem>
-                  <SelectItem value="activity">{t.activity}</SelectItem>
-                  <SelectItem value="policy">{t.policy}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            <FormField
+              control={form.control}
+              name="description_ar"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t.description} (AR)</FormLabel>
+                  <FormControl>
+                    <Textarea {...field} rows={3} placeholder="وصف التدخل..." dir="rtl" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-            <div className="space-y-2">
-              <Label htmlFor="status">{t.status} *</Label>
-              <Select
-                value={formData.status}
-                onValueChange={(value) => setFormData({ ...formData, status: value as any })}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="planned">{t.planned}</SelectItem>
-                  <SelectItem value="active">{t.active}</SelectItem>
-                  <SelectItem value="completed">{t.completed}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="target_population">{t.targetPopulation}</Label>
-              <Input
-                id="target_population"
-                type="number"
-                value={formData.target_population}
-                onChange={(e) => setFormData({ ...formData, target_population: e.target.value })}
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="start_date">{t.startDate}</Label>
-              <Input
-                id="start_date"
-                type="date"
-                value={formData.start_date}
-                onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="end_date">{t.endDate}</Label>
-              <Input
-                id="end_date"
-                type="date"
-                value={formData.end_date}
-                onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
-              />
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              {t.cancel}
-            </Button>
-            <Button type="submit" disabled={isLoading}>
-              {t.save}
-            </Button>
-          </DialogFooter>
-        </form>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                {t.cancel}
+              </Button>
+              <Button type="submit">{t.save}</Button>
+            </DialogFooter>
+          </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );

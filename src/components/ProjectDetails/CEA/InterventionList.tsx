@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { Button } from '@/components/ui/button';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
-import { Edit, Trash2 } from 'lucide-react';
 import { ceaTranslations } from '@/translations/cea';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Edit, Trash2, TrendingUp } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import type { CEAIntervention } from '@/types/cea';
 import { format } from 'date-fns';
+import type { CEAIntervention } from '@/types/cea';
 
 interface InterventionListProps {
   interventions: CEAIntervention[];
@@ -15,43 +15,63 @@ interface InterventionListProps {
   onDelete: (id: string) => void;
 }
 
-export default function InterventionList({ interventions, onEdit, onDelete }: InterventionListProps) {
+export default function InterventionList({
+  interventions,
+  onEdit,
+  onDelete,
+}: InterventionListProps) {
   const { language } = useLanguage();
   const t = ceaTranslations[language];
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
-  const getStatusBadge = (status: string) => {
-    const variants: Record<string, 'default' | 'secondary' | 'outline'> = {
-      planned: 'outline',
-      active: 'default',
-      completed: 'secondary',
-    };
-    return <Badge variant={variants[status] || 'default'}>{t[status as keyof typeof t] || status}</Badge>;
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'active':
+        return 'bg-green-500/10 text-green-500 border-green-500/20';
+      case 'completed':
+        return 'bg-blue-500/10 text-blue-500 border-blue-500/20';
+      case 'planned':
+        return 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20';
+      default:
+        return 'bg-muted text-muted-foreground';
+    }
   };
 
-  const getTypeBadge = (type: string) => {
-    return <Badge variant="outline">{t[type as keyof typeof t] || type}</Badge>;
+  const getTypeColor = (type: string) => {
+    switch (type) {
+      case 'program':
+        return 'bg-purple-500/10 text-purple-500 border-purple-500/20';
+      case 'service':
+        return 'bg-cyan-500/10 text-cyan-500 border-cyan-500/20';
+      case 'activity':
+        return 'bg-orange-500/10 text-orange-500 border-orange-500/20';
+      case 'policy':
+        return 'bg-pink-500/10 text-pink-500 border-pink-500/20';
+      default:
+        return 'bg-muted text-muted-foreground';
+    }
   };
 
   if (interventions.length === 0) {
     return (
       <div className="text-center py-12">
-        <p className="text-muted-foreground mb-2">{t.noInterventions}</p>
-        <p className="text-sm text-muted-foreground">{t.noInterventionsDescription}</p>
+        <TrendingUp className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+        <h3 className="text-lg font-semibold mb-2">{t.noInterventions}</h3>
+        <p className="text-muted-foreground">{t.noInterventionsDesc}</p>
       </div>
     );
   }
 
   return (
     <>
-      <div className="border rounded-lg">
+      <div className="rounded-md border">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>{t.name}</TableHead>
-              <TableHead>{t.type}</TableHead>
+              <TableHead>{t.interventionName}</TableHead>
+              <TableHead>{t.interventionType}</TableHead>
               <TableHead>{t.status}</TableHead>
-              <TableHead>{t.population}</TableHead>
+              <TableHead>{t.targetPopulation}</TableHead>
               <TableHead>{t.startDate}</TableHead>
               <TableHead className="text-right">{t.actions}</TableHead>
             </TableRow>
@@ -60,23 +80,26 @@ export default function InterventionList({ interventions, onEdit, onDelete }: In
             {interventions.map((intervention) => (
               <TableRow key={intervention.id}>
                 <TableCell className="font-medium">
-                  <div>
-                    <div>{language === 'ar' && intervention.name_ar ? intervention.name_ar : intervention.name}</div>
-                    {intervention.description && (
-                      <div className="text-sm text-muted-foreground truncate max-w-xs">
-                        {language === 'ar' && intervention.description_ar ? intervention.description_ar : intervention.description}
-                      </div>
-                    )}
-                  </div>
+                  {language === 'ar' && intervention.name_ar ? intervention.name_ar : intervention.name}
                 </TableCell>
-                <TableCell>{getTypeBadge(intervention.intervention_type)}</TableCell>
-                <TableCell>{getStatusBadge(intervention.status)}</TableCell>
-                <TableCell>{intervention.target_population?.toLocaleString() || '-'}</TableCell>
+                <TableCell>
+                  <Badge variant="outline" className={getTypeColor(intervention.intervention_type)}>
+                    {t.types[intervention.intervention_type]}
+                  </Badge>
+                </TableCell>
+                <TableCell>
+                  <Badge variant="outline" className={getStatusColor(intervention.status)}>
+                    {t.statuses[intervention.status]}
+                  </Badge>
+                </TableCell>
+                <TableCell>
+                  {intervention.target_population?.toLocaleString() || '-'}
+                </TableCell>
                 <TableCell>
                   {intervention.start_date ? format(new Date(intervention.start_date), 'MMM d, yyyy') : '-'}
                 </TableCell>
                 <TableCell className="text-right">
-                  <div className="flex justify-end gap-2">
+                  <div className="flex gap-2 justify-end">
                     <Button
                       variant="ghost"
                       size="sm"
@@ -89,7 +112,7 @@ export default function InterventionList({ interventions, onEdit, onDelete }: In
                       size="sm"
                       onClick={() => setDeleteId(intervention.id)}
                     >
-                      <Trash2 className="h-4 w-4 text-destructive" />
+                      <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
                 </TableCell>
@@ -102,8 +125,14 @@ export default function InterventionList({ interventions, onEdit, onDelete }: In
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{t.delete}</AlertDialogTitle>
-            <AlertDialogDescription>{t.deleteConfirmation}</AlertDialogDescription>
+            <AlertDialogTitle>
+              {language === 'en' ? 'Delete Intervention?' : 'حذف التدخل؟'}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {language === 'en'
+                ? 'This action cannot be undone. This will permanently delete the intervention and all associated data.'
+                : 'لا يمكن التراجع عن هذا الإجراء. سيؤدي هذا إلى حذف التدخل وجميع البيانات المرتبطة به نهائيًا.'}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t.cancel}</AlertDialogCancel>

@@ -1,7 +1,7 @@
 import { useLanguage } from '@/contexts/LanguageContext';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Activity, DollarSign, TrendingUp, Award } from 'lucide-react';
 import { ceaTranslations } from '@/translations/cea';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { TrendingUp, DollarSign, Activity, Award } from 'lucide-react';
 import type { CEAIntervention } from '@/types/cea';
 
 interface CEADashboardProps {
@@ -15,27 +15,27 @@ export default function CEADashboard({ interventions }: CEADashboardProps) {
   const stats = [
     {
       title: t.totalInterventions,
-      value: interventions.length,
+      value: interventions.length.toString(),
       icon: Activity,
       color: 'text-blue-500',
     },
     {
       title: t.totalCostAnalyzed,
-      value: '$0', // Will be calculated from costs in Phase 2
+      value: '$0', // Placeholder - will be calculated from costs
       icon: DollarSign,
       color: 'text-green-500',
     },
     {
-      title: t.averageCER,
-      value: '-', // Will be calculated in Phase 3
+      title: t.avgCER,
+      value: '-', // Placeholder - will be calculated from analyses
       icon: TrendingUp,
-      color: 'text-purple-500',
+      color: 'text-orange-500',
     },
     {
       title: t.mostCostEffective,
-      value: '-', // Will be determined in Phase 3
+      value: '-', // Placeholder - will be calculated from analyses
       icon: Award,
-      color: 'text-yellow-500',
+      color: 'text-purple-500',
     },
   ];
 
