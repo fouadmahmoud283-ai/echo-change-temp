@@ -5,10 +5,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Edit, Trash2, TrendingUp, DollarSign } from 'lucide-react';
+import { Edit, Trash2, TrendingUp, DollarSign, Target } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { format } from 'date-fns';
+import { useCEAInterventionOutcomes } from '@/hooks/useCEAInterventionOutcomes';
 import InterventionCostsManager from './InterventionCostsManager';
+import InterventionOutcomesManager from './InterventionOutcomesManager';
 import type { CEAIntervention } from '@/types/cea';
 
 interface InterventionListProps {
@@ -28,6 +30,7 @@ export default function InterventionList({
   const t = ceaTranslations[language];
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [selectedIntervention, setSelectedIntervention] = useState<CEAIntervention | null>(null);
+  const [selectedInterventionForOutcomes, setSelectedInterventionForOutcomes] = useState<CEAIntervention | null>(null);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -78,7 +81,8 @@ export default function InterventionList({
               <TableHead>{t.status}</TableHead>
               <TableHead>{t.targetPopulation}</TableHead>
               <TableHead>{t.startDate}</TableHead>
-              <TableHead>{language === 'en' ? 'Costs' : 'التكاليف'}</TableHead>
+              <TableHead>{t.costs}</TableHead>
+              <TableHead>{t.outcomes}</TableHead>
               <TableHead className="text-right">{t.actions}</TableHead>
             </TableRow>
           </TableHeader>
@@ -109,6 +113,9 @@ export default function InterventionList({
                     <DollarSign className="h-4 w-4 mr-2" />
                     {language === 'en' ? 'Manage' : 'إدارة'}
                   </Button>
+                </TableCell>
+                <TableCell>
+                  <OutcomesCell interventionId={intervention.id} onClick={() => setSelectedInterventionForOutcomes(intervention)} />
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex gap-2 justify-end">
@@ -178,6 +185,27 @@ export default function InterventionList({
           )}
         </DialogContent>
       </Dialog>
+
+      {selectedInterventionForOutcomes && (
+        <InterventionOutcomesManager
+          interventionId={selectedInterventionForOutcomes.id}
+          projectId={projectId}
+          open={!!selectedInterventionForOutcomes}
+          onOpenChange={(open) => !open && setSelectedInterventionForOutcomes(null)}
+        />
+      )}
     </>
+  );
+}
+
+function OutcomesCell({ interventionId, onClick }: { interventionId: string; onClick: () => void }) {
+  const { outcomes } = useCEAInterventionOutcomes(interventionId);
+  const { language } = useLanguage();
+
+  return (
+    <Button variant="outline" size="sm" onClick={onClick}>
+      <Target className="h-4 w-4 mr-2" />
+      {outcomes?.length || 0} {language === 'en' ? 'outcomes' : 'نتائج'}
+    </Button>
   );
 }
