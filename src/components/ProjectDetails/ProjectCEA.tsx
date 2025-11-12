@@ -73,6 +73,7 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
         <h3 className="text-lg font-semibold mb-4">{t.interventions}</h3>
         <InterventionList
           interventions={interventions || []}
+          projectId={project.id}
           onEdit={handleEdit}
           onDelete={handleDelete}
         />
