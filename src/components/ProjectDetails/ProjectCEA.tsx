@@ -12,6 +12,7 @@ import InterventionList from './CEA/InterventionList';
 import CEADashboard from './CEA/CEADashboard';
 import CEAAnalysisBuilder, { type AnalysisFormData } from './CEA/CEAAnalysisBuilder';
 import CEAAnalysisResults from './CEA/CEAAnalysisResults';
+import CEAVisualization from './CEA/CEAVisualization';
 import { calculateCER, calculateICER, performDominanceAnalysis, type InterventionWithData } from '@/utils/ceaCalculations';
 import type { CEAIntervention } from '@/types/cea';
 
@@ -164,10 +165,16 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
           </div>
 
           {currentAnalysisResults && (
-            <CEAAnalysisResults
-              results={currentAnalysisResults.cer}
-              icerResults={currentAnalysisResults.icer}
-            />
+            <>
+              <CEAVisualization
+                results={currentAnalysisResults.cer}
+                icerResults={currentAnalysisResults.icer}
+              />
+              <CEAAnalysisResults
+                results={currentAnalysisResults.cer}
+                icerResults={currentAnalysisResults.icer}
+              />
+            </>
           )}
 
           {!currentAnalysisResults && analyses.length === 0 && (
