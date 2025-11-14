@@ -142,6 +142,93 @@ export const calculateICER = (
   };
 };
 
+// Sensitivity Analysis Types
+export interface ParameterRange {
+  parameterId: string;
+  parameterName: string;
+  baseValue: number;
+  minValue: number;
+  maxValue: number;
+  parameterType: 'cost' | 'outcome';
+  interventionId: string;
+}
+
+export interface SensitivityResult {
+  parameterId: string;
+  parameterName: string;
+  baseValue: number;
+  lowValue: number;
+  highValue: number;
+  baseCER: number;
+  lowCER: number;
+  highCER: number;
+  impact: number;
+  interventionId: string;
+}
+
+// Run one-way sensitivity analysis
+export const runSensitivityAnalysis = (
+  interventions: InterventionWithData[],
+  parameters: ParameterRange[],
+  timeHorizon: '1_year' | '5_years' | 'lifetime' = '1_year',
+  discountRate: number = 0.03
+): SensitivityResult[] => {
+  const results: SensitivityResult[] = [];
+
+  parameters.forEach((param) => {
+    const intervention = interventions.find(i => i.id === param.interventionId);
+    if (!intervention) return;
+
+    // Calculate base CER
+    const baseCER = calculateCER(intervention, timeHorizon, discountRate);
+
+    // Calculate CER with low parameter value
+    const lowIntervention = { ...intervention };
+    if (param.parameterType === 'cost') {
+      lowIntervention.costs = intervention.costs.map(c =>
+        c.id === param.parameterId ? { ...c, amount: param.minValue } : c
+      );
+    } else {
+      lowIntervention.outcomes = intervention.outcomes.map(o =>
+        o.id === param.parameterId ? { ...o, target_value: param.minValue, actual_value: param.minValue } : o
+      );
+    }
+    const lowCER = calculateCER(lowIntervention, timeHorizon, discountRate);
+
+    // Calculate CER with high parameter value
+    const highIntervention = { ...intervention };
+    if (param.parameterType === 'cost') {
+      highIntervention.costs = intervention.costs.map(c =>
+        c.id === param.parameterId ? { ...c, amount: param.maxValue } : c
+      );
+    } else {
+      highIntervention.outcomes = intervention.outcomes.map(o =>
+        o.id === param.parameterId ? { ...o, target_value: param.maxValue, actual_value: param.maxValue } : o
+      );
+    }
+    const highCER = calculateCER(highIntervention, timeHorizon, discountRate);
+
+    // Calculate impact (range of CER change)
+    const impact = Math.abs((highCER.cer || 0) - (lowCER.cer || 0));
+
+    results.push({
+      parameterId: param.parameterId,
+      parameterName: param.parameterName,
+      baseValue: param.baseValue,
+      lowValue: param.minValue,
+      highValue: param.maxValue,
+      baseCER: baseCER.cer || 0,
+      lowCER: lowCER.cer || 0,
+      highCER: highCER.cer || 0,
+      impact,
+      interventionId: param.interventionId,
+    });
+  });
+
+  // Sort by impact (highest first) for tornado diagram
+  return results.sort((a, b) => b.impact - a.impact);
+};
+
 // Perform dominance analysis
 export const performDominanceAnalysis = (
   results: CEACalculationResult[]
