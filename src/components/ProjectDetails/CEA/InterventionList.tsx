@@ -18,6 +18,7 @@ interface InterventionListProps {
   projectId: string;
   onEdit: (intervention: CEAIntervention) => void;
   onDelete: (id: string) => void;
+  onSensitivityAnalysis: (intervention: CEAIntervention) => void;
 }
 
 export default function InterventionList({
@@ -25,6 +26,7 @@ export default function InterventionList({
   projectId,
   onEdit,
   onDelete,
+  onSensitivityAnalysis,
 }: InterventionListProps) {
   const { language } = useLanguage();
   const t = ceaTranslations[language];
@@ -117,24 +119,32 @@ export default function InterventionList({
                 <TableCell>
                   <OutcomesCell interventionId={intervention.id} onClick={() => setSelectedInterventionForOutcomes(intervention)} />
                 </TableCell>
-                <TableCell className="text-right">
-                  <div className="flex gap-2 justify-end">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => onEdit(intervention)}
-                    >
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setDeleteId(intervention.id)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex gap-2 justify-end">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onEdit(intervention)}
+                      >
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setDeleteId(intervention.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onSensitivityAnalysis(intervention)}
+                        title={t.sensitivityAnalysis}
+                      >
+                        <TrendingUp className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </TableCell>
               </TableRow>
             ))}
           </TableBody>

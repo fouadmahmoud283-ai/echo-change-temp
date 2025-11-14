@@ -90,6 +90,18 @@ export const ceaTranslations = {
     societal: 'Societal',
     healthcare: 'Healthcare',
     runAnalysis: 'Run Analysis',
+    
+    // Sensitivity Analysis
+    sensitivityAnalysis: 'Sensitivity Analysis',
+    runSensitivityAnalysis: 'Run Sensitivity Analysis',
+    selectParameters: 'Select Parameters',
+    variationRange: 'Variation Range',
+    tornadoDiagram: 'Tornado Diagram',
+    parameterImpact: 'Parameter Impact',
+    lowValue: 'Low Value',
+    highValue: 'High Value',
+    mostInfluential: 'Most Influential Parameter',
+    
     cerResults: 'Cost-Effectiveness Ratios (CER)',
     icerResults: 'Incremental Cost-Effectiveness Ratios (ICER)',
     totalCost: 'Total Cost',
@@ -207,6 +219,18 @@ export const ceaTranslations = {
     societal: 'مجتمعي',
     healthcare: 'رعاية صحية',
     runAnalysis: 'تشغيل التحليل',
+    
+    // Sensitivity Analysis
+    sensitivityAnalysis: 'تحليل الحساسية',
+    runSensitivityAnalysis: 'تشغيل تحليل الحساسية',
+    selectParameters: 'اختر المعاملات',
+    variationRange: 'نطاق التباين',
+    tornadoDiagram: 'مخطط تورنادو',
+    parameterImpact: 'تأثير المعامل',
+    lowValue: 'قيمة منخفضة',
+    highValue: 'قيمة عالية',
+    mostInfluential: 'المعامل الأكثر تأثيراً',
+    
     cerResults: 'نسب فعالية التكلفة (CER)',
     icerResults: 'نسب فعالية التكلفة التدريجية (ICER)',
     totalCost: 'التكلفة الإجمالية',

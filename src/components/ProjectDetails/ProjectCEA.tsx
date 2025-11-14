@@ -3,7 +3,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { ceaTranslations } from '@/translations/cea';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, TrendingUp } from 'lucide-react';
+import { Plus, TrendingUp, Activity } from 'lucide-react';
 import { useCEAInterventions } from '@/hooks/useCEAInterventions';
 import { useCEAAnalyses } from '@/hooks/useCEAAnalyses';
 import { supabase } from '@/integrations/supabase/client';
@@ -13,7 +13,9 @@ import CEADashboard from './CEA/CEADashboard';
 import CEAAnalysisBuilder, { type AnalysisFormData } from './CEA/CEAAnalysisBuilder';
 import CEAAnalysisResults from './CEA/CEAAnalysisResults';
 import CEAVisualization from './CEA/CEAVisualization';
-import { calculateCER, calculateICER, performDominanceAnalysis, type InterventionWithData } from '@/utils/ceaCalculations';
+import SensitivityAnalysisBuilder from './CEA/SensitivityAnalysisBuilder';
+import TornadoDiagram from './CEA/TornadoDiagram';
+import { calculateCER, calculateICER, performDominanceAnalysis, runSensitivityAnalysis, type InterventionWithData, type ParameterRange, type SensitivityResult } from '@/utils/ceaCalculations';
 import type { CEAIntervention } from '@/types/cea';
 
 interface ProjectCEAProps {
@@ -28,11 +30,18 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
   
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isAnalysisBuilderOpen, setIsAnalysisBuilderOpen] = useState(false);
+  const [isSensitivityBuilderOpen, setIsSensitivityBuilderOpen] = useState(false);
   const [editingIntervention, setEditingIntervention] = useState<CEAIntervention | null>(null);
+  const [selectedInterventionForSensitivity, setSelectedInterventionForSensitivity] = useState<{
+    intervention: CEAIntervention;
+    costs: any[];
+    outcomes: any[];
+  } | null>(null);
   const [currentAnalysisResults, setCurrentAnalysisResults] = useState<{
     cer: any[];
     icer: any[];
   } | null>(null);
+  const [sensitivityResults, setSensitivityResults] = useState<SensitivityResult[] | null>(null);
 
   const handleSubmit = async (data: any) => {
     if (editingIntervention) {
@@ -118,6 +127,57 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
     });
   };
 
+  const handleOpenSensitivityAnalysis = async (intervention: CEAIntervention) => {
+    // Fetch costs and outcomes for the selected intervention
+    const { data: costs } = await supabase
+      .from('cea_intervention_costs')
+      .select('*')
+      .eq('intervention_id', intervention.id);
+    
+    const { data: outcomes } = await supabase
+      .from('cea_intervention_outcomes')
+      .select('*')
+      .eq('intervention_id', intervention.id);
+    
+    setSelectedInterventionForSensitivity({
+      intervention,
+      costs: costs || [],
+      outcomes: outcomes || [],
+    });
+    setIsSensitivityBuilderOpen(true);
+  };
+
+  const handleRunSensitivityAnalysis = async (parameters: ParameterRange[]) => {
+    if (!selectedInterventionForSensitivity) return;
+
+    // Fetch full intervention data
+    const { data: costs } = await supabase
+      .from('cea_intervention_costs')
+      .select('*')
+      .eq('intervention_id', selectedInterventionForSensitivity.intervention.id);
+    
+    const { data: outcomes } = await supabase
+      .from('cea_intervention_outcomes')
+      .select('*')
+      .eq('intervention_id', selectedInterventionForSensitivity.intervention.id);
+
+    const interventionWithData: InterventionWithData = {
+      ...selectedInterventionForSensitivity.intervention,
+      costs: (costs || []) as any,
+      outcomes: (outcomes || []) as any,
+    };
+
+    // Run sensitivity analysis
+    const results = runSensitivityAnalysis(
+      [interventionWithData],
+      parameters,
+      '1_year',
+      0.03
+    );
+
+    setSensitivityResults(results);
+  };
+
   if (isLoading) {
     return <div>Loading...</div>;
   }
@@ -152,6 +212,7 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
             interventions={interventions}
             onEdit={handleEdit}
             onDelete={handleDelete}
+            onSensitivityAnalysis={handleOpenSensitivityAnalysis}
             projectId={project.id}
           />
         </TabsContent>
@@ -177,7 +238,11 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
             </>
           )}
 
-          {!currentAnalysisResults && analyses.length === 0 && (
+          {sensitivityResults && (
+            <TornadoDiagram results={sensitivityResults} />
+          )}
+
+          {!currentAnalysisResults && !sensitivityResults && analyses.length === 0 && (
             <div className="text-center py-12 text-muted-foreground">
               {language === 'ar' 
                 ? 'لم يتم إنشاء تحليلات بعد. أنشئ تحليلاً لمقارنة التدخلات.' 
@@ -204,6 +269,17 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
         interventions={interventions}
         onSubmit={handleRunAnalysis}
       />
+
+      {selectedInterventionForSensitivity && (
+        <SensitivityAnalysisBuilder
+          open={isSensitivityBuilderOpen}
+          onOpenChange={setIsSensitivityBuilderOpen}
+          intervention={selectedInterventionForSensitivity.intervention}
+          costs={selectedInterventionForSensitivity.costs}
+          outcomes={selectedInterventionForSensitivity.outcomes}
+          onSubmit={handleRunSensitivityAnalysis}
+        />
+      )}
     </div>
   );
 }
