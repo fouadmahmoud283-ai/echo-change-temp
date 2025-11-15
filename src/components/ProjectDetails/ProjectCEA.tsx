@@ -15,6 +15,7 @@ import CEAAnalysisResults from './CEA/CEAAnalysisResults';
 import CEAVisualization from './CEA/CEAVisualization';
 import SensitivityAnalysisBuilder from './CEA/SensitivityAnalysisBuilder';
 import TornadoDiagram from './CEA/TornadoDiagram';
+import { CEAReportGenerator } from './CEA/CEAReportGenerator';
 import { calculateCER, calculateICER, performDominanceAnalysis, runSensitivityAnalysis, type InterventionWithData, type ParameterRange, type SensitivityResult } from '@/utils/ceaCalculations';
 import type { CEAIntervention } from '@/types/cea';
 
@@ -38,10 +39,15 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
     outcomes: any[];
   } | null>(null);
   const [currentAnalysisResults, setCurrentAnalysisResults] = useState<{
-    cer: any[];
-    icer: any[];
+    cerResults: any[];
+    icerResults: any[];
   } | null>(null);
-  const [sensitivityResults, setSensitivityResults] = useState<SensitivityResult[] | null>(null);
+  const [selectedAnalysis, setSelectedAnalysis] = useState<any | null>(null);
+  const [sensitivityResults, setSensitivityResults] = useState<{
+    baseCase: any;
+    results: SensitivityResult[];
+    mostInfluential?: SensitivityResult;
+  } | null>(null);
 
   const handleSubmit = async (data: any) => {
     if (editingIntervention) {
@@ -109,7 +115,7 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
     }
     
     // Save analysis to database
-    await createAnalysis.mutateAsync({
+    const savedAnalysis = await createAnalysis.mutateAsync({
       project_id: project.id,
       analysis_name: analysisData.analysis_name,
       analysis_type: analysisData.analysis_type,
@@ -121,9 +127,10 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
       sensitivity_analysis: {},
     });
     
+    setSelectedAnalysis(savedAnalysis);
     setCurrentAnalysisResults({
-      cer: resultsWithDominance,
-      icer: icerResults,
+      cerResults: resultsWithDominance,
+      icerResults: icerResults,
     });
   };
 
@@ -175,7 +182,14 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
       0.03
     );
 
-    setSensitivityResults(results);
+    // Calculate base case CER
+    const baseCaseCER = calculateCER(interventionWithData, '1_year', 0.03);
+
+    setSensitivityResults({
+      baseCase: baseCaseCER,
+      results,
+      mostInfluential: results.length > 0 ? results[0] : undefined,
+    });
   };
 
   if (isLoading) {
@@ -225,21 +239,27 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
             </Button>
           </div>
 
-          {currentAnalysisResults && (
+          {currentAnalysisResults && selectedAnalysis && (
             <>
+              <CEAReportGenerator
+                analysis={selectedAnalysis}
+                results={currentAnalysisResults}
+                interventions={interventions}
+                sensitivityResults={sensitivityResults}
+              />
               <CEAVisualization
-                results={currentAnalysisResults.cer}
-                icerResults={currentAnalysisResults.icer}
+                results={currentAnalysisResults.cerResults}
+                icerResults={currentAnalysisResults.icerResults}
               />
               <CEAAnalysisResults
-                results={currentAnalysisResults.cer}
-                icerResults={currentAnalysisResults.icer}
+                results={currentAnalysisResults.cerResults}
+                icerResults={currentAnalysisResults.icerResults}
               />
             </>
           )}
 
           {sensitivityResults && (
-            <TornadoDiagram results={sensitivityResults} />
+            <TornadoDiagram results={sensitivityResults.results} />
           )}
 
           {!currentAnalysisResults && !sensitivityResults && analyses.length === 0 && (
