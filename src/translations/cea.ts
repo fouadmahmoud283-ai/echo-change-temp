@@ -127,6 +127,16 @@ export const ceaTranslations = {
     cost: 'Cost',
     outcome: 'Outcome',
     neutral: 'Neutral',
+    
+    // Report Generation
+    generateReport: 'Generate CEA Report',
+    generateReportDesc: 'Create a comprehensive PDF report with analysis results and recommendations',
+    downloadPDF: 'Download PDF Report',
+    executiveSummary: 'Executive Summary',
+    detailedCostBreakdown: 'Detailed Cost Breakdown',
+    outcomeComparison: 'Outcome Comparison',
+    recommendations: 'Recommendations',
+    reportGenerated: 'Report generated successfully',
   },
   ar: {
     cea: 'تحليل فعالية التكلفة',
@@ -256,5 +266,15 @@ export const ceaTranslations = {
     cost: 'التكلفة',
     outcome: 'النتيجة',
     neutral: 'محايد',
+    
+    // Report Generation
+    generateReport: 'إنشاء تقرير CEA',
+    generateReportDesc: 'إنشاء تقرير PDF شامل يحتوي على نتائج التحليل والتوصيات',
+    downloadPDF: 'تنزيل تقرير PDF',
+    executiveSummary: 'ملخص تنفيذي',
+    detailedCostBreakdown: 'تفصيل التكاليف',
+    outcomeComparison: 'مقارنة النتائج',
+    recommendations: 'التوصيات',
+    reportGenerated: 'تم إنشاء التقرير بنجاح',
   },
 };
