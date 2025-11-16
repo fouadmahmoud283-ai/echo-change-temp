@@ -171,6 +171,8 @@ export const ceaTranslations = {
     probabilityDistribution: 'Probability Distribution',
     scenarioComparison: 'Scenario Comparison',
     scenarioComparisonDescription: 'Compare different scenarios with predefined parameter combinations',
+    defineScenarios: 'Define Scenarios',
+    parameterValues: 'Parameter Values',
   },
   ar: {
     cea: 'تحليل فعالية التكلفة',
@@ -344,5 +346,7 @@ export const ceaTranslations = {
     probabilityDistribution: 'التوزيع الاحتمالي',
     scenarioComparison: 'مقارنة السيناريوهات',
     scenarioComparisonDescription: 'مقارنة سيناريوهات مختلفة مع مجموعات معلمات محددة مسبقاً',
+    defineScenarios: 'تحديد السيناريوهات',
+    parameterValues: 'قيم المعلمات',
   },
 };
