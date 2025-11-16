@@ -153,6 +153,70 @@ export interface ParameterRange {
   interventionId: string;
 }
 
+// Multi-Way Sensitivity Analysis Types
+export interface MultiWayParameter extends ParameterRange {}
+
+export interface ProbabilityDistribution {
+  type: 'normal' | 'uniform' | 'triangular';
+  mean?: number;
+  stdDev?: number;
+  min: number;
+  max: number;
+  mode?: number;
+}
+
+export interface ScenarioDefinition {
+  name: string;
+  scenarioName: string;
+  description?: string;
+  parameters: Array<{
+    parameterId: string;
+    value: number;
+  }>;
+}
+
+export interface MultiWayAnalysisResult {
+  param1Values: number[];
+  param2Values: number[];
+  cerMatrix: number[][];
+  param1Name: string;
+  param2Name: string;
+}
+
+// Individual multi-way result point
+export interface MultiWayResult {
+  parameterValues: { [parameterId: string]: number };
+  cer: number;
+  cost: number;
+  outcome: number;
+}
+
+export interface ProbabilityAnalysisResult {
+  iterations: number;
+  results: Array<{
+    cer: number;
+    cost: number;
+    outcome: number;
+  }>;
+  mean: number;
+  median: number;
+  stdDev: number;
+  percentile95: number;
+  percentile5: number;
+  percentile25?: number;
+  percentile50?: number;
+  percentile75?: number;
+  cerDistribution: number[]; // Array of CER values from all iterations
+  parameterId: string;
+  parameterName: string;
+  distribution: ProbabilityDistribution;
+  meanCER: number;
+  standardDeviation: number;
+}
+
+// Alias for compatibility
+export type ProbabilitySensitivityResult = ProbabilityAnalysisResult;
+
 export interface SensitivityResult {
   parameterId: string;
   parameterName: string;
