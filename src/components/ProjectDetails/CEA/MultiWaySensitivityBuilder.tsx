@@ -17,6 +17,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Plus, Trash2 } from 'lucide-react';
 import type { CEAIntervention, CEAInterventionCost, CEAInterventionOutcome } from '@/types/cea';
 import type { MultiWayParameter, ProbabilityDistribution, ScenarioDefinition } from '@/utils/ceaCalculations';
 
@@ -42,6 +43,13 @@ interface ParameterConfig extends MultiWayParameter {
   distribution?: ProbabilityDistribution;
 }
 
+interface ScenarioConfig {
+  id: string;
+  name: string;
+  description: string;
+  parameterValues: { [parameterId: string]: number };
+}
+
 export default function MultiWaySensitivityBuilder({
   open,
   onOpenChange,
@@ -56,6 +64,11 @@ export default function MultiWaySensitivityBuilder({
   const [analysisType, setAnalysisType] = useState<'multi-way' | 'probability' | 'scenario'>('multi-way');
   const [parameters, setParameters] = useState<ParameterConfig[]>([]);
   const [iterations, setIterations] = useState(1000);
+  const [scenarios, setScenarios] = useState<ScenarioConfig[]>([
+    { id: '1', name: 'Best Case', description: 'Optimal parameter values', parameterValues: {} },
+    { id: '2', name: 'Worst Case', description: 'Pessimistic parameter values', parameterValues: {} },
+    { id: '3', name: 'Most Likely', description: 'Expected parameter values', parameterValues: {} },
+  ]);
 
   useEffect(() => {
     if (open) {
@@ -163,7 +176,20 @@ export default function MultiWaySensitivityBuilder({
       return;
     }
     
-    if (selectedParams.length === 0) {
+    if (analysisType === 'scenario') {
+      // Validate scenarios have parameter values
+      const hasValues = scenarios.some(s => 
+        selectedParams.every(p => s.parameterValues[p.parameterId] !== undefined)
+      );
+      if (!hasValues) {
+        alert(language === 'ar'
+          ? 'يرجى تحديد قيم لجميع المعلمات في كل سيناريو'
+          : 'Please set values for all parameters in each scenario');
+        return;
+      }
+    }
+    
+    if (selectedParams.length === 0 && analysisType !== 'scenario') {
       alert(language === 'ar' 
         ? 'يرجى اختيار معلمة واحدة على الأقل'
         : 'Please select at least one parameter');
@@ -174,10 +200,43 @@ export default function MultiWaySensitivityBuilder({
       analysisType,
       parameters: selectedParams,
       iterations: analysisType === 'probability' ? iterations : undefined,
+      scenarios: analysisType === 'scenario' ? scenarios.map(s => ({
+        name: s.name,
+        scenarioName: s.name,
+        description: s.description,
+        parameters: selectedParams.map(p => ({
+          parameterId: p.parameterId,
+          value: s.parameterValues[p.parameterId] || p.baseValue,
+        })),
+      })) : undefined,
     };
 
     onSubmit(config);
     onOpenChange(false);
+  };
+
+  const handleScenarioValueChange = (scenarioId: string, parameterId: string, value: number) => {
+    setScenarios(prev => prev.map(s => 
+      s.id === scenarioId 
+        ? { ...s, parameterValues: { ...s.parameterValues, [parameterId]: value } }
+        : s
+    ));
+  };
+
+  const handleAddScenario = () => {
+    const newId = (Math.max(...scenarios.map(s => parseInt(s.id))) + 1).toString();
+    setScenarios([...scenarios, {
+      id: newId,
+      name: `Scenario ${newId}`,
+      description: '',
+      parameterValues: {},
+    }]);
+  };
+
+  const handleRemoveScenario = (scenarioId: string) => {
+    if (scenarios.length > 1) {
+      setScenarios(scenarios.filter(s => s.id !== scenarioId));
+    }
   };
 
   const selectedCount = parameters.filter(p => p.selected).length;
@@ -222,8 +281,82 @@ export default function MultiWaySensitivityBuilder({
           </TabsContent>
 
           <TabsContent value="scenario" className="space-y-4">
-            <div className="text-sm text-muted-foreground">
+            <div className="text-sm text-muted-foreground mb-4">
               {t.scenarioAnalysisDescription}
+            </div>
+            
+            <div className="space-y-4">
+              <div className="flex justify-between items-center">
+                <Label className="text-base">{t.defineScenarios || 'Define Scenarios'}</Label>
+                <Button size="sm" onClick={handleAddScenario}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  {language === 'ar' ? 'إضافة سيناريو' : 'Add Scenario'}
+                </Button>
+              </div>
+
+              {scenarios.map((scenario, idx) => (
+                <Card key={scenario.id} className="border-2">
+                  <CardContent className="pt-6 space-y-4">
+                    <div className="flex justify-between items-start">
+                      <div className="flex-1 space-y-2">
+                        <Input
+                          placeholder={language === 'ar' ? 'اسم السيناريو' : 'Scenario Name'}
+                          value={scenario.name}
+                          onChange={(e) => {
+                            setScenarios(prev => prev.map(s => 
+                              s.id === scenario.id ? { ...s, name: e.target.value } : s
+                            ));
+                          }}
+                        />
+                        <Input
+                          placeholder={language === 'ar' ? 'الوصف' : 'Description'}
+                          value={scenario.description}
+                          onChange={(e) => {
+                            setScenarios(prev => prev.map(s => 
+                              s.id === scenario.id ? { ...s, description: e.target.value } : s
+                            ));
+                          }}
+                        />
+                      </div>
+                      {scenarios.length > 1 && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleRemoveScenario(scenario.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      )}
+                    </div>
+
+                    <div className="space-y-3">
+                      <Label className="text-sm">{t.parameterValues || 'Parameter Values'}</Label>
+                      {parameters.filter(p => p.selected).map(param => (
+                        <div key={param.parameterId} className="grid grid-cols-2 gap-4 items-center">
+                          <span className="text-sm">{param.parameterName}</span>
+                          <Input
+                            type="number"
+                            value={scenario.parameterValues[param.parameterId] || param.baseValue}
+                            onChange={(e) => handleScenarioValueChange(
+                              scenario.id,
+                              param.parameterId,
+                              parseFloat(e.target.value)
+                            )}
+                            step="0.01"
+                          />
+                        </div>
+                      ))}
+                      {parameters.filter(p => p.selected).length === 0 && (
+                        <p className="text-sm text-muted-foreground">
+                          {language === 'ar' 
+                            ? 'اختر المعلمات أدناه لتعيين قيمها لهذا السيناريو'
+                            : 'Select parameters below to set their values for this scenario'}
+                        </p>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
             </div>
           </TabsContent>
         </Tabs>

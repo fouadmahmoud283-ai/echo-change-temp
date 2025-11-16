@@ -394,6 +394,43 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
         analysisType: 'probability',
         probabilityResults,
       });
+    } else if (config.analysisType === 'scenario' && config.scenarios) {
+      // Scenario analysis - run analysis for each predefined scenario
+      const scenarioResults: Array<{ scenario: ScenarioDefinition; result: any }> = [];
+      
+      for (const scenario of config.scenarios) {
+        // Apply scenario parameter values
+        const modifiedIntervention = { ...interventionWithData };
+        
+        for (const paramValue of scenario.parameters) {
+          const param = config.parameters.find(p => p.parameterId === paramValue.parameterId);
+          if (!param) continue;
+          
+          if (param.parameterType === 'cost') {
+            modifiedIntervention.costs = costs!.map(c =>
+              c.id === paramValue.parameterId ? { ...c, amount: paramValue.value } : c
+            ) as any;
+          } else {
+            modifiedIntervention.outcomes = outcomes!.map(o =>
+              o.id === paramValue.parameterId 
+                ? { ...o, target_value: paramValue.value, actual_value: paramValue.value } 
+                : o
+            ) as any;
+          }
+        }
+        
+        const result = calculateCER(modifiedIntervention, '1_year', 0.03);
+        
+        scenarioResults.push({
+          scenario,
+          result,
+        });
+      }
+      
+      setMultiWayResults({
+        analysisType: 'scenario',
+        scenarioResults,
+      });
     }
   };
 
