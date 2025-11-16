@@ -5,7 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Edit, Trash2, TrendingUp, DollarSign, Target } from 'lucide-react';
+import { Edit, Trash2, TrendingUp, DollarSign, Target, Activity } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { format } from 'date-fns';
 import { useCEAInterventionOutcomes } from '@/hooks/useCEAInterventionOutcomes';
@@ -19,6 +19,7 @@ interface InterventionListProps {
   onEdit: (intervention: CEAIntervention) => void;
   onDelete: (id: string) => void;
   onSensitivityAnalysis: (intervention: CEAIntervention) => void;
+  onMultiWayAnalysis?: (intervention: CEAIntervention) => void;
 }
 
 export default function InterventionList({
@@ -27,6 +28,7 @@ export default function InterventionList({
   onEdit,
   onDelete,
   onSensitivityAnalysis,
+  onMultiWayAnalysis,
 }: InterventionListProps) {
   const { language } = useLanguage();
   const t = ceaTranslations[language];
@@ -143,6 +145,16 @@ export default function InterventionList({
                       >
                         <TrendingUp className="h-4 w-4" />
                       </Button>
+                      {onMultiWayAnalysis && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => onMultiWayAnalysis(intervention)}
+                          title={t.multiWaySensitivity}
+                        >
+                          <Activity className="h-4 w-4" />
+                        </Button>
+                      )}
                     </div>
                   </TableCell>
               </TableRow>
