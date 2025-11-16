@@ -15,8 +15,10 @@ import CEAAnalysisResults from './CEA/CEAAnalysisResults';
 import CEAVisualization from './CEA/CEAVisualization';
 import SensitivityAnalysisBuilder from './CEA/SensitivityAnalysisBuilder';
 import TornadoDiagram from './CEA/TornadoDiagram';
+import MultiWaySensitivityBuilder, { type MultiWayAnalysisConfig } from './CEA/MultiWaySensitivityBuilder';
+import MultiWaySensitivityResults from './CEA/MultiWaySensitivityResults';
 import { CEAReportGenerator } from './CEA/CEAReportGenerator';
-import { calculateCER, calculateICER, performDominanceAnalysis, runSensitivityAnalysis, type InterventionWithData, type ParameterRange, type SensitivityResult } from '@/utils/ceaCalculations';
+import { calculateCER, calculateICER, performDominanceAnalysis, runSensitivityAnalysis, type InterventionWithData, type ParameterRange, type SensitivityResult, type MultiWayResult, type ProbabilitySensitivityResult, type ScenarioDefinition } from '@/utils/ceaCalculations';
 import type { CEAIntervention } from '@/types/cea';
 
 interface ProjectCEAProps {
@@ -32,8 +34,14 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isAnalysisBuilderOpen, setIsAnalysisBuilderOpen] = useState(false);
   const [isSensitivityBuilderOpen, setIsSensitivityBuilderOpen] = useState(false);
+  const [isMultiWayBuilderOpen, setIsMultiWayBuilderOpen] = useState(false);
   const [editingIntervention, setEditingIntervention] = useState<CEAIntervention | null>(null);
   const [selectedInterventionForSensitivity, setSelectedInterventionForSensitivity] = useState<{
+    intervention: CEAIntervention;
+    costs: any[];
+    outcomes: any[];
+  } | null>(null);
+  const [selectedInterventionForMultiWay, setSelectedInterventionForMultiWay] = useState<{
     intervention: CEAIntervention;
     costs: any[];
     outcomes: any[];
@@ -47,6 +55,16 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
     baseCase: any;
     results: SensitivityResult[];
     mostInfluential?: SensitivityResult;
+  } | null>(null);
+  const [multiWayResults, setMultiWayResults] = useState<{
+    analysisType: 'multi-way' | 'probability' | 'scenario';
+    multiWayResults?: {
+      param1Name: string;
+      param2Name: string;
+      results: MultiWayResult[];
+    };
+    probabilityResults?: ProbabilitySensitivityResult[];
+    scenarioResults?: Array<{ scenario: ScenarioDefinition; result: any }>;
   } | null>(null);
 
   const handleSubmit = async (data: any) => {
@@ -192,6 +210,193 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
     });
   };
 
+  const handleOpenMultiWayAnalysis = async (intervention: CEAIntervention) => {
+    // Fetch costs and outcomes for the selected intervention
+    const { data: costs } = await supabase
+      .from('cea_intervention_costs')
+      .select('*')
+      .eq('intervention_id', intervention.id);
+    
+    const { data: outcomes } = await supabase
+      .from('cea_intervention_outcomes')
+      .select('*')
+      .eq('intervention_id', intervention.id);
+    
+    setSelectedInterventionForMultiWay({
+      intervention,
+      costs: costs || [],
+      outcomes: outcomes || [],
+    });
+    setIsMultiWayBuilderOpen(true);
+  };
+
+  const handleRunMultiWayAnalysis = async (config: MultiWayAnalysisConfig) => {
+    if (!selectedInterventionForMultiWay) return;
+
+    // Fetch full intervention data
+    const { data: costs } = await supabase
+      .from('cea_intervention_costs')
+      .select('*')
+      .eq('intervention_id', selectedInterventionForMultiWay.intervention.id);
+    
+    const { data: outcomes } = await supabase
+      .from('cea_intervention_outcomes')
+      .select('*')
+      .eq('intervention_id', selectedInterventionForMultiWay.intervention.id);
+
+    const interventionWithData: InterventionWithData = {
+      ...selectedInterventionForMultiWay.intervention,
+      costs: (costs || []) as any,
+      outcomes: (outcomes || []) as any,
+    };
+
+    // Run multi-way analysis based on type
+    if (config.analysisType === 'multi-way' && config.parameters.length === 2) {
+      // Generate parameter combinations
+      const param1 = config.parameters[0];
+      const param2 = config.parameters[1];
+      const steps = 10;
+      
+      const results: MultiWayResult[] = [];
+      
+      for (let i = 0; i <= steps; i++) {
+        const p1Value = param1.minValue + (i / steps) * (param1.maxValue - param1.minValue);
+        
+        for (let j = 0; j <= steps; j++) {
+          const p2Value = param2.minValue + (j / steps) * (param2.maxValue - param2.minValue);
+          
+          // Apply parameter values and calculate CER
+          const modifiedIntervention = { ...interventionWithData };
+          
+          if (param1.parameterType === 'cost') {
+            modifiedIntervention.costs = costs!.map(c =>
+              c.id === param1.parameterId ? { ...c, amount: p1Value } : c
+            ) as any;
+          } else {
+            modifiedIntervention.outcomes = outcomes!.map(o =>
+              o.id === param1.parameterId ? { ...o, target_value: p1Value, actual_value: p1Value } : o
+            ) as any;
+          }
+          
+          if (param2.parameterType === 'cost') {
+            modifiedIntervention.costs = modifiedIntervention.costs.map(c =>
+              c.id === param2.parameterId ? { ...c, amount: p2Value } : c
+            ) as any;
+          } else {
+            modifiedIntervention.outcomes = modifiedIntervention.outcomes.map(o =>
+              o.id === param2.parameterId ? { ...o, target_value: p2Value, actual_value: p2Value } : o
+            ) as any;
+          }
+          
+          const result = calculateCER(modifiedIntervention, '1_year', 0.03);
+          
+          results.push({
+            parameterValues: {
+              [param1.parameterId]: p1Value,
+              [param2.parameterId]: p2Value,
+            },
+            cer: result.cer || 0,
+            cost: result.totalCost,
+            outcome: result.totalOutcome,
+          });
+        }
+      }
+      
+      setMultiWayResults({
+        analysisType: 'multi-way',
+        multiWayResults: {
+          param1Name: param1.parameterName,
+          param2Name: param2.parameterName,
+          results,
+        },
+      });
+    } else if (config.analysisType === 'probability' && config.iterations) {
+      // Monte Carlo simulation
+      const probabilityResults: ProbabilitySensitivityResult[] = [];
+      
+      for (const param of config.parameters) {
+        const cerValues: number[] = [];
+        const allResults: Array<{ cer: number; cost: number; outcome: number }> = [];
+        
+        for (let i = 0; i < config.iterations; i++) {
+          // Generate random value based on distribution
+          let randomValue: number;
+          if (param.distribution?.type === 'normal') {
+            // Simple Box-Muller transform for normal distribution
+            const u1 = Math.random();
+            const u2 = Math.random();
+            const z0 = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+            randomValue = (param.distribution.mean || param.baseValue) + z0 * (param.distribution.stdDev || 1);
+            randomValue = Math.max(param.minValue, Math.min(param.maxValue, randomValue));
+          } else if (param.distribution?.type === 'triangular' && param.distribution.mode) {
+            // Triangular distribution
+            const u = Math.random();
+            const fc = (param.distribution.mode - param.minValue) / (param.maxValue - param.minValue);
+            if (u < fc) {
+              randomValue = param.minValue + Math.sqrt(u * (param.maxValue - param.minValue) * (param.distribution.mode - param.minValue));
+            } else {
+              randomValue = param.maxValue - Math.sqrt((1 - u) * (param.maxValue - param.minValue) * (param.maxValue - param.distribution.mode));
+            }
+          } else {
+            // Uniform distribution
+            randomValue = param.minValue + Math.random() * (param.maxValue - param.minValue);
+          }
+          
+          // Apply parameter value and calculate CER
+          const modifiedIntervention = { ...interventionWithData };
+          
+          if (param.parameterType === 'cost') {
+            modifiedIntervention.costs = costs!.map(c =>
+              c.id === param.parameterId ? { ...c, amount: randomValue } : c
+            ) as any;
+          } else {
+            modifiedIntervention.outcomes = outcomes!.map(o =>
+              o.id === param.parameterId ? { ...o, target_value: randomValue, actual_value: randomValue } : o
+            ) as any;
+          }
+          
+          const result = calculateCER(modifiedIntervention, '1_year', 0.03);
+          cerValues.push(result.cer || 0);
+          allResults.push({
+            cer: result.cer || 0,
+            cost: result.totalCost,
+            outcome: result.totalOutcome,
+          });
+        }
+        
+        // Calculate statistics
+        const sortedCERs = [...cerValues].sort((a, b) => a - b);
+        const mean = cerValues.reduce((a, b) => a + b, 0) / cerValues.length;
+        const variance = cerValues.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / cerValues.length;
+        const stdDev = Math.sqrt(variance);
+        
+        probabilityResults.push({
+          parameterId: param.parameterId,
+          parameterName: param.parameterName,
+          distribution: param.distribution!,
+          iterations: config.iterations,
+          results: allResults,
+          mean,
+          median: sortedCERs[Math.floor(sortedCERs.length / 2)],
+          stdDev,
+          meanCER: mean,
+          standardDeviation: stdDev,
+          percentile5: sortedCERs[Math.floor(sortedCERs.length * 0.05)],
+          percentile25: sortedCERs[Math.floor(sortedCERs.length * 0.25)],
+          percentile50: sortedCERs[Math.floor(sortedCERs.length * 0.50)],
+          percentile75: sortedCERs[Math.floor(sortedCERs.length * 0.75)],
+          percentile95: sortedCERs[Math.floor(sortedCERs.length * 0.95)],
+          cerDistribution: cerValues,
+        });
+      }
+      
+      setMultiWayResults({
+        analysisType: 'probability',
+        probabilityResults,
+      });
+    }
+  };
+
   if (isLoading) {
     return <div>Loading...</div>;
   }
@@ -227,6 +432,7 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
             onEdit={handleEdit}
             onDelete={handleDelete}
             onSensitivityAnalysis={handleOpenSensitivityAnalysis}
+            onMultiWayAnalysis={handleOpenMultiWayAnalysis}
             projectId={project.id}
           />
         </TabsContent>
@@ -262,7 +468,16 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
             <TornadoDiagram results={sensitivityResults.results} />
           )}
 
-          {!currentAnalysisResults && !sensitivityResults && analyses.length === 0 && (
+          {multiWayResults && (
+            <MultiWaySensitivityResults
+              analysisType={multiWayResults.analysisType}
+              multiWayResults={multiWayResults.multiWayResults}
+              probabilityResults={multiWayResults.probabilityResults}
+              scenarioResults={multiWayResults.scenarioResults}
+            />
+          )}
+
+          {!currentAnalysisResults && !sensitivityResults && !multiWayResults && analyses.length === 0 && (
             <div className="text-center py-12 text-muted-foreground">
               {language === 'ar' 
                 ? 'لم يتم إنشاء تحليلات بعد. أنشئ تحليلاً لمقارنة التدخلات.' 
@@ -298,6 +513,17 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
           costs={selectedInterventionForSensitivity.costs}
           outcomes={selectedInterventionForSensitivity.outcomes}
           onSubmit={handleRunSensitivityAnalysis}
+        />
+      )}
+
+      {selectedInterventionForMultiWay && (
+        <MultiWaySensitivityBuilder
+          open={isMultiWayBuilderOpen}
+          onOpenChange={setIsMultiWayBuilderOpen}
+          intervention={selectedInterventionForMultiWay.intervention}
+          costs={selectedInterventionForMultiWay.costs}
+          outcomes={selectedInterventionForMultiWay.outcomes}
+          onSubmit={handleRunMultiWayAnalysis}
         />
       )}
     </div>
