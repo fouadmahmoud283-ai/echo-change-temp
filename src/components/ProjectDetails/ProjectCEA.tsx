@@ -4,6 +4,7 @@ import { ceaTranslations } from '@/translations/cea';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Plus, TrendingUp, Activity } from 'lucide-react';
+import { toast } from 'sonner';
 import { useCEAInterventions } from '@/hooks/useCEAInterventions';
 import { useCEAAnalyses } from '@/hooks/useCEAAnalyses';
 import { supabase } from '@/integrations/supabase/client';
@@ -231,26 +232,30 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
   };
 
   const handleRunMultiWayAnalysis = async (config: MultiWayAnalysisConfig) => {
-    if (!selectedInterventionForMultiWay) return;
+    try {
+      if (!selectedInterventionForMultiWay) return;
 
-    // Fetch full intervention data
-    const { data: costs } = await supabase
-      .from('cea_intervention_costs')
-      .select('*')
-      .eq('intervention_id', selectedInterventionForMultiWay.intervention.id);
-    
-    const { data: outcomes } = await supabase
-      .from('cea_intervention_outcomes')
-      .select('*')
-      .eq('intervention_id', selectedInterventionForMultiWay.intervention.id);
+      // Fetch full intervention data
+      const { data: costs } = await supabase
+        .from('cea_intervention_costs')
+        .select('*')
+        .eq('intervention_id', selectedInterventionForMultiWay.intervention.id);
+      
+      const { data: outcomes } = await supabase
+        .from('cea_intervention_outcomes')
+        .select('*')
+        .eq('intervention_id', selectedInterventionForMultiWay.intervention.id);
 
-    const interventionWithData: InterventionWithData = {
-      ...selectedInterventionForMultiWay.intervention,
-      costs: (costs || []) as any,
-      outcomes: (outcomes || []) as any,
-    };
+      const interventionWithData: InterventionWithData = {
+        ...selectedInterventionForMultiWay.intervention,
+        costs: (costs || []) as any,
+        outcomes: (outcomes || []) as any,
+      };
 
-    // Run multi-way analysis based on type
+      // Object to store analysis results for database persistence
+      const analysisResults: any = {};
+
+      // Run multi-way analysis based on type
     if (config.analysisType === 'multi-way' && config.parameters.length === 2) {
       // Generate parameter combinations
       const param1 = config.parameters[0];
@@ -301,6 +306,12 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
           });
         }
       }
+      
+      analysisResults.multiWayResults = {
+        param1Name: param1.parameterName,
+        param2Name: param2.parameterName,
+        results,
+      };
       
       setMultiWayResults({
         analysisType: 'multi-way',
@@ -390,6 +401,8 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
         });
       }
       
+      analysisResults.probabilityResults = probabilityResults;
+      
       setMultiWayResults({
         analysisType: 'probability',
         probabilityResults,
@@ -427,10 +440,37 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
         });
       }
       
+      analysisResults.scenarioResults = scenarioResults;
+      
       setMultiWayResults({
         analysisType: 'scenario',
         scenarioResults,
       });
+    }
+
+    // Save analysis results to database
+    await createAnalysis.mutateAsync({
+      project_id: project.id,
+      analysis_name: `${config.analysisType} Sensitivity - ${selectedInterventionForMultiWay.intervention.name}`,
+      analysis_type: 'single',
+      intervention_ids: [selectedInterventionForMultiWay.intervention.id],
+      time_horizon: '1_year',
+      discount_rate: 0.03,
+      perspective: 'organizational',
+      results: {},
+      sensitivity_analysis: {
+        type: config.analysisType,
+        config,
+        results: analysisResults,
+        timestamp: new Date().toISOString(),
+      },
+    });
+
+    setIsMultiWayBuilderOpen(false);
+    toast.success(t.analysisSaved);
+    } catch (error) {
+      console.error('Multi-way analysis error:', error);
+      toast.error(t.analysisError);
     }
   };
 
