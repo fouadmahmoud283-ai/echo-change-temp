@@ -101,6 +101,9 @@ export const ceaTranslations = {
     lowValue: 'Low Value',
     highValue: 'High Value',
     mostInfluential: 'Most Influential Parameter',
+    analysisCompleted: 'Analysis completed successfully',
+    analysisError: 'Error running analysis',
+    analysisSaved: 'Analysis saved successfully',
     
     cerResults: 'Cost-Effectiveness Ratios (CER)',
     icerResults: 'Incremental Cost-Effectiveness Ratios (ICER)',
@@ -276,6 +279,9 @@ export const ceaTranslations = {
     lowValue: 'قيمة منخفضة',
     highValue: 'قيمة عالية',
     mostInfluential: 'المعامل الأكثر تأثيراً',
+    analysisCompleted: 'تم إكمال التحليل بنجاح',
+    analysisError: 'خطأ في تشغيل التحليل',
+    analysisSaved: 'تم حفظ التحليل بنجاح',
     
     cerResults: 'نسب فعالية التكلفة (CER)',
     icerResults: 'نسب فعالية التكلفة التدريجية (ICER)',
