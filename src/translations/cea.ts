@@ -104,6 +104,10 @@ export const ceaTranslations = {
     analysisCompleted: 'Analysis completed successfully',
     analysisError: 'Error running analysis',
     analysisSaved: 'Analysis saved successfully',
+    exportResults: 'Export Results',
+    exportResultsDescription: 'Download analysis results for reporting',
+    exportCSV: 'Export CSV',
+    exportExcel: 'Export Excel',
     
     cerResults: 'Cost-Effectiveness Ratios (CER)',
     icerResults: 'Incremental Cost-Effectiveness Ratios (ICER)',
@@ -282,6 +286,10 @@ export const ceaTranslations = {
     analysisCompleted: 'تم إكمال التحليل بنجاح',
     analysisError: 'خطأ في تشغيل التحليل',
     analysisSaved: 'تم حفظ التحليل بنجاح',
+    exportResults: 'تصدير النتائج',
+    exportResultsDescription: 'تنزيل نتائج التحليل للتقارير',
+    exportCSV: 'تصدير CSV',
+    exportExcel: 'تصدير Excel',
     
     cerResults: 'نسب فعالية التكلفة (CER)',
     icerResults: 'نسب فعالية التكلفة التدريجية (ICER)',

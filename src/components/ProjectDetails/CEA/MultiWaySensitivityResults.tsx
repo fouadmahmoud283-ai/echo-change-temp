@@ -2,6 +2,9 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { ceaTranslations } from '@/translations/cea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Button } from '@/components/ui/button';
+import { Download, FileSpreadsheet } from 'lucide-react';
+import * as XLSX from 'xlsx';
 import {
   ScatterChart,
   Scatter,
@@ -41,6 +44,100 @@ export default function MultiWaySensitivityResults({
 }: MultiWaySensitivityResultsProps) {
   const { language } = useLanguage();
   const t = ceaTranslations[language];
+
+  // Export functions
+  const exportToCSV = () => {
+    let csvContent = '';
+    
+    if (analysisType === 'multi-way' && multiWayResults) {
+      const { param1Name, param2Name, results } = multiWayResults;
+      csvContent = `${param1Name},${param2Name},CER,Total Cost,Total Outcome\n`;
+      results.forEach(r => {
+        const paramIds = Object.keys(r.parameterValues);
+        csvContent += `${r.parameterValues[paramIds[0]]},${r.parameterValues[paramIds[1]]},${r.cer},${r.cost},${r.outcome}\n`;
+      });
+    } else if (analysisType === 'probability' && probabilityResults) {
+      csvContent = 'Parameter,Min CER,Max CER,Mean CER,Median CER,Std Dev,5th Percentile,25th Percentile,50th Percentile,75th Percentile,95th Percentile\n';
+      probabilityResults.forEach(pr => {
+        csvContent += `${pr.parameterName},${Math.min(...pr.cerDistribution)},${Math.max(...pr.cerDistribution)},${pr.mean},${pr.median},${pr.stdDev},${pr.percentile5},${pr.percentile25 || pr.percentile5},${pr.percentile50 || pr.median},${pr.percentile75 || pr.percentile95},${pr.percentile95}\n`;
+      });
+    } else if (analysisType === 'scenario' && scenarioResults) {
+      csvContent = 'Scenario Name,CER,Total Cost,Total Outcome,Parameters\n';
+      scenarioResults.forEach(sr => {
+        const paramsStr = sr.scenario.parameters
+          .map(p => `${p.parameterId}=${p.value}`)
+          .join('; ');
+        csvContent += `"${sr.scenario.name}",${sr.result.cer},${sr.result.totalCost},${sr.result.totalOutcome},"${paramsStr}"\n`;
+      });
+    }
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `${analysisType}_sensitivity_analysis.csv`;
+    link.click();
+  };
+
+  const exportToExcel = () => {
+    let worksheetData: any[] = [];
+    
+    if (analysisType === 'multi-way' && multiWayResults) {
+      const { param1Name, param2Name, results } = multiWayResults;
+      worksheetData = [
+        [param1Name, param2Name, 'CER', 'Total Cost', 'Total Outcome'],
+        ...results.map(r => {
+          const paramIds = Object.keys(r.parameterValues);
+          return [
+            r.parameterValues[paramIds[0]],
+            r.parameterValues[paramIds[1]],
+            r.cer,
+            r.cost,
+            r.outcome
+          ];
+        })
+      ];
+    } else if (analysisType === 'probability' && probabilityResults) {
+      worksheetData = [
+        ['Parameter', 'Min CER', 'Max CER', 'Mean CER', 'Median CER', 'Std Dev', '5th %ile', '25th %ile', '50th %ile', '75th %ile', '95th %ile'],
+        ...probabilityResults.map(pr => {
+          return [
+            pr.parameterName,
+            Math.min(...pr.cerDistribution),
+            Math.max(...pr.cerDistribution),
+            pr.mean,
+            pr.median,
+            pr.stdDev,
+            pr.percentile5,
+            pr.percentile25 || pr.percentile5,
+            pr.percentile50 || pr.median,
+            pr.percentile75 || pr.percentile95,
+            pr.percentile95
+          ];
+        })
+      ];
+    } else if (analysisType === 'scenario' && scenarioResults) {
+      worksheetData = [
+        ['Scenario Name', 'CER', 'Total Cost', 'Total Outcome', 'Parameters'],
+        ...scenarioResults.map(sr => {
+          const paramsStr = sr.scenario.parameters
+            .map(p => `${p.parameterId}=${p.value}`)
+            .join('; ');
+          return [
+            sr.scenario.name,
+            sr.result.cer,
+            sr.result.totalCost,
+            sr.result.totalOutcome,
+            paramsStr
+          ];
+        })
+      ];
+    }
+
+    const ws = XLSX.utils.aoa_to_sheet(worksheetData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Sensitivity Analysis');
+    XLSX.writeFile(wb, `${analysisType}_sensitivity_analysis.xlsx`);
+  };
 
   const getColorForCER = (cer: number, min: number, max: number) => {
     const normalized = (cer - min) / (max - min);
@@ -345,6 +442,27 @@ export default function MultiWaySensitivityResults({
 
   return (
     <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle>{t.exportResults}</CardTitle>
+              <CardDescription>{t.exportResultsDescription}</CardDescription>
+            </div>
+            <div className="flex gap-2">
+              <Button onClick={exportToCSV} variant="outline" size="sm">
+                <Download className="w-4 h-4 mr-2" />
+                {t.exportCSV}
+              </Button>
+              <Button onClick={exportToExcel} variant="outline" size="sm">
+                <FileSpreadsheet className="w-4 h-4 mr-2" />
+                {t.exportExcel}
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+      </Card>
+      
       {analysisType === 'multi-way' && renderMultiWayAnalysis()}
       {analysisType === 'probability' && renderProbabilityAnalysis()}
       {analysisType === 'scenario' && renderScenarioAnalysis()}
