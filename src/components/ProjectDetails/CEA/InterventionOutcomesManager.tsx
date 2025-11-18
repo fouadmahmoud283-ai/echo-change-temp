@@ -119,14 +119,14 @@ export default function InterventionOutcomesManager({
               <div>
                 <Label>{t.linkIndicator}</Label>
                 <Select
-                  value={formData.linked_indicator_id || ''}
-                  onValueChange={(value) => setFormData({ ...formData, linked_indicator_id: value || undefined })}
+                  value={formData.linked_indicator_id || 'none'}
+                  onValueChange={(value) => setFormData({ ...formData, linked_indicator_id: value === 'none' ? undefined : value })}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder={t.selectIndicator} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">
+                    <SelectItem value="none">
                       {language === 'en' ? 'None' : 'لا شيء'}
                     </SelectItem>
                     {indicators?.map((indicator) => (
