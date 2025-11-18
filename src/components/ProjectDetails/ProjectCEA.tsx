@@ -3,7 +3,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { ceaTranslations } from '@/translations/cea';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, TrendingUp, Activity } from 'lucide-react';
+import { Plus, TrendingUp, Activity, Calendar } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCEAInterventions } from '@/hooks/useCEAInterventions';
 import { useCEAAnalyses } from '@/hooks/useCEAAnalyses';
@@ -19,8 +19,9 @@ import TornadoDiagram from './CEA/TornadoDiagram';
 import MultiWaySensitivityBuilder, { type MultiWayAnalysisConfig } from './CEA/MultiWaySensitivityBuilder';
 import MultiWaySensitivityResults from './CEA/MultiWaySensitivityResults';
 import { CEAReportGenerator } from './CEA/CEAReportGenerator';
+import SavedAnalysesViewer from './CEA/SavedAnalysesViewer';
 import { calculateCER, calculateICER, performDominanceAnalysis, runSensitivityAnalysis, type InterventionWithData, type ParameterRange, type SensitivityResult, type MultiWayResult, type ProbabilitySensitivityResult, type ScenarioDefinition } from '@/utils/ceaCalculations';
-import type { CEAIntervention } from '@/types/cea';
+import type { CEAIntervention, CEAAnalysis } from '@/types/cea';
 
 interface ProjectCEAProps {
   project: any;
@@ -474,6 +475,20 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
     }
   };
 
+  const handleViewSavedAnalysis = (analysis: CEAAnalysis) => {
+    const sensitivityData = analysis.sensitivity_analysis as any;
+    
+    if (sensitivityData?.analysisType) {
+      setMultiWayResults({
+        analysisType: sensitivityData.analysisType,
+        multiWayResults: sensitivityData.multiWayResults,
+        probabilityResults: sensitivityData.probabilityResults,
+        scenarioResults: sensitivityData.scenarioResults,
+      });
+      toast.success(t.analysisLoaded);
+    }
+  };
+
   if (isLoading) {
     return <div>Loading...</div>;
   }
@@ -561,6 +576,13 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
                 : 'No analyses created yet. Create an analysis to compare interventions.'}
             </div>
           )}
+        </TabsContent>
+
+        <TabsContent value="saved" className="space-y-4">
+          <SavedAnalysesViewer
+            analyses={analyses}
+            onViewAnalysis={handleViewSavedAnalysis}
+          />
         </TabsContent>
       </Tabs>
 

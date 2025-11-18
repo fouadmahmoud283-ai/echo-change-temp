@@ -446,17 +446,17 @@ export default function MultiWaySensitivityResults({
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle>{t.exportResults}</CardTitle>
-              <CardDescription>{t.exportResultsDescription}</CardDescription>
+        <CardTitle>{t.exportResults}</CardTitle>
+        <CardDescription>{t.exportResults}</CardDescription>
             </div>
             <div className="flex gap-2">
               <Button onClick={exportToCSV} variant="outline" size="sm">
                 <Download className="w-4 h-4 mr-2" />
-                {t.exportCSV}
+                {t.downloadCsv}
               </Button>
               <Button onClick={exportToExcel} variant="outline" size="sm">
                 <FileSpreadsheet className="w-4 h-4 mr-2" />
-                {t.exportExcel}
+                {t.downloadExcel}
               </Button>
             </div>
           </div>
