@@ -228,6 +228,62 @@ export type Database = {
           },
         ]
       }
+      cea_daly_parameters: {
+        Row: {
+          age_at_onset: number
+          age_weighting_enabled: boolean | null
+          condition_name: string
+          created_at: string | null
+          disability_weight: number
+          discount_rate: number | null
+          duration_years: number
+          id: string
+          incidence_rate: number | null
+          intervention_id: string
+          life_expectancy: number | null
+          mortality_rate: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          age_at_onset: number
+          age_weighting_enabled?: boolean | null
+          condition_name: string
+          created_at?: string | null
+          disability_weight: number
+          discount_rate?: number | null
+          duration_years: number
+          id?: string
+          incidence_rate?: number | null
+          intervention_id: string
+          life_expectancy?: number | null
+          mortality_rate?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          age_at_onset?: number
+          age_weighting_enabled?: boolean | null
+          condition_name?: string
+          created_at?: string | null
+          disability_weight?: number
+          discount_rate?: number | null
+          duration_years?: number
+          id?: string
+          incidence_rate?: number | null
+          intervention_id?: string
+          life_expectancy?: number | null
+          mortality_rate?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cea_daly_parameters_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: false
+            referencedRelation: "cea_interventions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cea_intervention_costs: {
         Row: {
           amount: number
@@ -397,6 +453,86 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      cea_qaly_parameters: {
+        Row: {
+          baseline_utility: number | null
+          created_at: string | null
+          duration_years: number
+          health_state_name: string
+          id: string
+          intervention_id: string
+          measurement_method: string | null
+          population_affected: number | null
+          updated_at: string | null
+          utility_score: number
+        }
+        Insert: {
+          baseline_utility?: number | null
+          created_at?: string | null
+          duration_years: number
+          health_state_name: string
+          id?: string
+          intervention_id: string
+          measurement_method?: string | null
+          population_affected?: number | null
+          updated_at?: string | null
+          utility_score: number
+        }
+        Update: {
+          baseline_utility?: number | null
+          created_at?: string | null
+          duration_years?: number
+          health_state_name?: string
+          id?: string
+          intervention_id?: string
+          measurement_method?: string | null
+          population_affected?: number | null
+          updated_at?: string | null
+          utility_score?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cea_qaly_parameters_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: false
+            referencedRelation: "cea_interventions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      daly_disability_weights_library: {
+        Row: {
+          condition_category: string
+          condition_name: string
+          created_at: string | null
+          description: string | null
+          disability_weight: number
+          id: string
+          severity_level: string | null
+          source: string | null
+        }
+        Insert: {
+          condition_category: string
+          condition_name: string
+          created_at?: string | null
+          description?: string | null
+          disability_weight: number
+          id?: string
+          severity_level?: string | null
+          source?: string | null
+        }
+        Update: {
+          condition_category?: string
+          condition_name?: string
+          created_at?: string | null
+          description?: string | null
+          disability_weight?: number
+          id?: string
+          severity_level?: string | null
+          source?: string | null
+        }
+        Relationships: []
       }
       financial_expenses: {
         Row: {
@@ -1150,6 +1286,36 @@ export type Database = {
             referencedColumns: ["user_id"]
           },
         ]
+      }
+      qaly_utility_weights_library: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          health_state_name: string
+          id: string
+          measurement_instrument: string | null
+          source: string | null
+          utility_score: number
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          health_state_name: string
+          id?: string
+          measurement_instrument?: string | null
+          source?: string | null
+          utility_score: number
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          health_state_name?: string
+          id?: string
+          measurement_instrument?: string | null
+          source?: string | null
+          utility_score?: number
+        }
+        Relationships: []
       }
       report_schedules: {
         Row: {

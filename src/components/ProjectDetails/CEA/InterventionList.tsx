@@ -5,12 +5,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Edit, Trash2, TrendingUp, DollarSign, Target, Activity } from 'lucide-react';
+import { Edit, Trash2, TrendingUp, DollarSign, Target, Activity, Heart } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { format } from 'date-fns';
 import { useCEAInterventionOutcomes } from '@/hooks/useCEAInterventionOutcomes';
 import InterventionCostsManager from './InterventionCostsManager';
 import InterventionOutcomesManager from './InterventionOutcomesManager';
+import { InterventionDetailsTabs } from './InterventionDetailsTabs';
 import type { CEAIntervention } from '@/types/cea';
 
 interface InterventionListProps {
@@ -35,6 +36,7 @@ export default function InterventionList({
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [selectedIntervention, setSelectedIntervention] = useState<CEAIntervention | null>(null);
   const [selectedInterventionForOutcomes, setSelectedInterventionForOutcomes] = useState<CEAIntervention | null>(null);
+  const [selectedInterventionForDALYQALY, setSelectedInterventionForDALYQALY] = useState<CEAIntervention | null>(null);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -87,6 +89,7 @@ export default function InterventionList({
               <TableHead>{t.startDate}</TableHead>
               <TableHead>{t.costs}</TableHead>
               <TableHead>{t.outcomes}</TableHead>
+              <TableHead>DALY/QALY</TableHead>
               <TableHead className="text-right">{t.actions}</TableHead>
             </TableRow>
           </TableHeader>
@@ -120,6 +123,12 @@ export default function InterventionList({
                 </TableCell>
                 <TableCell>
                   <OutcomesCell interventionId={intervention.id} onClick={() => setSelectedInterventionForOutcomes(intervention)} />
+                </TableCell>
+                <TableCell>
+                  <Button variant="outline" size="sm" onClick={() => setSelectedInterventionForDALYQALY(intervention)}>
+                    <Heart className="h-4 w-4 mr-2" />
+                    {language === 'en' ? 'Health Impact' : 'الأثر الصحي'}
+                  </Button>
                 </TableCell>
                   <TableCell className="text-right">
                     <div className="flex gap-2 justify-end">
@@ -216,6 +225,20 @@ export default function InterventionList({
           onOpenChange={(open) => !open && setSelectedInterventionForOutcomes(null)}
         />
       )}
+
+      <Dialog open={!!selectedInterventionForDALYQALY} onOpenChange={(open) => !open && setSelectedInterventionForDALYQALY(null)}>
+        <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {language === 'en' ? 'DALY & QALY Analysis - ' : 'تحليل السنوات المعدلة حسب الإعاقة والجودة - '}
+              {selectedInterventionForDALYQALY && (language === 'en' ? selectedInterventionForDALYQALY.name : selectedInterventionForDALYQALY.name_ar || selectedInterventionForDALYQALY.name)}
+            </DialogTitle>
+          </DialogHeader>
+          {selectedInterventionForDALYQALY && (
+            <InterventionDetailsTabs interventionId={selectedInterventionForDALYQALY.id} />
+          )}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
