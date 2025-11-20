@@ -235,7 +235,10 @@ export default function InterventionList({
             </DialogTitle>
           </DialogHeader>
           {selectedInterventionForDALYQALY && (
-            <InterventionDetailsTabs interventionId={selectedInterventionForDALYQALY.id} />
+            <InterventionDetailsTabs 
+              interventionId={selectedInterventionForDALYQALY.id} 
+              projectId={selectedInterventionForDALYQALY.project_id}
+            />
           )}
         </DialogContent>
       </Dialog>
