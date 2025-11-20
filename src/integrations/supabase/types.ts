@@ -1861,6 +1861,157 @@ export type Database = {
           },
         ]
       }
+      wellbeing_frameworks: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          dimensions: Json
+          framework_type: string
+          id: string
+          name: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          dimensions?: Json
+          framework_type: string
+          id?: string
+          name: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          dimensions?: Json
+          framework_type?: string
+          id?: string
+          name?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      wellbeing_indicators: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          dimension: string
+          framework_id: string | null
+          id: string
+          indicator_name: string
+          intervention_id: string | null
+          measurement_scale: string | null
+          project_id: string
+          target_value: number | null
+          unit: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          dimension: string
+          framework_id?: string | null
+          id?: string
+          indicator_name: string
+          intervention_id?: string | null
+          measurement_scale?: string | null
+          project_id: string
+          target_value?: number | null
+          unit?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          dimension?: string
+          framework_id?: string | null
+          id?: string
+          indicator_name?: string
+          intervention_id?: string | null
+          measurement_scale?: string | null
+          project_id?: string
+          target_value?: number | null
+          unit?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wellbeing_indicators_framework_id_fkey"
+            columns: ["framework_id"]
+            isOneToOne: false
+            referencedRelation: "wellbeing_frameworks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wellbeing_indicators_intervention_id_fkey"
+            columns: ["intervention_id"]
+            isOneToOne: false
+            referencedRelation: "cea_interventions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wellbeing_indicators_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wellbeing_measurements: {
+        Row: {
+          beneficiary_id: string | null
+          created_at: string | null
+          id: string
+          indicator_id: string
+          measured_by: string | null
+          measured_value: number
+          measurement_date: string | null
+          metadata: Json | null
+          notes: string | null
+        }
+        Insert: {
+          beneficiary_id?: string | null
+          created_at?: string | null
+          id?: string
+          indicator_id: string
+          measured_by?: string | null
+          measured_value: number
+          measurement_date?: string | null
+          metadata?: Json | null
+          notes?: string | null
+        }
+        Update: {
+          beneficiary_id?: string | null
+          created_at?: string | null
+          id?: string
+          indicator_id?: string
+          measured_by?: string | null
+          measured_value?: number
+          measurement_date?: string | null
+          metadata?: Json | null
+          notes?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wellbeing_measurements_beneficiary_id_fkey"
+            columns: ["beneficiary_id"]
+            isOneToOne: false
+            referencedRelation: "beneficiaries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wellbeing_measurements_indicator_id_fkey"
+            columns: ["indicator_id"]
+            isOneToOne: false
+            referencedRelation: "wellbeing_indicators"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
