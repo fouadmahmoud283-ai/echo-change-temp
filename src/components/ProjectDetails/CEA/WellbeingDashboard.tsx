@@ -6,6 +6,9 @@ import { Loader2 } from "lucide-react";
 import { OECDBetterLifeTracker } from "./WellbeingTrackers/OECDBetterLifeTracker";
 import { WHO5Tracker } from "./WellbeingTrackers/WHO5Tracker";
 import { CustomIndicatorsTracker } from "./WellbeingTrackers/CustomIndicatorsTracker";
+import { LongitudinalAnalysis } from "./WellbeingTrackers/LongitudinalAnalysis";
+import { StatisticalSignificance } from "./WellbeingTrackers/StatisticalSignificance";
+import { PredictiveAnalytics } from "./WellbeingTrackers/PredictiveAnalytics";
 
 interface WellbeingDashboardProps {
   projectId: string;
@@ -42,10 +45,11 @@ export const WellbeingDashboard = ({ projectId, interventionId }: WellbeingDashb
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="oecd" className="w-full">
-            <TabsList className="grid w-full grid-cols-3">
+            <TabsList className="grid w-full grid-cols-4">
               <TabsTrigger value="oecd">OECD Better Life</TabsTrigger>
               <TabsTrigger value="who5">WHO-5 Index</TabsTrigger>
               <TabsTrigger value="custom">Custom Indicators</TabsTrigger>
+              <TabsTrigger value="analytics">Analytics</TabsTrigger>
             </TabsList>
 
             <TabsContent value="oecd" className="space-y-4">
@@ -72,6 +76,22 @@ export const WellbeingDashboard = ({ projectId, interventionId }: WellbeingDashb
                 interventionId={interventionId}
                 indicators={customIndicators || []}
               />
+            </TabsContent>
+
+            <TabsContent value="analytics" className="space-y-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Advanced Analytics Dashboard</CardTitle>
+                  <CardDescription>
+                    Longitudinal analysis, statistical testing, and predictive modeling
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground">
+                    Select a specific indicator from the other tabs and record multiple measurements over time to unlock advanced analytics features including trend analysis, statistical significance testing, and outcome predictions.
+                  </p>
+                </CardContent>
+              </Card>
             </TabsContent>
           </Tabs>
         </CardContent>
