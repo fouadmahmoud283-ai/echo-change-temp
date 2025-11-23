@@ -11,14 +11,16 @@ import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Edit, Trash2, GripVertical, Eye, Save, Sparkles, ChevronDown, ChevronUp, Settings, BookOpen, Layers } from 'lucide-react';
+import { Plus, Edit, Trash2, GripVertical, Eye, Save, Sparkles, ChevronDown, ChevronUp, Settings, BookOpen, Layers, FileText } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useSurvey } from '@/hooks/useSurveys';
 import { SurveyQuestion, CreateQuestionData, questionTypeNeedsOptions, QuestionType, getQuestionTypeLabel as getTypeLabel, ValidationRules, ConditionalLogic, getQuestionTypeCategory, SurveySettings as SurveySettingsType, SurveySection } from '@/types/survey';
 import { ValidationRulesBuilder } from './ValidationRulesBuilder';
 import { ConditionalLogicBuilder } from './ConditionalLogicBuilder';
 import QuestionLibrary from './QuestionLibrary';
+import { SurveyLibrary } from './SurveyLibrary';
 import SurveySettings from './SurveySettings';
+import { SurveyTemplate } from '@/types/surveyTemplate';
 import {
   DndContext,
   closestCenter,
@@ -47,6 +49,7 @@ export default function SurveyBuilder({ surveyId }: SurveyBuilderProps) {
   const [editingQuestion, setEditingQuestion] = useState<SurveyQuestion | null>(null);
   const [showPreview, setShowPreview] = useState(false);
   const [showQuestionLibrary, setShowQuestionLibrary] = useState(false);
+  const [showSurveyLibrary, setShowSurveyLibrary] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [sections, setSections] = useState<SurveySection[]>([]);
 
@@ -92,6 +95,23 @@ export default function SurveyBuilder({ surveyId }: SurveyBuilderProps) {
     // TODO: Add mutation to update survey settings
   };
 
+  const handleImportSurveyTemplate = (template: SurveyTemplate) => {
+    template.questions.forEach((q, index) => {
+      const newQuestion: CreateQuestionData = {
+        question_text: q.question_text,
+        question_type: q.question_type,
+        options: q.options,
+        is_required: q.is_required,
+        hint: q.hint,
+        validation_rules: q.validation_rules,
+        metadata: q.metadata,
+        order_index: (survey?.questions?.length || 0) + index
+      };
+      addQuestion.mutate(newQuestion);
+    });
+    setShowSurveyLibrary(false);
+  };
+
   if (isLoading) {
     return <div className="animate-pulse space-y-4">
       {[...Array(3)].map((_, i) => (
@@ -123,6 +143,10 @@ export default function SurveyBuilder({ surveyId }: SurveyBuilderProps) {
         </div>
         <div className="flex gap-2">
           <TooltipProvider>
+            <Button variant="outline" onClick={() => setShowSurveyLibrary(true)}>
+              <FileText className="h-4 w-4 mr-2" />
+              {language === 'en' ? 'Survey Library' : 'مكتبة الاستطلاعات'}
+            </Button>
             <Button variant="outline" onClick={() => setShowQuestionLibrary(true)}>
               <BookOpen className="h-4 w-4 mr-2" />
               {language === 'en' ? 'Question Library' : 'مكتبة الأسئلة'}
@@ -262,6 +286,13 @@ export default function SurveyBuilder({ surveyId }: SurveyBuilderProps) {
         isLoading={addQuestion.isPending || updateQuestion.isPending}
         language={language}
         surveyId={surveyId}
+      />
+
+      {/* Survey Library Dialog */}
+      <SurveyLibrary
+        open={showSurveyLibrary}
+        onOpenChange={setShowSurveyLibrary}
+        onImport={handleImportSurveyTemplate}
       />
 
       {/* Question Library Dialog */}
