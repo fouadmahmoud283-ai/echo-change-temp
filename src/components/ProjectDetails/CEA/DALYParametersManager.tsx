@@ -10,12 +10,16 @@ import { useDALYParameters, DALYParameter } from "@/hooks/useDALYParameters";
 import { calculateDALY } from "@/utils/dalyQalyCalculations";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { ceaTranslations } from "@/translations/cea";
 
 interface DALYParametersManagerProps {
   interventionId: string;
 }
 
 export function DALYParametersManager({ interventionId }: DALYParametersManagerProps) {
+  const { language, isRTL } = useLanguage();
+  const t = ceaTranslations[language];
   const { parameters, library, isLoading, addParameter, updateParameter, deleteParameter } = useDALYParameters(interventionId);
   const [isAdding, setIsAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -61,47 +65,47 @@ export function DALYParametersManager({ interventionId }: DALYParametersManagerP
   };
 
   if (isLoading) {
-    return <div>Loading DALY parameters...</div>;
+    return <div>{t.loadingParameters}...</div>;
   }
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-between items-center">
+      <div className={`flex justify-between items-center ${isRTL ? 'flex-row-reverse' : ''}`}>
         <div>
-          <h3 className="text-lg font-semibold">DALY Parameters</h3>
+          <h3 className="text-lg font-semibold">{t.dalyParameters}</h3>
           <p className="text-sm text-muted-foreground">
-            Disability-Adjusted Life Years calculation parameters
+            {t.dalyParametersDescription}
           </p>
         </div>
         <Button onClick={() => setIsAdding(!isAdding)} size="sm">
-          <Plus className="w-4 h-4 mr-2" />
-          Add Parameter
+          <Plus className={`w-4 h-4 ${isRTL ? 'ml-2' : 'mr-2'}`} />
+          {t.addParameter}
         </Button>
       </div>
 
       {(isAdding || editingId) && (
         <Card>
           <CardHeader>
-            <CardTitle>{editingId ? "Edit" : "Add"} DALY Parameter</CardTitle>
+            <CardTitle>{editingId ? t.editParameter : t.addParameter}</CardTitle>
             <CardDescription>
-              Configure disability weights and duration for health conditions
+              {t.configureDisabilityWeights}
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid md:grid-cols-2 gap-4">
+            <form onSubmit={handleSubmit} className="space-y-4" dir={isRTL ? 'rtl' : 'ltr'}>
+              <div className="grid md:grid-cols-2 gap-4" dir={isRTL ? 'rtl' : 'ltr'}>
                 <div className="space-y-2">
-                  <Label>Condition Name</Label>
+                  <Label>{t.conditionName}</Label>
                   <Input
                     value={formData.condition_name}
                     onChange={(e) => setFormData({ ...formData, condition_name: e.target.value })}
-                    placeholder="e.g., Depression (Moderate)"
+                    placeholder={t.conditionNamePlaceholder}
                     required
                   />
                   {library && library.length > 0 && (
                     <Select onValueChange={handleUseLibraryWeight}>
                       <SelectTrigger>
-                        <SelectValue placeholder="Or select from library" />
+                        <SelectValue placeholder={t.orSelectFromLibrary} />
                       </SelectTrigger>
                       <SelectContent>
                         {library.map((item) => (
@@ -117,7 +121,7 @@ export function DALYParametersManager({ interventionId }: DALYParametersManagerP
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Disability Weight (0-1)</Label>
+                  <Label>{t.disabilityWeight} (0-1)</Label>
                   <Input
                     type="number"
                     step="0.001"
@@ -128,12 +132,12 @@ export function DALYParametersManager({ interventionId }: DALYParametersManagerP
                     required
                   />
                   <p className="text-xs text-muted-foreground">
-                    0 = perfect health, 1 = death
+                    {t.perfectHealthZero}
                   </p>
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Age at Onset</Label>
+                  <Label>{t.ageAtOnset}</Label>
                   <Input
                     type="number"
                     min="0"
@@ -144,7 +148,7 @@ export function DALYParametersManager({ interventionId }: DALYParametersManagerP
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Duration (years)</Label>
+                  <Label>{t.duration}</Label>
                   <Input
                     type="number"
                     step="0.1"
@@ -156,19 +160,19 @@ export function DALYParametersManager({ interventionId }: DALYParametersManagerP
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Incidence Rate (optional)</Label>
+                  <Label>{t.incidenceRate} {t.optionalField}</Label>
                   <Input
                     type="number"
                     step="0.0001"
                     min="0"
                     value={formData.incidence_rate || ""}
                     onChange={(e) => setFormData({ ...formData, incidence_rate: e.target.value ? parseFloat(e.target.value) : undefined })}
-                    placeholder="Per 1,000 population"
+                    placeholder={t.per1000Population}
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Mortality Rate (optional)</Label>
+                  <Label>{t.mortalityRate} {t.optionalField}</Label>
                   <Input
                     type="number"
                     step="0.0001"
@@ -179,7 +183,7 @@ export function DALYParametersManager({ interventionId }: DALYParametersManagerP
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Discount Rate</Label>
+                  <Label>{t.discountRate}</Label>
                   <Input
                     type="number"
                     step="0.01"
@@ -192,7 +196,7 @@ export function DALYParametersManager({ interventionId }: DALYParametersManagerP
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Life Expectancy</Label>
+                  <Label>{t.lifeExpectancy}</Label>
                   <Input
                     type="number"
                     min="0"
@@ -203,17 +207,17 @@ export function DALYParametersManager({ interventionId }: DALYParametersManagerP
                 </div>
               </div>
 
-              <div className="flex items-center space-x-2">
+              <div className={`flex items-center gap-2 ${isRTL ? 'flex-row-reverse' : ''}`}>
                 <Switch
                   checked={formData.age_weighting_enabled}
                   onCheckedChange={(checked) => setFormData({ ...formData, age_weighting_enabled: checked })}
                 />
-                <Label>Enable Age Weighting (GBD methodology)</Label>
+                <Label>{t.ageWeighting} ({t.gbdMethodology})</Label>
               </div>
 
-              <div className="flex gap-2">
+              <div className={`flex gap-2 ${isRTL ? 'flex-row-reverse' : ''}`}>
                 <Button type="submit">
-                  {editingId ? "Update" : "Add"} Parameter
+                  {editingId ? t.edit : t.addParameter}
                 </Button>
                 <Button
                   type="button"
@@ -232,7 +236,7 @@ export function DALYParametersManager({ interventionId }: DALYParametersManagerP
                     });
                   }}
                 >
-                  Cancel
+                  {t.cancel}
                 </Button>
               </div>
             </form>
@@ -246,16 +250,16 @@ export function DALYParametersManager({ interventionId }: DALYParametersManagerP
           return (
             <Card key={param.id}>
               <CardHeader>
-                <div className="flex justify-between items-start">
+                <div className={`flex justify-between items-start ${isRTL ? 'flex-row-reverse' : ''}`}>
                   <div>
                     <CardTitle className="text-base">{param.condition_name}</CardTitle>
-                    <CardDescription className="flex gap-2 mt-2">
-                      <Badge variant="outline">DW: {param.disability_weight}</Badge>
-                      <Badge variant="outline">Duration: {param.duration_years}y</Badge>
-                      {param.age_weighting_enabled && <Badge>Age Weighted</Badge>}
+                    <CardDescription className={`flex gap-2 mt-2 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                      <Badge variant="outline">{t.disabilityWeight}: {param.disability_weight}</Badge>
+                      <Badge variant="outline">{t.duration}: {param.duration_years}y</Badge>
+                      {param.age_weighting_enabled && <Badge>{t.ageWeighting}</Badge>}
                     </CardDescription>
                   </div>
-                  <div className="flex gap-2">
+                  <div className={`flex gap-2 ${isRTL ? 'flex-row-reverse' : ''}`}>
                     <Button
                       size="sm"
                       variant="outline"
@@ -265,7 +269,7 @@ export function DALYParametersManager({ interventionId }: DALYParametersManagerP
                         setIsAdding(false);
                       }}
                     >
-                      Edit
+                      {t.edit}
                     </Button>
                     <Button
                       size="sm"
@@ -278,21 +282,21 @@ export function DALYParametersManager({ interventionId }: DALYParametersManagerP
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="grid md:grid-cols-4 gap-4">
+                <div className="grid md:grid-cols-4 gap-4" dir={isRTL ? 'rtl' : 'ltr'}>
                   <div>
-                    <p className="text-sm text-muted-foreground">YLD</p>
+                    <p className="text-sm text-muted-foreground">{t.yld}</p>
                     <p className="text-lg font-semibold">{calculation.yld.toFixed(3)}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">YLL</p>
+                    <p className="text-sm text-muted-foreground">{t.yll}</p>
                     <p className="text-lg font-semibold">{calculation.yll.toFixed(3)}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">Total DALY</p>
+                    <p className="text-sm text-muted-foreground">{t.totalDaly}</p>
                     <p className="text-lg font-semibold">{calculation.totalDALY.toFixed(3)}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">DALY per 1,000</p>
+                    <p className="text-sm text-muted-foreground">{t.dalyPer1000}</p>
                     <p className="text-lg font-semibold">{calculation.dalyPer1000.toFixed(2)}</p>
                   </div>
                 </div>
@@ -306,8 +310,8 @@ export function DALYParametersManager({ interventionId }: DALYParametersManagerP
         <Card>
           <CardContent className="py-8 text-center text-muted-foreground">
             <Calculator className="w-12 h-12 mx-auto mb-4 opacity-50" />
-            <p>No DALY parameters added yet</p>
-            <p className="text-sm">Click "Add Parameter" to get started</p>
+            <p>{t.noParametersYet}</p>
+            <p className="text-sm">{t.clickAddToStart}</p>
           </CardContent>
         </Card>
       )}
