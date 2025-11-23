@@ -118,25 +118,34 @@ export function useOrganizationTeam() {
       });
 
       // Merge profiles with their roles
-      const usersWithRoles: OrganizationUser[] = profiles.map((profile) => {
-        const userRoles = userRolesMap.get(profile.user_id) || [];
-        return {
-          id: profile.id,
-          user_id: profile.user_id,
-          name: profile.name,
-          organization_id: profile.organization_id,
-          status: (profile.status || 'active') as 'active' | 'inactive' | 'invited',
-          language_preference: profile.language_preference,
-          created_at: profile.created_at,
-          updated_at: profile.updated_at,
-          invitation_sent_at: profile.invitation_sent_at,
-          invitation_expires_at: profile.invitation_expires_at,
-          invitation_resent_count: profile.invitation_resent_count,
-          user_roles: userRoles,
-          // Flag users without roles (except invited users who haven't accepted yet)
-          has_incomplete_setup: userRoles.length === 0 && profile.status !== 'invited'
-        };
-      });
+      const usersWithRoles: OrganizationUser[] = profiles
+        .map((profile) => {
+          const userRoles = userRolesMap.get(profile.user_id) || [];
+          
+          // Skip if essential data is missing
+          if (!profile.name && !profile.user_id) {
+            console.warn('Skipping profile with missing data:', profile);
+            return null;
+          }
+          
+          return {
+            id: profile.id,
+            user_id: profile.user_id,
+            name: profile.name || `User ${profile.user_id.substring(0, 8)}`, // Fallback
+            organization_id: profile.organization_id,
+            status: (profile.status || 'active') as 'active' | 'inactive' | 'invited',
+            language_preference: profile.language_preference,
+            created_at: profile.created_at,
+            updated_at: profile.updated_at,
+            invitation_sent_at: profile.invitation_sent_at,
+            invitation_expires_at: profile.invitation_expires_at,
+            invitation_resent_count: profile.invitation_resent_count,
+            user_roles: userRoles,
+            // Flag users without roles (except invited users who haven't accepted yet)
+            has_incomplete_setup: userRoles.length === 0 && profile.status !== 'invited'
+          };
+        })
+        .filter(Boolean) as OrganizationUser[]; // Remove null entries
 
       return usersWithRoles;
     },
