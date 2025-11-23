@@ -14,9 +14,9 @@ export const useProjects = () => {
   const queryClient = useQueryClient();
 
   const { data: projects, isLoading, error } = useQuery({
-    queryKey: ['projects', activeOrgId],
+    queryKey: ['projects', activeOrgId, user?.id],
     queryFn: async () => {
-      if (!activeOrgId) return [];
+      if (!activeOrgId || !user?.id) return [];
       
       // First, get all user IDs in the organization
       const { data: orgUsers, error: usersError } = await supabase
@@ -29,15 +29,38 @@ export const useProjects = () => {
 
       if (userIds.length === 0) return [];
 
-      // Then get projects created by those users
-      const { data, error } = await supabase
+      // Get projects where current user is a team member
+      const { data: userTeamProjects, error: teamError } = await supabase
+        .from('project_team')
+        .select('project_id')
+        .eq('user_id', user.id);
+
+      if (teamError) throw teamError;
+      const teamProjectIds = userTeamProjects?.map(tp => tp.project_id) || [];
+
+      // Build query to get projects created by org users OR user is member
+      let query = supabase
         .from('projects')
-        .select('*')
-        .in('created_by', userIds)
-        .order('created_at', { ascending: false });
+        .select('*');
+
+      // If user is in project teams, include those projects
+      if (teamProjectIds.length > 0) {
+        query = query.or(`created_by.in.(${userIds.join(',')}),id.in.(${teamProjectIds.join(',')})`);
+      } else {
+        // Otherwise, just get projects created by org users
+        query = query.in('created_by', userIds);
+      }
+
+      const { data, error } = await query.order('created_at', { ascending: false });
 
       if (error) throw error;
-      return data as Project[];
+      
+      // Remove duplicates (if any)
+      const uniqueProjects = Array.from(
+        new Map(data.map(p => [p.id, p])).values()
+      ) as Project[];
+      
+      return uniqueProjects;
     },
     enabled: !!user && !!activeOrgId,
   });
@@ -54,7 +77,7 @@ export const useProjects = () => {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['projects', activeOrgId] });
+      queryClient.invalidateQueries({ queryKey: ['projects', activeOrgId, user?.id] });
     },
   });
 
@@ -71,7 +94,7 @@ export const useProjects = () => {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['projects', activeOrgId] });
+      queryClient.invalidateQueries({ queryKey: ['projects', activeOrgId, user?.id] });
     },
   });
 

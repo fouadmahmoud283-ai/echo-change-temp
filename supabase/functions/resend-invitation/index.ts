@@ -95,11 +95,17 @@ serve(async (req) => {
       throw new Error(`Failed to resend invitation: ${inviteError.message}`);
     }
 
-    // Update invitation resent count
+    // Update invitation tracking fields
+    const newSentAt = new Date();
+    const newExpiresAt = new Date();
+    newExpiresAt.setDate(newExpiresAt.getDate() + 7); // Extend 7 days from now
+
     const { error: updateError } = await supabaseAdmin
       .from('profiles')
       .update({
-        invitation_resent_count: (profile.invitation_resent_count || 0) + 1
+        invitation_resent_count: (profile.invitation_resent_count || 0) + 1,
+        invitation_sent_at: newSentAt.toISOString(),
+        invitation_expires_at: newExpiresAt.toISOString()
       })
       .eq('user_id', user_id);
 

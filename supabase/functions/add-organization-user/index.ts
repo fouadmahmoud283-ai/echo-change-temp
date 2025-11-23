@@ -154,6 +154,18 @@ serve(async (req) => {
 
     console.log('Found Organization Member system role:', orgMemberRole.id);
 
+    // Calculate invitation expiry (7 days from now)
+    const invitationSentAt = new Date();
+    const invitationExpiresAt = new Date();
+    invitationExpiresAt.setDate(invitationExpiresAt.getDate() + 7);
+    const invitationToken = crypto.randomUUID();
+
+    console.log('Setting invitation tracking:', {
+      sent_at: invitationSentAt.toISOString(),
+      expires_at: invitationExpiresAt.toISOString(),
+      token: invitationToken
+    });
+
     // Update profile (trigger auto-creates it, we use UPSERT to handle timing)
     const { error: profileError } = await supabaseAdmin
       .from('profiles')
@@ -164,7 +176,11 @@ serve(async (req) => {
         organization_id,
         status: 'invited',
         language_preference: language_preference || 'en',
-        job_title: job_title || null
+        job_title: job_title || null,
+        invitation_sent_at: invitationSentAt.toISOString(),
+        invitation_expires_at: invitationExpiresAt.toISOString(),
+        invitation_token: invitationToken,
+        invitation_resent_count: 0
       }, {
         onConflict: 'user_id'
       });
