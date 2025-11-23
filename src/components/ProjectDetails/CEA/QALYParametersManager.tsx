@@ -8,12 +8,16 @@ import { Plus, Trash2, Heart } from "lucide-react";
 import { useQALYParameters, QALYParameter } from "@/hooks/useQALYParameters";
 import { calculateQALY } from "@/utils/dalyQalyCalculations";
 import { Badge } from "@/components/ui/badge";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { ceaTranslations } from "@/translations/cea";
 
 interface QALYParametersManagerProps {
   interventionId: string;
 }
 
 export function QALYParametersManager({ interventionId }: QALYParametersManagerProps) {
+  const { language, isRTL } = useLanguage();
+  const t = ceaTranslations[language];
   const { parameters, library, isLoading, addParameter, updateParameter, deleteParameter } = useQALYParameters(interventionId);
   const [isAdding, setIsAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -54,47 +58,47 @@ export function QALYParametersManager({ interventionId }: QALYParametersManagerP
   };
 
   if (isLoading) {
-    return <div>Loading QALY parameters...</div>;
+    return <div>{t.loadingParameters}...</div>;
   }
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-between items-center">
+      <div className={`flex justify-between items-center ${isRTL ? 'flex-row-reverse' : ''}`}>
         <div>
-          <h3 className="text-lg font-semibold">QALY Parameters</h3>
+          <h3 className="text-lg font-semibold">{t.qalyParameters}</h3>
           <p className="text-sm text-muted-foreground">
-            Quality-Adjusted Life Years calculation parameters
+            {t.qalyParametersDescription}
           </p>
         </div>
         <Button onClick={() => setIsAdding(!isAdding)} size="sm">
-          <Plus className="w-4 h-4 mr-2" />
-          Add Parameter
+          <Plus className={`w-4 h-4 ${isRTL ? 'ml-2' : 'mr-2'}`} />
+          {t.addParameter}
         </Button>
       </div>
 
       {(isAdding || editingId) && (
         <Card>
           <CardHeader>
-            <CardTitle>{editingId ? "Edit" : "Add"} QALY Parameter</CardTitle>
+            <CardTitle>{editingId ? t.editParameter : t.addParameter}</CardTitle>
             <CardDescription>
-              Configure utility scores and duration for health states
+              {t.configureUtilityScores}
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid md:grid-cols-2 gap-4">
+            <form onSubmit={handleSubmit} className="space-y-4" dir={isRTL ? 'rtl' : 'ltr'}>
+              <div className="grid md:grid-cols-2 gap-4" dir={isRTL ? 'rtl' : 'ltr'}>
                 <div className="space-y-2">
-                  <Label>Health State Name</Label>
+                  <Label>{t.healthStateName}</Label>
                   <Input
                     value={formData.health_state_name}
                     onChange={(e) => setFormData({ ...formData, health_state_name: e.target.value })}
-                    placeholder="e.g., Chronic Pain"
+                    placeholder={t.healthStatePlaceholder}
                     required
                   />
                   {library && library.length > 0 && (
                     <Select onValueChange={handleUseLibraryUtility}>
                       <SelectTrigger>
-                        <SelectValue placeholder="Or select from library" />
+                        <SelectValue placeholder={t.orSelectFromLibrary} />
                       </SelectTrigger>
                       <SelectContent>
                         {library.map((item) => (
@@ -108,7 +112,7 @@ export function QALYParametersManager({ interventionId }: QALYParametersManagerP
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Utility Score (0-1)</Label>
+                  <Label>{t.utilityScore} (0-1)</Label>
                   <Input
                     type="number"
                     step="0.01"
@@ -119,12 +123,12 @@ export function QALYParametersManager({ interventionId }: QALYParametersManagerP
                     required
                   />
                   <p className="text-xs text-muted-foreground">
-                    0 = death, 1 = perfect health
+                    {t.deathZero}
                   </p>
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Baseline Utility (optional)</Label>
+                  <Label>{t.baselineUtility} {t.optionalField}</Label>
                   <Input
                     type="number"
                     step="0.01"
@@ -132,12 +136,12 @@ export function QALYParametersManager({ interventionId }: QALYParametersManagerP
                     max="1"
                     value={formData.baseline_utility || ""}
                     onChange={(e) => setFormData({ ...formData, baseline_utility: e.target.value ? parseFloat(e.target.value) : undefined })}
-                    placeholder="Pre-intervention utility"
+                    placeholder={t.preInterventionUtility}
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Duration (years)</Label>
+                  <Label>{t.duration}</Label>
                   <Input
                     type="number"
                     step="0.1"
@@ -149,7 +153,7 @@ export function QALYParametersManager({ interventionId }: QALYParametersManagerP
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Population Affected (optional)</Label>
+                  <Label>{t.populationAffected} {t.optionalField}</Label>
                   <Input
                     type="number"
                     min="0"
@@ -159,18 +163,18 @@ export function QALYParametersManager({ interventionId }: QALYParametersManagerP
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Measurement Method (optional)</Label>
+                  <Label>{t.measurementMethod} {t.optionalField}</Label>
                   <Input
                     value={formData.measurement_method || ""}
                     onChange={(e) => setFormData({ ...formData, measurement_method: e.target.value })}
-                    placeholder="e.g., EQ-5D-5L"
+                    placeholder={t.measurementPlaceholder}
                   />
                 </div>
               </div>
 
-              <div className="flex gap-2">
+              <div className={`flex gap-2 ${isRTL ? 'flex-row-reverse' : ''}`}>
                 <Button type="submit">
-                  {editingId ? "Update" : "Add"} Parameter
+                  {editingId ? t.edit : t.addParameter}
                 </Button>
                 <Button
                   type="button"
@@ -186,7 +190,7 @@ export function QALYParametersManager({ interventionId }: QALYParametersManagerP
                     });
                   }}
                 >
-                  Cancel
+                  {t.cancel}
                 </Button>
               </div>
             </form>
@@ -200,18 +204,18 @@ export function QALYParametersManager({ interventionId }: QALYParametersManagerP
           return (
             <Card key={param.id}>
               <CardHeader>
-                <div className="flex justify-between items-start">
+                <div className={`flex justify-between items-start ${isRTL ? 'flex-row-reverse' : ''}`}>
                   <div>
                     <CardTitle className="text-base">{param.health_state_name}</CardTitle>
-                    <CardDescription className="flex gap-2 mt-2">
-                      <Badge variant="outline">Utility: {param.utility_score}</Badge>
-                      <Badge variant="outline">Duration: {param.duration_years}y</Badge>
+                    <CardDescription className={`flex gap-2 mt-2 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                      <Badge variant="outline">{t.utilityScore}: {param.utility_score}</Badge>
+                      <Badge variant="outline">{t.duration}: {param.duration_years}y</Badge>
                       {param.measurement_method && (
                         <Badge variant="secondary">{param.measurement_method}</Badge>
                       )}
                     </CardDescription>
                   </div>
-                  <div className="flex gap-2">
+                  <div className={`flex gap-2 ${isRTL ? 'flex-row-reverse' : ''}`}>
                     <Button
                       size="sm"
                       variant="outline"
@@ -221,7 +225,7 @@ export function QALYParametersManager({ interventionId }: QALYParametersManagerP
                         setIsAdding(false);
                       }}
                     >
-                      Edit
+                      {t.edit}
                     </Button>
                     <Button
                       size="sm"
@@ -234,21 +238,21 @@ export function QALYParametersManager({ interventionId }: QALYParametersManagerP
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="grid md:grid-cols-4 gap-4">
+                <div className="grid md:grid-cols-4 gap-4" dir={isRTL ? 'rtl' : 'ltr'}>
                   <div>
-                    <p className="text-sm text-muted-foreground">Baseline QALY</p>
+                    <p className="text-sm text-muted-foreground">{t.baselineQaly}</p>
                     <p className="text-lg font-semibold">{calculation.baselineQALY.toFixed(3)}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">Intervention QALY</p>
+                    <p className="text-sm text-muted-foreground">{t.interventionQaly}</p>
                     <p className="text-lg font-semibold">{calculation.interventionQALY.toFixed(3)}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">QALY Gained</p>
+                    <p className="text-sm text-muted-foreground">{t.qalyGained}</p>
                     <p className="text-lg font-semibold text-green-600">{calculation.qalyGained.toFixed(3)}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">Per Person</p>
+                    <p className="text-sm text-muted-foreground">{t.perPerson}</p>
                     <p className="text-lg font-semibold">{calculation.qalyPerPerson.toFixed(3)}</p>
                   </div>
                 </div>
@@ -262,8 +266,8 @@ export function QALYParametersManager({ interventionId }: QALYParametersManagerP
         <Card>
           <CardContent className="py-8 text-center text-muted-foreground">
             <Heart className="w-12 h-12 mx-auto mb-4 opacity-50" />
-            <p>No QALY parameters added yet</p>
-            <p className="text-sm">Click "Add Parameter" to get started</p>
+            <p>{t.noParametersYet}</p>
+            <p className="text-sm">{t.clickAddToStart}</p>
           </CardContent>
         </Card>
       )}
