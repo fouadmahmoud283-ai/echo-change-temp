@@ -6,7 +6,8 @@ import { Input } from '@/components/ui/input';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useFinancialExpenses } from '@/hooks/useFinancialExpenses';
 import AddExpenseDialog from './AddExpenseDialog';
-import { Plus, Search, Download, Trash2, FileText } from 'lucide-react';
+import BulkUploadFinancialsDialog from '../BulkUploadFinancialsDialog';
+import { Plus, Search, Download, Trash2, FileText, Upload } from 'lucide-react';
 import { format } from 'date-fns';
 import * as XLSX from 'xlsx';
 
@@ -16,8 +17,9 @@ interface FinancialExpensesProps {
 
 export default function FinancialExpenses({ project }: FinancialExpensesProps) {
   const { language } = useLanguage();
-  const { expenses, deleteExpense } = useFinancialExpenses(project.id);
+  const { expenses, addExpense, deleteExpense } = useFinancialExpenses(project.id);
   const [addDialogOpen, setAddDialogOpen] = useState(false);
+  const [bulkUploadOpen, setBulkUploadOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
   const filteredExpenses = expenses.filter((exp) =>
@@ -57,6 +59,10 @@ export default function FinancialExpenses({ project }: FinancialExpensesProps) {
               <Button variant="outline" size="sm" onClick={handleExport}>
                 <Download className="h-4 w-4 mr-2" />
                 {language === 'en' ? 'Export' : 'تصدير'}
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setBulkUploadOpen(true)}>
+                <Upload className="h-4 w-4 mr-2" />
+                {language === 'en' ? 'Bulk Upload' : 'تحميل بالجملة'}
               </Button>
               <Button size="sm" onClick={() => setAddDialogOpen(true)}>
                 <Plus className="h-4 w-4 mr-2" />
@@ -150,6 +156,17 @@ export default function FinancialExpenses({ project }: FinancialExpensesProps) {
       </Card>
 
       <AddExpenseDialog open={addDialogOpen} onOpenChange={setAddDialogOpen} projectId={project.id} />
+      
+      <BulkUploadFinancialsDialog
+        open={bulkUploadOpen}
+        onOpenChange={setBulkUploadOpen}
+        mode="expenses"
+        onUpload={async (expenses) => {
+          for (const expense of expenses) {
+            await addExpense.mutateAsync({ ...expense, project_id: project.id });
+          }
+        }}
+      />
     </div>
   );
 }
