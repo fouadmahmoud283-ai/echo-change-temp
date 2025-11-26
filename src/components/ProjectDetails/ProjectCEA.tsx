@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { ceaTranslations } from '@/translations/cea';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, TrendingUp, Activity, Calendar } from 'lucide-react';
+import { Plus, TrendingUp, Activity, Calendar, HelpCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCEAInterventions } from '@/hooks/useCEAInterventions';
 import { useCEAAnalyses } from '@/hooks/useCEAAnalyses';
@@ -20,6 +20,7 @@ import MultiWaySensitivityBuilder, { type MultiWayAnalysisConfig } from './CEA/M
 import MultiWaySensitivityResults from './CEA/MultiWaySensitivityResults';
 import { CEAReportGenerator } from './CEA/CEAReportGenerator';
 import SavedAnalysesViewer from './CEA/SavedAnalysesViewer';
+import CEAQuickStartGuide from './CEA/CEAQuickStartGuide';
 import { calculateCER, calculateICER, performDominanceAnalysis, runSensitivityAnalysis, type InterventionWithData, type ParameterRange, type SensitivityResult, type MultiWayResult, type ProbabilitySensitivityResult, type ScenarioDefinition } from '@/utils/ceaCalculations';
 import type { CEAIntervention, CEAAnalysis } from '@/types/cea';
 
@@ -37,6 +38,7 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
   const [isAnalysisBuilderOpen, setIsAnalysisBuilderOpen] = useState(false);
   const [isSensitivityBuilderOpen, setIsSensitivityBuilderOpen] = useState(false);
   const [isMultiWayBuilderOpen, setIsMultiWayBuilderOpen] = useState(false);
+  const [isQuickStartGuideOpen, setIsQuickStartGuideOpen] = useState(false);
   const [editingIntervention, setEditingIntervention] = useState<CEAIntervention | null>(null);
   const [selectedInterventionForSensitivity, setSelectedInterventionForSensitivity] = useState<{
     intervention: CEAIntervention;
@@ -68,6 +70,14 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
     probabilityResults?: ProbabilitySensitivityResult[];
     scenarioResults?: Array<{ scenario: ScenarioDefinition; result: any }>;
   } | null>(null);
+
+  // Auto-show quick start guide for new users
+  useEffect(() => {
+    const guideDismissed = localStorage.getItem('cea_guide_dismissed');
+    if (!guideDismissed && !isLoading && interventions.length === 0) {
+      setIsQuickStartGuideOpen(true);
+    }
+  }, [isLoading, interventions.length]);
 
   const handleSubmit = async (data: any) => {
     if (editingIntervention) {
@@ -504,10 +514,19 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
               : 'Analyze and compare the cost-effectiveness of different interventions'}
           </p>
         </div>
-        <Button onClick={() => setIsFormOpen(true)}>
-          <Plus className="h-4 w-4 mr-2" />
-          {t.addIntervention}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() => setIsQuickStartGuideOpen(true)}
+          >
+            <HelpCircle className="h-4 w-4 mr-2" />
+            {language === 'ar' ? 'دليل البداية' : 'Quick Start'}
+          </Button>
+          <Button onClick={() => setIsFormOpen(true)}>
+            <Plus className="h-4 w-4 mr-2" />
+            {t.addIntervention}
+          </Button>
+        </div>
       </div>
 
       <CEADashboard interventions={interventions} />
@@ -625,6 +644,15 @@ export default function ProjectCEA({ project }: ProjectCEAProps) {
           onSubmit={handleRunMultiWayAnalysis}
         />
       )}
+
+      <CEAQuickStartGuide
+        open={isQuickStartGuideOpen}
+        onOpenChange={setIsQuickStartGuideOpen}
+        onCreateIntervention={() => {
+          setIsQuickStartGuideOpen(false);
+          setIsFormOpen(true);
+        }}
+      />
     </div>
   );
 }
