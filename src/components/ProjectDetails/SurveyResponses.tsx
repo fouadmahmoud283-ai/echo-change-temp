@@ -8,9 +8,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-import { Download, Eye, BarChart3, FileText, Users, Calendar, TrendingUp } from 'lucide-react';
+import { Download, Eye, BarChart3, FileText, Users, Calendar, TrendingUp, Upload } from 'lucide-react';
 import { useSurvey, useSurveyResponses } from '@/hooks/useSurveys';
 import SurveyAnalytics from './SurveyAnalytics';
+import BulkUploadSurveyResponsesDialog from './BulkUploadSurveyResponsesDialog';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+import { useQueryClient } from '@tanstack/react-query';
 
 interface SurveyResponsesProps {
   surveyId: string;
@@ -18,8 +22,11 @@ interface SurveyResponsesProps {
 
 export default function SurveyResponses({ surveyId }: SurveyResponsesProps) {
   const { language } = useLanguage();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState('overview');
   const [selectedResponseId, setSelectedResponseId] = useState<string | null>(null);
+  const [bulkUploadOpen, setBulkUploadOpen] = useState(false);
 
   const { survey, isLoading: surveyLoading } = useSurvey(surveyId);
   const { responses, isLoading: responsesLoading } = useSurveyResponses(surveyId);
@@ -53,6 +60,51 @@ export default function SurveyResponses({ surveyId }: SurveyResponsesProps) {
   const totalResponses = responses.length;
   const completionRate = totalResponses > 0 ? 100 : 0; // Simplified for now
   const averageTime = '5 min'; // Mock data
+
+  const handleBulkUpload = async (bulkResponses: any[]) => {
+    try {
+      // Insert responses and answers
+      for (const response of bulkResponses) {
+        const { data: responseData, error: responseError } = await supabase
+          .from('survey_responses')
+          .insert({
+            survey_id: surveyId,
+            submitted_at: response.submittedDate,
+            responses: {}
+          })
+          .select()
+          .single();
+
+        if (responseError) throw responseError;
+
+        // Insert answers
+        const answers = Object.entries(response.answers).map(([questionId, answerValue]) => ({
+          response_id: responseData.id,
+          question_id: questionId,
+          answer_value: answerValue as any
+        }));
+
+        const { error: answersError } = await supabase
+          .from('survey_answers')
+          .insert(answers);
+
+        if (answersError) throw answersError;
+      }
+
+      // Refresh responses
+      queryClient.invalidateQueries({ queryKey: ['survey-responses', surveyId] });
+
+      toast({
+        title: language === 'en' ? 'Upload successful' : 'نجح التحميل',
+        description: language === 'en' 
+          ? `Successfully uploaded ${bulkResponses.length} responses` 
+          : `تم تحميل ${bulkResponses.length} رد بنجاح`
+      });
+    } catch (error) {
+      console.error('Failed to upload responses:', error);
+      throw error;
+    }
+  };
 
   const getAnalyticsData = (questionId: string) => {
     const question = survey.questions?.find(q => q.id === questionId);
@@ -100,6 +152,10 @@ export default function SurveyResponses({ surveyId }: SurveyResponsesProps) {
               <p className="text-muted-foreground font-normal">{survey.description}</p>
             </div>
             <div className="flex gap-2">
+              <Button variant="outline" size="sm" onClick={() => setBulkUploadOpen(true)}>
+                <Upload className="h-4 w-4 mr-2" />
+                {language === 'en' ? 'Bulk Upload' : 'تحميل بالجملة'}
+              </Button>
               <Button variant="outline" size="sm">
                 <Download className="h-4 w-4 mr-2" />
                 {language === 'en' ? 'Export' : 'تصدير'}
@@ -329,6 +385,14 @@ export default function SurveyResponses({ surveyId }: SurveyResponsesProps) {
           </Card>
         </TabsContent>
       </Tabs>
+
+      <BulkUploadSurveyResponsesDialog
+        surveyId={surveyId}
+        surveyQuestions={survey.questions || []}
+        open={bulkUploadOpen}
+        onOpenChange={setBulkUploadOpen}
+        onUpload={handleBulkUpload}
+      />
     </div>
   );
 }
