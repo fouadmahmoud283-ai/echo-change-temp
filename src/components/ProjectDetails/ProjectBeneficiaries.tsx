@@ -9,13 +9,14 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Edit, Trash2, MapPin, Users, Search, X } from 'lucide-react';
+import { Plus, Edit, Trash2, MapPin, Users, Search, X, Upload } from 'lucide-react';
 import { useBeneficiaries } from '@/hooks/useBeneficiaries';
 import { useToast } from '@/hooks/use-toast';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import BulkUploadBeneficiariesDialog from './BulkUploadBeneficiariesDialog';
 
 interface ProjectBeneficiariesProps {
   project: {
@@ -83,6 +84,7 @@ export default function ProjectBeneficiaries({ project }: ProjectBeneficiariesPr
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [isBulkUploadOpen, setIsBulkUploadOpen] = useState(false);
   
   const { beneficiaries, isLoading, createBeneficiary, updateBeneficiary, deleteBeneficiary } = useBeneficiaries(project.id);
   
@@ -288,10 +290,16 @@ export default function ProjectBeneficiaries({ project }: ProjectBeneficiariesPr
             className="pl-10"
           />
         </div>
-        <Button onClick={handleAdd}>
-          <Plus className="h-4 w-4 mr-2" />
-          {language === 'en' ? 'Add Group' : 'إضافة مجموعة'}
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setIsBulkUploadOpen(true)}>
+            <Upload className="h-4 w-4 mr-2" />
+            {language === 'en' ? 'Bulk Upload' : 'تحميل بالجملة'}
+          </Button>
+          <Button onClick={handleAdd}>
+            <Plus className="h-4 w-4 mr-2" />
+            {language === 'en' ? 'Add Group' : 'إضافة مجموعة'}
+          </Button>
+        </div>
       </div>
 
       {/* Beneficiaries Table */}
@@ -590,6 +598,17 @@ export default function ProjectBeneficiaries({ project }: ProjectBeneficiariesPr
           </Form>
         </DialogContent>
       </Dialog>
+
+      {/* Bulk Upload Dialog */}
+      <BulkUploadBeneficiariesDialog
+        open={isBulkUploadOpen}
+        onOpenChange={setIsBulkUploadOpen}
+        onUpload={async (beneficiaries) => {
+          for (const beneficiary of beneficiaries) {
+            await createBeneficiary.mutateAsync(beneficiary);
+          }
+        }}
+      />
     </div>
   );
 }

@@ -5,7 +5,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useFinancialIncome } from '@/hooks/useFinancialIncome';
 import AddIncomeDialog from './AddIncomeDialog';
-import { Plus, Trash2 } from 'lucide-react';
+import BulkUploadFinancialsDialog from '../BulkUploadFinancialsDialog';
+import { Plus, Trash2, Upload } from 'lucide-react';
 import { format } from 'date-fns';
 
 interface FinancialIncomeProps {
@@ -14,8 +15,9 @@ interface FinancialIncomeProps {
 
 export default function FinancialIncome({ project }: FinancialIncomeProps) {
   const { language } = useLanguage();
-  const { income, deleteIncome } = useFinancialIncome(project.id);
+  const { income, addIncome, deleteIncome } = useFinancialIncome(project.id);
   const [addDialogOpen, setAddDialogOpen] = useState(false);
+  const [bulkUploadOpen, setBulkUploadOpen] = useState(false);
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat(language === 'ar' ? 'ar-EG' : 'en-US', {
@@ -30,10 +32,16 @@ export default function FinancialIncome({ project }: FinancialIncomeProps) {
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle>{language === 'en' ? 'Income / Funding' : 'الدخل / التمويل'}</CardTitle>
-            <Button size="sm" onClick={() => setAddDialogOpen(true)}>
-              <Plus className="h-4 w-4 mr-2" />
-              {language === 'en' ? 'Add Income' : 'إضافة دخل'}
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" onClick={() => setBulkUploadOpen(true)}>
+                <Upload className="h-4 w-4 mr-2" />
+                {language === 'en' ? 'Bulk Upload' : 'تحميل بالجملة'}
+              </Button>
+              <Button size="sm" onClick={() => setAddDialogOpen(true)}>
+                <Plus className="h-4 w-4 mr-2" />
+                {language === 'en' ? 'Add Income' : 'إضافة دخل'}
+              </Button>
+            </div>
           </div>
         </CardHeader>
         <CardContent>
@@ -94,6 +102,17 @@ export default function FinancialIncome({ project }: FinancialIncomeProps) {
       </Card>
 
       <AddIncomeDialog open={addDialogOpen} onOpenChange={setAddDialogOpen} projectId={project.id} />
+      
+      <BulkUploadFinancialsDialog
+        open={bulkUploadOpen}
+        onOpenChange={setBulkUploadOpen}
+        mode="income"
+        onUpload={async (incomeItems) => {
+          for (const incomeItem of incomeItems) {
+            await addIncome.mutateAsync({ ...incomeItem, project_id: project.id });
+          }
+        }}
+      />
     </div>
   );
 }
