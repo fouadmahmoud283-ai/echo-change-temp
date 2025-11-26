@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Bot, Eye, Network, Maximize2, Minimize2, Edit, Trash2, Download, FileSpreadsheet, FileText, Sparkles } from 'lucide-react';
+import { Plus, Bot, Eye, Network, Maximize2, Minimize2, Edit, Trash2, Download, FileSpreadsheet, FileText, Sparkles, Upload } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useLogframe, LogframeItem } from '@/hooks/useLogframe';
@@ -12,10 +12,13 @@ import { useIndicators } from '@/hooks/useIndicators';
 import LogframeForm from './LogframeForm';
 import D3LogframeTree from './D3LogframeTree';
 import LogframeAccordionCard from './LogframeAccordionCard';
+import BulkUploadLogframeDialog from './BulkUploadLogframeDialog';
 import { toast } from '@/hooks/use-toast';
 import * as XLSX from 'xlsx';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
+import { supabase } from '@/integrations/supabase/client';
+import { useQueryClient } from '@tanstack/react-query';
 
 interface ProjectLogframeProps {
   project: {
@@ -27,6 +30,7 @@ interface ProjectLogframeProps {
 
 export default function ProjectLogframe({ project }: ProjectLogframeProps) {
   const { language } = useLanguage();
+  const queryClient = useQueryClient();
   const { 
     logframeItems, 
     isLoading, 
@@ -43,6 +47,7 @@ export default function ProjectLogframe({ project }: ProjectLogframeProps) {
   const [viewMode, setViewMode] = useState<'tree' | 'table' | 'd3tree'>('tree');
   const [showAIDialog, setShowAIDialog] = useState(false);
   const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set());
+  const [bulkUploadOpen, setBulkUploadOpen] = useState(false);
 
   // Load expanded state from localStorage
   useEffect(() => {
@@ -181,6 +186,62 @@ export default function ProjectLogframe({ project }: ProjectLogframeProps) {
       } as any);
       setIsEditing(false);
       setIsDialogOpen(true);
+    }
+  };
+
+  const handleBulkUpload = async (items: any[]) => {
+    try {
+      // Phase 1: Create all items without parent_id
+      const itemsMap = new Map<string, string>(); // name -> id
+      
+      for (const item of items) {
+        const { data, error } = await supabase
+          .from('logframe')
+          .insert({
+            project_id: project.id,
+            type: item.type,
+            name: item.name,
+            description: item.description,
+            assumptions: item.assumptions,
+            means_of_verification: item.meansOfVerification
+          })
+          .select()
+          .single();
+
+        if (error) throw error;
+        itemsMap.set(item.name, data.id);
+      }
+
+      // Phase 2: Update items with parent_id
+      for (const item of items) {
+        if (item.parent_name) {
+          const parentId = itemsMap.get(item.parent_name);
+          if (parentId) {
+            const itemId = itemsMap.get(item.name);
+            if (itemId) {
+              const { error } = await supabase
+                .from('logframe')
+                .update({ parent_id: parentId })
+                .eq('id', itemId);
+
+              if (error) throw error;
+            }
+          }
+        }
+      }
+
+      // Refresh logframe
+      queryClient.invalidateQueries({ queryKey: ['logframe', project.id] });
+
+      toast({
+        title: language === 'en' ? 'Upload successful' : 'نجح التحميل',
+        description: language === 'en' 
+          ? `Successfully uploaded ${items.length} logframe items` 
+          : `تم تحميل ${items.length} عنصر إطار منطقي بنجاح`
+      });
+    } catch (error) {
+      console.error('Failed to upload logframe items:', error);
+      throw error;
     }
   };
 
@@ -490,6 +551,10 @@ export default function ProjectLogframe({ project }: ProjectLogframeProps) {
           <Button variant="outline" size="sm" onClick={() => setShowAIDialog(true)}>
             <Bot className="h-4 w-4 mr-2" />
             {language === 'en' ? 'AI Suggestions' : 'اقتراحات الذكاء الاصطناعي'}
+          </Button>
+          <Button variant="outline" onClick={() => setBulkUploadOpen(true)}>
+            <Upload className="h-4 w-4 mr-2" />
+            {language === 'en' ? 'Bulk Upload' : 'تحميل بالجملة'}
           </Button>
           <Button onClick={() => handleAdd()}>
             <Plus className="h-4 w-4 mr-2" />
@@ -902,6 +967,13 @@ export default function ProjectLogframe({ project }: ProjectLogframeProps) {
         isLoading={createLogframeItem.isPending || updateLogframeItem.isPending}
         projectId={project.id}
         availableParents={logframeItems}
+      />
+
+      <BulkUploadLogframeDialog
+        projectId={project.id}
+        open={bulkUploadOpen}
+        onOpenChange={setBulkUploadOpen}
+        onUpload={handleBulkUpload}
       />
     </div>
   );
