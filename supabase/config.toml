@@ -3,6 +3,9 @@ project_id = "mwwnbwznfngtwnhnhepf"
 [functions.add-organization-user]
 verify_jwt = true
 
+[functions.create-notification]
+verify_jwt = true
+
 [functions.resend-invitation]
 verify_jwt = true
 
