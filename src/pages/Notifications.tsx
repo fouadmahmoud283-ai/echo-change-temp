@@ -1,21 +1,43 @@
 import { useState } from 'react';
 import { useNotifications } from '@/hooks/useNotifications';
+import { useCreateNotification } from '@/hooks/useCreateNotification';
+import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Bell, CheckCheck, Trash2, AlertCircle, User, Sparkles } from 'lucide-react';
+import { Bell, CheckCheck, Trash2, AlertCircle, User, Sparkles, Send } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { toast } from 'sonner';
 
 export default function Notifications() {
   const { language } = useLanguage();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   
   const { notifications, isLoading, unreadCount, markAsRead, markAllAsRead, deleteNotification } = useNotifications(filter);
+  const { createNotification, isCreating } = useCreateNotification();
+
+  const handleSendTestNotification = () => {
+    if (!user) return;
+    
+    createNotification({
+      user_id: user.id,
+      type: 'system',
+      title: language === 'en' ? 'Test Notification' : 'إشعار تجريبي',
+      message: language === 'en' 
+        ? 'This is a test notification to verify the notification system is working correctly.' 
+        : 'هذا إشعار تجريبي للتحقق من أن نظام الإشعارات يعمل بشكل صحيح.',
+      link: '/notifications',
+      metadata: { test: true, timestamp: new Date().toISOString() }
+    });
+    
+    toast.success(language === 'en' ? 'Test notification sent!' : 'تم إرسال الإشعار التجريبي!');
+  };
 
   const filteredNotifications = typeFilter === 'all' 
     ? notifications 
@@ -52,10 +74,20 @@ export default function Notifications() {
               : `لديك ${unreadCount} إشعارات غير مقروءة`}
           </p>
         </div>
-        <Button onClick={() => markAllAsRead()} disabled={unreadCount === 0}>
-          <CheckCheck className={`h-4 w-4 ${language === 'ar' ? 'ml-2' : 'mr-2'}`} />
-          {language === 'en' ? 'Mark All as Read' : 'وضع علامة مقروء على الكل'}
-        </Button>
+        <div className="flex gap-2">
+          <Button 
+            variant="outline" 
+            onClick={handleSendTestNotification}
+            disabled={isCreating}
+          >
+            <Send className={`h-4 w-4 ${language === 'ar' ? 'ml-2' : 'mr-2'}`} />
+            {language === 'en' ? 'Test Notification' : 'إشعار تجريبي'}
+          </Button>
+          <Button onClick={() => markAllAsRead()} disabled={unreadCount === 0}>
+            <CheckCheck className={`h-4 w-4 ${language === 'ar' ? 'ml-2' : 'mr-2'}`} />
+            {language === 'en' ? 'Mark All as Read' : 'وضع علامة مقروء على الكل'}
+          </Button>
+        </div>
       </div>
 
       <Tabs value={filter} onValueChange={(v) => setFilter(v as 'all' | 'unread')}>

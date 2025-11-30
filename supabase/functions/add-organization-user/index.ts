@@ -322,6 +322,41 @@ serve(async (req) => {
       console.error('Exception logging invitation history (non-critical):', historyError);
     }
 
+    // Create welcome notification for the new user (non-critical - don't fail if this fails)
+    try {
+      // Get organization name for the notification
+      const { data: orgData } = await supabaseAdmin
+        .from('organizations')
+        .select('name')
+        .eq('id', organization_id)
+        .single();
+
+      const orgName = orgData?.name || 'your organization';
+
+      const { error: notifError } = await supabaseAdmin
+        .from('notifications')
+        .insert({
+          user_id: newUser.user.id,
+          type: 'system',
+          title: 'Welcome to the Team!',
+          message: `You have been added to ${orgName}. Please check your email to complete your registration.`,
+          link: '/settings',
+          metadata: {
+            organization_id: organization_id,
+            organization_name: orgName,
+            invited_by: user.id
+          }
+        });
+
+      if (notifError) {
+        console.error('Failed to create welcome notification (non-critical):', notifError);
+      } else {
+        console.log('Welcome notification created for user:', newUser.user.id);
+      }
+    } catch (notifError) {
+      console.error('Exception creating welcome notification (non-critical):', notifError);
+    }
+
     console.log('Invitation email sent by Supabase to:', email);
 
     return new Response(
