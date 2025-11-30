@@ -145,7 +145,7 @@ export default function SavedAnalysesViewer({ analyses, onViewAnalysis }: SavedA
                   <TableHead>{t.type}</TableHead>
                   <TableHead>{t.createdDate}</TableHead>
                   <TableHead>{t.results}</TableHead>
-                  <TableHead className="text-right">{t.actions}</TableHead>
+                  <TableHead className="text-end">{t.actions}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -163,7 +163,7 @@ export default function SavedAnalysesViewer({ analyses, onViewAnalysis }: SavedA
                     <TableCell className="text-muted-foreground">
                       {getResultsSummary(analysis)}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">
                       <Button
                         size="sm"
                         variant="outline"

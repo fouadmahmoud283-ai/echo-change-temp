@@ -74,12 +74,12 @@ export default function FinancialExpenses({ project }: FinancialExpensesProps) {
         <CardContent>
           <div className="mb-4">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Search className="absolute start-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder={language === 'en' ? 'Search expenses...' : 'البحث في المصروفات...'}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
+                className="ps-10"
               />
             </div>
           </div>
@@ -94,7 +94,7 @@ export default function FinancialExpenses({ project }: FinancialExpensesProps) {
                   <TableHead>{language === 'en' ? 'Amount' : 'المبلغ'}</TableHead>
                   <TableHead>{language === 'en' ? 'Payment Type' : 'نوع الدفع'}</TableHead>
                   <TableHead>{language === 'en' ? 'Receipt' : 'الإيصال'}</TableHead>
-                  <TableHead className="text-right">{language === 'en' ? 'Actions' : 'الإجراءات'}</TableHead>
+                  <TableHead className="text-end">{language === 'en' ? 'Actions' : 'الإجراءات'}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -130,7 +130,7 @@ export default function FinancialExpenses({ project }: FinancialExpensesProps) {
                           '-'
                         )}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-end">
                         <Button
                           variant="ghost"
                           size="sm"

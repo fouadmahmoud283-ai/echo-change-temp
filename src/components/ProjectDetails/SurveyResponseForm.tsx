@@ -503,7 +503,7 @@ function renderQuestionInput(
           <table className="w-full border-collapse">
             <thead>
               <tr>
-                <th className="border p-3 bg-muted text-left"></th>
+                <th className="border p-3 bg-muted text-start"></th>
                 {matrixColumns.map((col: string, idx: number) => (
                   <th key={idx} className="border p-3 bg-muted text-center font-medium">
                     {col}

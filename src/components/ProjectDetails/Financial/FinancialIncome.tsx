@@ -53,7 +53,7 @@ export default function FinancialIncome({ project }: FinancialIncomeProps) {
                   <TableHead>{language === 'en' ? 'Source' : 'المصدر'}</TableHead>
                   <TableHead>{language === 'en' ? 'Description' : 'الوصف'}</TableHead>
                   <TableHead>{language === 'en' ? 'Amount' : 'المبلغ'}</TableHead>
-                  <TableHead className="text-right">{language === 'en' ? 'Actions' : 'الإجراءات'}</TableHead>
+                  <TableHead className="text-end">{language === 'en' ? 'Actions' : 'الإجراءات'}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -76,7 +76,7 @@ export default function FinancialIncome({ project }: FinancialIncomeProps) {
                       <TableCell className="font-medium text-green-600">
                         +{formatCurrency(Number(item.amount))}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-end">
                         <Button
                           variant="ghost"
                           size="sm"

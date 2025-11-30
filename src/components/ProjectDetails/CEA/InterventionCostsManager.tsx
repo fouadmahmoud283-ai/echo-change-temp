@@ -139,7 +139,7 @@ export default function InterventionCostsManager({ interventionId, projectId }: 
                 <TableHead>{t.amount}</TableHead>
                 <TableHead>{t.timePeriod}</TableHead>
                 <TableHead>{t.description}</TableHead>
-                <TableHead className="text-right">{language === 'en' ? 'Actions' : 'الإجراءات'}</TableHead>
+                <TableHead className="text-end">{language === 'en' ? 'Actions' : 'الإجراءات'}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -154,7 +154,7 @@ export default function InterventionCostsManager({ interventionId, projectId }: 
                   <TableCell>${cost.amount.toLocaleString()}</TableCell>
                   <TableCell>{t.timePeriods[cost.time_period]}</TableCell>
                   <TableCell className="max-w-xs truncate">{cost.description}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-end">
                     <div className="flex justify-end gap-2">
                       <Button variant="ghost" size="sm" onClick={() => handleEdit(cost)}>
                         {language === 'en' ? 'Edit' : 'تعديل'}
