@@ -3,6 +3,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useDashboardData } from '@/hooks/useDashboardData';
+import AddProjectDialog from '@/components/Projects/AddProjectDialog';
+import ProjectStatusChart from '@/components/Dashboard/ProjectStatusChart';
+import BudgetUtilization from '@/components/Dashboard/BudgetUtilization';
+import UpcomingDeadlines from '@/components/Dashboard/UpcomingDeadlines';
+import SurveyStats from '@/components/Dashboard/SurveyStats';
 import { 
   BarChart3, 
   Users, 
@@ -196,12 +201,12 @@ export default function Dashboard() {
         </CardHeader>
         <CardContent>
           <div className="flex flex-wrap gap-3">
-            <Button asChild>
-              <Link to="/projects/new">
+            <AddProjectDialog>
+              <Button>
                 <Plus className="h-4 w-4 mr-2" />
                 {language === 'en' ? 'New Project' : 'مشروع جديد'}
-              </Link>
-            </Button>
+              </Button>
+            </AddProjectDialog>
             <Button variant="outline" asChild>
               <Link to="/team">
                 <Users className="h-4 w-4 mr-2" />
@@ -223,6 +228,17 @@ export default function Dashboard() {
           </div>
         </CardContent>
       </Card>
+
+      {/* New Widgets Row */}
+      <div className="grid gap-6 md:grid-cols-2">
+        <ProjectStatusChart />
+        <BudgetUtilization />
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <UpcomingDeadlines />
+        <SurveyStats />
+      </div>
 
       {/* Charts Row */}
       <div className="grid gap-6 md:grid-cols-2">

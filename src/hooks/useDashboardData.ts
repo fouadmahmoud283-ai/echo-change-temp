@@ -217,17 +217,26 @@ export const useDashboardData = () => {
       // Fetch recent projects
       const { data: recentProjects } = await supabase
         .from('projects')
-        .select('id, name, created_at, created_by, profiles!projects_created_by_fkey(name)')
+        .select('id, name, created_at, created_by')
         .in('created_by', userIds)
         .order('created_at', { ascending: false })
         .limit(5);
+
+      // Fetch actor names for projects
+      const projectCreatorIds = recentProjects?.map(p => p.created_by).filter(Boolean) || [];
+      const { data: projectCreators } = await supabase
+        .from('profiles')
+        .select('user_id, name')
+        .in('user_id', projectCreatorIds);
+
+      const projectCreatorMap = new Map(projectCreators?.map(p => [p.user_id, p.name]));
 
       recentProjects?.forEach(p => {
         activities.push({
           id: p.id,
           type: 'project_created',
           title: 'New project created',
-          actor: (p.profiles as any)?.name || 'Unknown',
+          actor: projectCreatorMap.get(p.created_by!) || 'Unknown',
           timestamp: p.created_at,
           projectName: p.name,
         });
@@ -245,20 +254,37 @@ export const useDashboardData = () => {
         // Fetch recent reports
         const { data: recentReports } = await supabase
           .from('reports')
-          .select('id, name, created_at, created_by, status, project_id, profiles!reports_created_by_fkey(name), projects!reports_project_id_fkey(name)')
+          .select('id, name, created_at, created_by, status, project_id')
           .in('project_id', projectIds)
           .eq('status', 'published')
           .order('created_at', { ascending: false })
           .limit(5);
+
+        // Fetch actor names and project names for reports
+        const reportCreatorIds = recentReports?.map(r => r.created_by).filter(Boolean) || [];
+        const reportProjectIds = recentReports?.map(r => r.project_id).filter(Boolean) || [];
+        
+        const { data: reportCreators } = await supabase
+          .from('profiles')
+          .select('user_id, name')
+          .in('user_id', reportCreatorIds);
+
+        const { data: reportProjects } = await supabase
+          .from('projects')
+          .select('id, name')
+          .in('id', reportProjectIds);
+
+        const reportCreatorMap = new Map(reportCreators?.map(p => [p.user_id, p.name]));
+        const reportProjectMap = new Map(reportProjects?.map(p => [p.id, p.name]));
 
         recentReports?.forEach(r => {
           activities.push({
             id: r.id,
             type: 'report_published',
             title: 'Report published',
-            actor: (r.profiles as any)?.name || 'Unknown',
+            actor: reportCreatorMap.get(r.created_by!) || 'Unknown',
             timestamp: r.created_at,
-            projectName: (r.projects as any)?.name,
+            projectName: reportProjectMap.get(r.project_id),
           });
         });
       }
