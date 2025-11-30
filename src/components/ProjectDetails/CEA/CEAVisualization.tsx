@@ -301,7 +301,7 @@ export default function CEAVisualization({ results, icerResults }: CEAVisualizat
                           }}
                         />
                       </div>
-                      <span className="text-sm w-24 text-right">
+                      <span className="text-sm w-24 text-end">
                         ${result.totalCost.toLocaleString()}
                       </span>
                     </div>
@@ -316,7 +316,7 @@ export default function CEAVisualization({ results, icerResults }: CEAVisualizat
                           }}
                         />
                       </div>
-                      <span className="text-sm w-24 text-right">
+                      <span className="text-sm w-24 text-end">
                         {result.totalOutcome.toFixed(2)}
                       </span>
                     </div>

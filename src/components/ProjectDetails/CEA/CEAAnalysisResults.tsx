@@ -51,9 +51,9 @@ export default function CEAAnalysisResults({ results, icerResults }: CEAAnalysis
             <TableHeader>
               <TableRow>
                 <TableHead>{t.interventions}</TableHead>
-                <TableHead className="text-right">{t.totalCost}</TableHead>
-                <TableHead className="text-right">{t.totalOutcome}</TableHead>
-                <TableHead className="text-right">{t.cer}</TableHead>
+                <TableHead className="text-end">{t.totalCost}</TableHead>
+                <TableHead className="text-end">{t.totalOutcome}</TableHead>
+                <TableHead className="text-end">{t.cer}</TableHead>
                 <TableHead>{t.dominance}</TableHead>
               </TableRow>
             </TableHeader>
@@ -61,9 +61,9 @@ export default function CEAAnalysisResults({ results, icerResults }: CEAAnalysis
               {results.map((result) => (
                 <TableRow key={result.interventionId}>
                 <TableCell className="font-medium">{result.interventionName}</TableCell>
-                  <TableCell className="text-right">{formatCurrency(result.totalCost)}</TableCell>
-                  <TableCell className="text-right">{formatNumber(result.totalOutcome)}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-end">{formatCurrency(result.totalCost)}</TableCell>
+                  <TableCell className="text-end">{formatNumber(result.totalOutcome)}</TableCell>
+                  <TableCell className="text-end">
                     {result.cer ? formatCurrency(result.cer) : 'N/A'}
                   </TableCell>
                   <TableCell>{getDominanceBadge(result.dominance)}</TableCell>
@@ -84,9 +84,9 @@ export default function CEAAnalysisResults({ results, icerResults }: CEAAnalysis
               <TableHeader>
                 <TableRow>
                   <TableHead>{t.comparison}</TableHead>
-                  <TableHead className="text-right">{t.incrementalCost}</TableHead>
-                  <TableHead className="text-right">{t.incrementalOutcome}</TableHead>
-                  <TableHead className="text-right">{t.icer}</TableHead>
+                  <TableHead className="text-end">{t.incrementalCost}</TableHead>
+                  <TableHead className="text-end">{t.incrementalOutcome}</TableHead>
+                  <TableHead className="text-end">{t.icer}</TableHead>
                   <TableHead>{t.interpretation}</TableHead>
                 </TableRow>
               </TableHeader>
@@ -96,9 +96,9 @@ export default function CEAAnalysisResults({ results, icerResults }: CEAAnalysis
                     <TableCell className="font-medium">
                       {result.interventionB} vs {result.interventionA}
                     </TableCell>
-                    <TableCell className="text-right">{formatCurrency(result.incrementalCost)}</TableCell>
-                    <TableCell className="text-right">{formatNumber(result.incrementalOutcome)}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-end">{formatCurrency(result.incrementalCost)}</TableCell>
+                    <TableCell className="text-end">{formatNumber(result.incrementalOutcome)}</TableCell>
+                    <TableCell className="text-end">
                       {result.icer ? formatCurrency(result.icer) : 'N/A'}
                     </TableCell>
                     <TableCell className="text-sm">{result.interpretation}</TableCell>

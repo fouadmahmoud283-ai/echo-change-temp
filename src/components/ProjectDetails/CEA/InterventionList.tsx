@@ -90,7 +90,7 @@ export default function InterventionList({
               <TableHead>{t.costs}</TableHead>
               <TableHead>{t.outcomes}</TableHead>
               <TableHead>DALY/QALY</TableHead>
-              <TableHead className="text-right">{t.actions}</TableHead>
+              <TableHead className="text-end">{t.actions}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -130,7 +130,7 @@ export default function InterventionList({
                     {language === 'en' ? 'Health Impact' : 'الأثر الصحي'}
                   </Button>
                 </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-end">
                     <div className="flex gap-2 justify-end">
                       <Button
                         variant="ghost"

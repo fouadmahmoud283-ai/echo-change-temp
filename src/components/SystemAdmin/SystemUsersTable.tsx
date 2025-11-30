@@ -61,7 +61,7 @@ export default function SystemUsersTable({
             <TableHead>{language === 'en' ? 'Role' : 'الدور'}</TableHead>
             <TableHead>{language === 'en' ? 'Status' : 'الحالة'}</TableHead>
             <TableHead>{language === 'en' ? 'Joined' : 'تاريخ الانضمام'}</TableHead>
-            <TableHead className="text-right">{language === 'en' ? 'Actions' : 'الإجراءات'}</TableHead>
+            <TableHead className="text-end">{language === 'en' ? 'Actions' : 'الإجراءات'}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -116,7 +116,7 @@ export default function SystemUsersTable({
                 <TableCell className="text-sm text-muted-foreground">
                   {formatDistanceToNow(new Date(user.created_at), { addSuffix: true })}
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell className="text-end">
                   <div className="flex items-center justify-end gap-2">
                     <Button
                       variant="ghost"
