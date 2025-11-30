@@ -17,12 +17,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { Plus, CalendarIcon, Upload, X, MapPin } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
-import EgyptMultiLocationSelector, { EgyptLocation } from './EgyptMultiLocationSelector';
+import MENAMultiLocationSelector, { MENALocation } from './MENAMultiLocationSelector';
 
 interface ProjectFormData {
   name: string;
   description: string;
-  location: EgyptLocation | null;
+  location: MENALocation | null;
   startDate: Date | null;
   endDate: Date | null;
   budget: string;
@@ -95,15 +95,15 @@ export default function AddProjectDialog({ children }: AddProjectDialogProps) {
       newErrors.name = language === 'en' ? 'Project name is required' : 'اسم المشروع مطلوب';
     }
 
-    if (!formData.location || formData.location.governorates.length === 0) {
-      newErrors.location = language === 'en' ? 'At least one location is required' : 'الموقع مطلوب (محافظة واحدة على الأقل)';
+    if (!formData.location || !formData.location.country || formData.location.regions.length === 0) {
+      newErrors.location = language === 'en' ? 'At least one location is required' : 'الموقع مطلوب (منطقة واحدة على الأقل)';
     } else {
-      // Validate that each governorate has at least one city
-      const govWithoutCities = formData.location.governorates.find(g => g.cities.length === 0);
-      if (govWithoutCities) {
+      // Validate that each region has at least one district
+      const regWithoutDistricts = formData.location.regions.find(r => r.districts.length === 0);
+      if (regWithoutDistricts) {
         newErrors.location = language === 'en' 
-          ? `Please select at least one city for ${govWithoutCities.governorate}` 
-          : `يرجى اختيار مدينة واحدة على الأقل لـ ${govWithoutCities.governorateAr}`;
+          ? `Please select at least one district for ${regWithoutDistricts.region}` 
+          : `يرجى اختيار حي واحد على الأقل لـ ${regWithoutDistricts.regionAr}`;
       }
     }
 
@@ -308,9 +308,9 @@ export default function AddProjectDialog({ children }: AddProjectDialogProps) {
           {/* Location */}
           <div className="space-y-2">
             <Label className="text-sm font-medium">
-              {language === 'en' ? 'Project Locations (Egyptian Governorates)' : 'مواقع المشروع (المحافظات المصرية)'} *
+              {language === 'en' ? 'Project Locations (MENA Region)' : 'مواقع المشروع (منطقة الشرق الأوسط وشمال أفريقيا)'} *
             </Label>
-            <EgyptMultiLocationSelector 
+            <MENAMultiLocationSelector 
               value={formData.location} 
               onChange={(location) => setFormData(prev => ({ ...prev, location }))}
             >
@@ -319,14 +319,15 @@ export default function AddProjectDialog({ children }: AddProjectDialogProps) {
                   <div className="flex items-center space-x-2">
                     <MapPin className="h-4 w-4 text-muted-foreground" />
                     <span className="text-sm">
-                      {formData.location && formData.location.governorates.length > 0
+                      {formData.location && formData.location.regions.length > 0
                         ? (() => {
-                            const govs = formData.location.governorates;
-                            const names = govs.map(g => language === 'en' ? g.governorate : g.governorateAr);
-                            if (names.length <= 2) return names.join(', ');
+                            const countryName = language === 'en' ? formData.location.country : formData.location.countryAr;
+                            const regs = formData.location.regions;
+                            const names = regs.map(r => language === 'en' ? r.region : r.regionAr);
+                            if (names.length <= 2) return `${countryName}: ${names.join(', ')}`;
                             return language === 'en' 
-                              ? `${names[0]}, ${names[1]} (+${names.length - 2} more)`
-                              : `${names[0]}, ${names[1]} (+${names.length - 2} أخرى)`;
+                              ? `${countryName}: ${names[0]}, ${names[1]} (+${names.length - 2} more)`
+                              : `${countryName}: ${names[0]}, ${names[1]} (+${names.length - 2} أخرى)`;
                           })()
                         : (language === 'en' ? 'Click to select locations' : 'انقر لتحديد المواقع')
                       }
@@ -334,7 +335,7 @@ export default function AddProjectDialog({ children }: AddProjectDialogProps) {
                   </div>
                 </CardContent>
               </Card>
-            </EgyptMultiLocationSelector>
+            </MENAMultiLocationSelector>
             {errors.location && <p className="text-sm text-destructive">{errors.location}</p>}
           </div>
 
