@@ -4,8 +4,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
-import { MapPin, Calendar, DollarSign, Users, Target, TrendingUp, Pencil } from 'lucide-react';
+import { MapPin, Calendar, DollarSign, Users, Target, TrendingUp, Pencil, FileText } from 'lucide-react';
 import EditProjectDialog from './EditProjectDialog';
+import ProjectDocuments from './ProjectDocuments';
 
 interface ProjectOverviewProps {
   project: {
@@ -72,7 +73,18 @@ export default function ProjectOverview({ project }: ProjectOverviewProps) {
 
   const getLocationText = () => {
     if (typeof project.location === 'object' && project.location) {
-      // Check if it's the new EgyptLocation format with governorates
+      // Check if it's the new MENA 3-level format
+      if (project.location.country && project.location.regions && Array.isArray(project.location.regions)) {
+        const countryName = language === 'en' ? project.location.country : project.location.countryAr;
+        const regs = project.location.regions;
+        const names = regs.map((r: any) => language === 'en' ? r.region : r.regionAr);
+        if (names.length === 0) return countryName;
+        if (names.length <= 3) return `${countryName}: ${names.join(', ')}`;
+        return language === 'en' 
+          ? `${countryName}: ${names.slice(0, 2).join(', ')} (+${names.length - 2} more)`
+          : `${countryName}: ${names.slice(0, 2).join(', ')} (+${names.length - 2} أخرى)`;
+      }
+      // Check if it's the old EgyptLocation format with governorates
       if (project.location.governorates && Array.isArray(project.location.governorates)) {
         const govs = project.location.governorates;
         const names = govs.map((g: any) => language === 'en' ? g.governorate : g.governorateAr);
@@ -299,6 +311,9 @@ export default function ProjectOverview({ project }: ProjectOverviewProps) {
           </CardContent>
         </Card>
       </div>
+
+      {/* Project Documents */}
+      <ProjectDocuments projectId={project.id} />
 
       {/* Edit Project Dialog */}
       <EditProjectDialog

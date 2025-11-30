@@ -26,7 +26,7 @@ import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { Checkbox } from '@/components/ui/checkbox';
-import EgyptMultiLocationSelector, { EgyptLocation } from '@/components/Projects/EgyptMultiLocationSelector';
+import MENAMultiLocationSelector, { MENALocation } from '@/components/Projects/MENAMultiLocationSelector';
 
 interface EditProjectDialogProps {
   open: boolean;
@@ -229,26 +229,28 @@ export default function EditProjectDialog({
 
           {/* Location */}
           <div className="space-y-2">
-            <Label>{language === 'en' ? 'Project Locations (Egyptian Governorates)' : 'مواقع المشروع (المحافظات المصرية)'}</Label>
-            <EgyptMultiLocationSelector
-              value={formData.location as EgyptLocation | null}
+            <Label>{language === 'en' ? 'Project Locations (MENA Region)' : 'مواقع المشروع (منطقة الشرق الأوسط وشمال أفريقيا)'}</Label>
+            <MENAMultiLocationSelector
+              value={formData.location as MENALocation | null}
               onChange={(location) => setFormData({ ...formData, location })}
             >
               <Button variant="outline" className="w-full justify-start" type="button">
                 <MapPin className="mr-2 h-4 w-4" />
-                {formData.location && (formData.location as any).governorates?.length > 0
+                {formData.location && (formData.location as any).regions?.length > 0
                   ? (() => {
-                      const govs = (formData.location as any).governorates;
-                      const names = govs.map((g: any) => language === 'en' ? g.governorate : g.governorateAr);
-                      if (names.length <= 2) return names.join(', ');
+                      const loc = formData.location as any;
+                      const countryName = language === 'en' ? loc.country : loc.countryAr;
+                      const regs = loc.regions;
+                      const names = regs.map((r: any) => language === 'en' ? r.region : r.regionAr);
+                      if (names.length <= 2) return `${countryName}: ${names.join(', ')}`;
                       return language === 'en' 
-                        ? `${names[0]}, ${names[1]} (+${names.length - 2} more)`
-                        : `${names[0]}, ${names[1]} (+${names.length - 2} أخرى)`;
+                        ? `${countryName}: ${names[0]}, ${names[1]} (+${names.length - 2} more)`
+                        : `${countryName}: ${names[0]}, ${names[1]} (+${names.length - 2} أخرى)`;
                     })()
                   : (language === 'en' ? 'Select locations' : 'اختر المواقع')
                 }
               </Button>
-            </EgyptMultiLocationSelector>
+            </MENAMultiLocationSelector>
           </div>
 
           {/* Dates */}
