@@ -1574,6 +1574,118 @@ export type Database = {
           },
         ]
       }
+      survey_coded_segments: {
+        Row: {
+          coded_by: string | null
+          created_at: string
+          end_position: number
+          id: string
+          notes: string | null
+          question_id: string
+          response_id: string
+          sentiment: string | null
+          start_position: number
+          text_segment: string
+          theme_id: string
+        }
+        Insert: {
+          coded_by?: string | null
+          created_at?: string
+          end_position: number
+          id?: string
+          notes?: string | null
+          question_id: string
+          response_id: string
+          sentiment?: string | null
+          start_position: number
+          text_segment: string
+          theme_id: string
+        }
+        Update: {
+          coded_by?: string | null
+          created_at?: string
+          end_position?: number
+          id?: string
+          notes?: string | null
+          question_id?: string
+          response_id?: string
+          sentiment?: string | null
+          start_position?: number
+          text_segment?: string
+          theme_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "survey_coded_segments_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "survey_questions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "survey_coded_segments_response_id_fkey"
+            columns: ["response_id"]
+            isOneToOne: false
+            referencedRelation: "survey_responses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "survey_coded_segments_theme_id_fkey"
+            columns: ["theme_id"]
+            isOneToOne: false
+            referencedRelation: "survey_themes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      survey_qualitative_insights: {
+        Row: {
+          content: Json
+          expires_at: string | null
+          generated_at: string
+          generated_by: string | null
+          id: string
+          insight_type: string
+          question_id: string | null
+          survey_id: string
+        }
+        Insert: {
+          content?: Json
+          expires_at?: string | null
+          generated_at?: string
+          generated_by?: string | null
+          id?: string
+          insight_type: string
+          question_id?: string | null
+          survey_id: string
+        }
+        Update: {
+          content?: Json
+          expires_at?: string | null
+          generated_at?: string
+          generated_by?: string | null
+          id?: string
+          insight_type?: string
+          question_id?: string | null
+          survey_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "survey_qualitative_insights_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "survey_questions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "survey_qualitative_insights_survey_id_fkey"
+            columns: ["survey_id"]
+            isOneToOne: false
+            referencedRelation: "surveys"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       survey_questions: {
         Row: {
           appearance: string | null
@@ -1669,6 +1781,98 @@ export type Database = {
           },
           {
             foreignKeyName: "survey_responses_survey_id_fkey"
+            columns: ["survey_id"]
+            isOneToOne: false
+            referencedRelation: "surveys"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      survey_saved_queries: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          query_config: Json
+          survey_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          query_config?: Json
+          survey_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          query_config?: Json
+          survey_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "survey_saved_queries_survey_id_fkey"
+            columns: ["survey_id"]
+            isOneToOne: false
+            referencedRelation: "surveys"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      survey_themes: {
+        Row: {
+          color: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          description_ar: string | null
+          id: string
+          name: string
+          name_ar: string | null
+          parent_id: string | null
+          survey_id: string
+          updated_at: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          description_ar?: string | null
+          id?: string
+          name: string
+          name_ar?: string | null
+          parent_id?: string | null
+          survey_id: string
+          updated_at?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          description_ar?: string | null
+          id?: string
+          name?: string
+          name_ar?: string | null
+          parent_id?: string | null
+          survey_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "survey_themes_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "survey_themes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "survey_themes_survey_id_fkey"
             columns: ["survey_id"]
             isOneToOne: false
             referencedRelation: "surveys"
