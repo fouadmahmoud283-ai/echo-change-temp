@@ -150,7 +150,7 @@ export default function SentimentAnalysis({ surveyId, textResponses, questionId 
                           {Icon && <Icon className="h-4 w-4" style={{ color: SENTIMENT_COLORS[sentiment as keyof typeof SENTIMENT_COLORS] }} />}
                           <span className="capitalize">{getSentimentLabel(sentiment)}</span>
                         </div>
-                        <span className="font-medium">{percentage}%</span>
+                        <span className="font-medium">{String(percentage)}%</span>
                       </div>
                       <Progress 
                         value={percentage as number} 
