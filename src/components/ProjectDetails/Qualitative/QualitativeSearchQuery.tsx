@@ -14,18 +14,20 @@ import { format } from 'date-fns';
 import { useSurveyThemes } from '@/hooks/useSurveyThemes';
 import type { QueryConfig } from '@/types/qualitative';
 
+interface QualitativeResponse {
+  id: string;
+  text: string;
+  questionId: string;
+  questionText: string;
+  submittedAt: string;
+  sentiment?: 'positive' | 'neutral' | 'negative';
+  themes?: string[];
+}
+
 interface QualitativeSearchQueryProps {
   surveyId: string;
-  responses: Array<{
-    id: string;
-    text: string;
-    questionId: string;
-    questionText: string;
-    submittedAt: string;
-    sentiment?: 'positive' | 'neutral' | 'negative';
-    themes?: string[];
-  }>;
-  onResultsChange?: (results: typeof responses) => void;
+  responses: QualitativeResponse[];
+  onResultsChange?: (results: QualitativeResponse[]) => void;
 }
 
 export default function QualitativeSearchQuery({ 
@@ -45,7 +47,7 @@ export default function QualitativeSearchQuery({
   const [showFilters, setShowFilters] = useState(false);
 
   const filteredResults = useMemo(() => {
-    let results = [...responses] as typeof responses;
+    let results: QualitativeResponse[] = [...responses];
 
     // Text search
     if (searchText.trim()) {
