@@ -8,10 +8,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-import { Download, Eye, BarChart3, FileText, Users, Calendar, TrendingUp, Upload } from 'lucide-react';
+import { Download, Eye, BarChart3, FileText, Users, Calendar, TrendingUp, Upload, Sparkles } from 'lucide-react';
 import { useSurvey, useSurveyResponses } from '@/hooks/useSurveys';
 import SurveyAnalytics from './SurveyAnalytics';
 import BulkUploadSurveyResponsesDialog from './BulkUploadSurveyResponsesDialog';
+import QualitativeAnalysisDashboard from './Qualitative/QualitativeAnalysisDashboard';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useQueryClient } from '@tanstack/react-query';
@@ -215,13 +216,17 @@ export default function SurveyResponses({ surveyId }: SurveyResponsesProps) {
 
       {/* Main Content Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full max-w-md grid-cols-3">
+        <TabsList className="grid w-full max-w-xl grid-cols-4">
           <TabsTrigger value="overview">
             {language === 'en' ? 'Overview' : 'نظرة عامة'}
           </TabsTrigger>
           <TabsTrigger value="analytics">
-            <TrendingUp className="h-4 w-4 mr-2" />
+            <TrendingUp className="h-4 w-4 me-2" />
             {language === 'en' ? 'Analytics' : 'التحليلات'}
+          </TabsTrigger>
+          <TabsTrigger value="qualitative">
+            <Sparkles className="h-4 w-4 me-2" />
+            {language === 'en' ? 'Qualitative' : 'نوعي'}
           </TabsTrigger>
           <TabsTrigger value="responses">
             {language === 'en' ? 'Individual' : 'فردية'}
@@ -266,6 +271,14 @@ export default function SurveyResponses({ surveyId }: SurveyResponsesProps) {
 
         <TabsContent value="analytics" className="space-y-6">
           <SurveyAnalytics survey={survey} responses={responses} />
+        </TabsContent>
+
+        <TabsContent value="qualitative" className="space-y-6">
+          <QualitativeAnalysisDashboard 
+            survey={survey} 
+            responses={responses}
+            questions={survey.questions || []}
+          />
         </TabsContent>
 
         <TabsContent value="responses" className="space-y-6">
