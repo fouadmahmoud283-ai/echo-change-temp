@@ -64,6 +64,17 @@ export const reportTranslations = {
     // Charts
     'Beneficiaries by Category': 'Beneficiaries by Category',
     'Team Composition': 'Team Composition',
+    'Team by Role': 'Team by Role',
+    
+    // Dashboard
+    'Create Report': 'Create Report',
+    'Saved Reports': 'Saved Reports',
+    'Schedules': 'Schedules',
+    'Surveys Collected': 'Surveys Collected',
+    'Indicators Progress': 'Indicators Progress',
+    'Current': 'Current',
+    'Total Surveys': 'Total Surveys',
+    'Responses Collected': 'Responses Collected',
     
     // Indicator Performance
     'Indicator Performance': 'Indicator Performance',
@@ -181,6 +192,17 @@ export const reportTranslations = {
     // Charts
     'Beneficiaries by Category': 'المستفيدون حسب الفئة',
     'Team Composition': 'تكوين الفريق',
+    'Team by Role': 'الفريق حسب الدور',
+    
+    // Dashboard
+    'Create Report': 'إنشاء تقرير',
+    'Saved Reports': 'التقارير المحفوظة',
+    'Schedules': 'الجداول الزمنية',
+    'Surveys Collected': 'الاستبيانات المجمعة',
+    'Indicators Progress': 'تقدم المؤشرات',
+    'Current': 'الحالي',
+    'Total Surveys': 'إجمالي الاستبيانات',
+    'Responses Collected': 'الاستجابات المجمعة',
     
     // Indicator Performance
     'Indicator Performance': 'أداء المؤشرات',
