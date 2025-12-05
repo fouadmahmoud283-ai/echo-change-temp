@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useReportData } from '@/hooks/useReportData';
+import { getTranslation } from '@/translations/reports';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { Users, Target, CheckCircle, FileText, Calendar, TrendingUp } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -19,7 +20,8 @@ const COLORS = ['hsl(var(--primary))', 'hsl(var(--secondary))', 'hsl(var(--accen
 
 export const ReportsDashboard = ({ projectId, onOpenReportBuilder, onOpenSavedReports, onOpenSchedules }: ReportsDashboardProps) => {
   const { language } = useLanguage();
-  const t = (key: string) => key; // Temporary translation function
+  const t = (key: string) => getTranslation(key, language as 'en' | 'ar');
+  const isRTL = language === 'ar';
   const { data: reportData, isLoading } = useReportData(projectId);
 
   if (isLoading) {
@@ -137,10 +139,10 @@ export const ReportsDashboard = ({ projectId, onOpenReportBuilder, onOpenSavedRe
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={reportData.beneficiaries.byCategory}>
+                <BarChart data={reportData.beneficiaries.byCategory} layout={isRTL ? 'vertical' : 'horizontal'}>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="category" />
-                  <YAxis />
+                  <XAxis dataKey={isRTL ? undefined : "category"} type={isRTL ? "number" : "category"} reversed={isRTL} />
+                  <YAxis dataKey={isRTL ? "category" : undefined} type={isRTL ? "category" : "number"} orientation={isRTL ? "right" : "left"} />
                   <Tooltip />
                   <Bar dataKey="count" fill="hsl(var(--primary))" />
                 </BarChart>
