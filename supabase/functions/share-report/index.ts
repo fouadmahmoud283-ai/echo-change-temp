@@ -1,17 +1,29 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { hash, compare } from 'https://deno.land/x/bcrypt@v0.4.1/mod.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-// Simple hash function for password verification
+// Secure password hashing with bcrypt
 const hashPassword = async (password: string): Promise<string> => {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(password);
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+  return await hash(password);
+};
+
+const verifyPassword = async (password: string, hashedPassword: string): Promise<boolean> => {
+  // Support legacy SHA-256 hashes (64 hex characters) for backwards compatibility
+  if (hashedPassword.length === 64 && /^[a-f0-9]+$/.test(hashedPassword)) {
+    // Legacy SHA-256 verification
+    const encoder = new TextEncoder();
+    const data = encoder.encode(password);
+    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    const legacyHash = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    return legacyHash === hashedPassword;
+  }
+  // bcrypt verification for new passwords
+  return await compare(password, hashedPassword);
 };
 
 Deno.serve(async (req) => {
@@ -126,8 +138,9 @@ Deno.serve(async (req) => {
         );
       }
 
-      const hashedInput = await hashPassword(password);
-      if (hashedInput !== share.password_hash) {
+      // Use secure password verification (supports both legacy and bcrypt)
+      const isValid = await verifyPassword(password, share.password_hash);
+      if (!isValid) {
         return new Response(
           JSON.stringify({ error: 'Invalid password' }),
           { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
