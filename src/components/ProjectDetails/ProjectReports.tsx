@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Button } from '@/components/ui/button';
-import { Plus, Calendar, BarChart3 } from 'lucide-react';
+import { Plus, Calendar } from 'lucide-react';
 import { ReportsDashboard } from './ReportsDashboard';
 import { EnhancedSavedReportsList } from './Reports/EnhancedSavedReportsList';
 import { ReportBuilder } from './ReportBuilder';
@@ -27,7 +27,7 @@ export default function ProjectReports({ project }: ProjectReportsProps) {
   const isRTL = language === 'ar';
   const t = (en: string, ar: string) => language === 'ar' ? ar : en;
   
-  const [viewMode, setViewMode] = useState<ViewMode>('list');
+  const [viewMode, setViewMode] = useState<ViewMode>('dashboard');
   const [selectedReport, setSelectedReport] = useState<SavedReport | null>(null);
   const [editingReport, setEditingReport] = useState<SavedReport | null>(null);
   const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false);
@@ -77,39 +77,13 @@ export default function ProjectReports({ project }: ProjectReportsProps) {
 
   return (
     <div className={`space-y-6 ${isRTL ? 'rtl' : 'ltr'}`} dir={isRTL ? 'rtl' : 'ltr'}>
-      {/* Header Actions */}
-      {viewMode === 'dashboard' && (
-        <div className="flex justify-between items-center">
-          <div>
-            <h2 className="text-2xl font-bold">
-              {t('Reports', 'التقارير')}
-            </h2>
-            <p className="text-muted-foreground">
-              {t('Generate and manage project reports', 'إنشاء وإدارة تقارير المشروع')}
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => setViewMode('schedules')}>
-              <Calendar className="h-4 w-4 me-2" />
-              {t('Schedules', 'الجداول')}
-            </Button>
-            <Button variant="outline" onClick={() => setViewMode('list')}>
-              {t('View All Reports', 'عرض جميع التقارير')}
-            </Button>
-            <Button onClick={handleCreateReport}>
-              <Plus className="h-4 w-4 me-2" />
-              {t('Create Report', 'إنشاء تقرير')}
-            </Button>
-          </div>
-        </div>
-      )}
-
       {/* Render appropriate view based on mode */}
       {viewMode === 'dashboard' && (
         <ReportsDashboard 
           projectId={project.id}
           onOpenReportBuilder={handleCreateReport}
           onOpenSavedReports={() => setViewMode('list')}
+          onOpenSchedules={() => setViewMode('schedules')}
         />
       )}
 
