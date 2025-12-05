@@ -1374,6 +1374,97 @@ export type Database = {
           },
         ]
       }
+      report_share_views: {
+        Row: {
+          id: string
+          metadata: Json | null
+          share_id: string
+          user_agent: string | null
+          viewed_at: string | null
+          viewer_email: string | null
+          viewer_ip: unknown
+        }
+        Insert: {
+          id?: string
+          metadata?: Json | null
+          share_id: string
+          user_agent?: string | null
+          viewed_at?: string | null
+          viewer_email?: string | null
+          viewer_ip?: unknown
+        }
+        Update: {
+          id?: string
+          metadata?: Json | null
+          share_id?: string
+          user_agent?: string | null
+          viewed_at?: string | null
+          viewer_email?: string | null
+          viewer_ip?: unknown
+        }
+        Relationships: [
+          {
+            foreignKeyName: "report_share_views_share_id_fkey"
+            columns: ["share_id"]
+            isOneToOne: false
+            referencedRelation: "report_shares"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      report_shares: {
+        Row: {
+          allowed_emails: string[] | null
+          created_at: string | null
+          created_by: string | null
+          expires_at: string | null
+          id: string
+          is_active: boolean | null
+          password_hash: string | null
+          report_id: string
+          share_token: string
+          share_type: string
+          updated_at: string | null
+          view_count: number | null
+        }
+        Insert: {
+          allowed_emails?: string[] | null
+          created_at?: string | null
+          created_by?: string | null
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          password_hash?: string | null
+          report_id: string
+          share_token: string
+          share_type?: string
+          updated_at?: string | null
+          view_count?: number | null
+        }
+        Update: {
+          allowed_emails?: string[] | null
+          created_at?: string | null
+          created_by?: string | null
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          password_hash?: string | null
+          report_id?: string
+          share_token?: string
+          share_type?: string
+          updated_at?: string | null
+          view_count?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "report_shares_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "saved_reports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       report_templates: {
         Row: {
           created_at: string | null
@@ -1502,36 +1593,54 @@ export type Database = {
       saved_reports: {
         Row: {
           ai_narrative: string | null
+          approved_at: string | null
+          approved_by: string | null
           created_at: string
           created_by: string | null
           description: string | null
           filters: Json
           id: string
+          is_favorite: boolean | null
           project_id: string
+          published_at: string | null
+          status: string | null
           title: string
           updated_at: string
+          version: number | null
         }
         Insert: {
           ai_narrative?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
           created_at?: string
           created_by?: string | null
           description?: string | null
           filters?: Json
           id?: string
+          is_favorite?: boolean | null
           project_id: string
+          published_at?: string | null
+          status?: string | null
           title: string
           updated_at?: string
+          version?: number | null
         }
         Update: {
           ai_narrative?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
           created_at?: string
           created_by?: string | null
           description?: string | null
           filters?: Json
           id?: string
+          is_favorite?: boolean | null
           project_id?: string
+          published_at?: string | null
+          status?: string | null
           title?: string
           updated_at?: string
+          version?: number | null
         }
         Relationships: []
       }

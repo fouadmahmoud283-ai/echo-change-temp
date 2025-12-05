@@ -20,6 +20,13 @@ export interface SavedReport {
   created_by?: string;
   created_at: string;
   updated_at: string;
+  // New fields for enhanced reports
+  status?: 'draft' | 'pending_review' | 'approved' | 'published';
+  is_favorite?: boolean;
+  approved_by?: string;
+  approved_at?: string;
+  published_at?: string;
+  version?: number;
 }
 
 export const useSavedReports = (projectId: string) => {
