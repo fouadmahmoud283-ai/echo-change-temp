@@ -28,6 +28,7 @@ import SystemRoles from "./pages/SystemRoles";
 import SystemRoleForm from "./pages/SystemRoleForm";
 import SystemRoleDetails from "./pages/SystemRoleDetails";
 import SystemAdminGuard from "./components/SystemAdmin/SystemAdminGuard";
+import PublicReport from "./pages/PublicReport";
 
 const queryClient = new QueryClient();
 
@@ -55,6 +56,9 @@ const App = () => (
                   <Route path="/team" element={<Team />} />
                   <Route path="/settings" element={<Settings />} />
                   <Route path="/notifications" element={<Notifications />} />
+                  
+                  {/* Public Routes (no auth required) */}
+                  <Route path="/reports/public/:token" element={<PublicReport />} />
                   
                   {/* System Admin Routes */}
                   <Route 

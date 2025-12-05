@@ -20,3 +20,6 @@ verify_jwt = false
 
 [functions.analyze-qualitative]
 verify_jwt = true
+
+[functions.share-report]
+verify_jwt = false
