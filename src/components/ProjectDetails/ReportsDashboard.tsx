@@ -12,11 +12,12 @@ interface ReportsDashboardProps {
   projectId: string;
   onOpenReportBuilder: () => void;
   onOpenSavedReports: () => void;
+  onOpenSchedules: () => void;
 }
 
 const COLORS = ['hsl(var(--primary))', 'hsl(var(--secondary))', 'hsl(var(--accent))', 'hsl(var(--muted))'];
 
-export const ReportsDashboard = ({ projectId, onOpenReportBuilder, onOpenSavedReports }: ReportsDashboardProps) => {
+export const ReportsDashboard = ({ projectId, onOpenReportBuilder, onOpenSavedReports, onOpenSchedules }: ReportsDashboardProps) => {
   const { language } = useLanguage();
   const t = (key: string) => key; // Temporary translation function
   const { data: reportData, isLoading } = useReportData(projectId);
@@ -78,7 +79,7 @@ export const ReportsDashboard = ({ projectId, onOpenReportBuilder, onOpenSavedRe
     <div className={`space-y-6 ${language === 'ar' ? 'rtl' : 'ltr'}`}>
       {/* Action Buttons */}
       <div className="flex flex-col sm:flex-row gap-3 justify-between">
-        <div className="flex gap-3">
+        <div className="flex gap-3 flex-wrap">
           <Button onClick={onOpenReportBuilder} className="flex items-center gap-2">
             <TrendingUp className="h-4 w-4" />
             {t('Create Report')}
@@ -86,6 +87,10 @@ export const ReportsDashboard = ({ projectId, onOpenReportBuilder, onOpenSavedRe
           <Button variant="outline" onClick={onOpenSavedReports} className="flex items-center gap-2">
             <FileText className="h-4 w-4" />
             {t('Saved Reports')}
+          </Button>
+          <Button variant="outline" onClick={onOpenSchedules} className="flex items-center gap-2">
+            <Calendar className="h-4 w-4" />
+            {t('Schedules')}
           </Button>
         </div>
         <Badge variant="secondary" className="flex items-center gap-2 w-fit">
