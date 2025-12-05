@@ -1,5 +1,5 @@
 import { ReactNode, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "./AppSidebar";
 import { useAuth } from "@/contexts/AuthContext";
@@ -10,6 +10,7 @@ import { NotificationBell } from "@/components/Notifications/NotificationBell";
 import { OrganizationSelector } from "./OrganizationSelector";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
+import { FloatingChatButton } from "@/components/Chat/FloatingChatButton";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -22,6 +23,10 @@ export function AppLayout({ children }: AppLayoutProps) {
   const { selectedOrgId, userOrgId, organizations, isSystemAdmin } = useOrganization();
   const navigate = useNavigate();
   const location = useLocation();
+  
+  // Extract projectId from URL if on a project page
+  const projectIdMatch = location.pathname.match(/\/projects\/([^/]+)/);
+  const currentProjectId = projectIdMatch ? projectIdMatch[1] : undefined;
 
   const isViewingDifferentOrg = isSystemAdmin && selectedOrgId && selectedOrgId !== userOrgId;
   const selectedOrgName = organizations.find((org) => org.id === selectedOrgId)?.name;
@@ -87,6 +92,9 @@ export function AppLayout({ children }: AppLayoutProps) {
             {children}
           </div>
         </main>
+
+        {/* Floating AI Chat */}
+        <FloatingChatButton projectId={currentProjectId} />
       </div>
     </div>
   );
