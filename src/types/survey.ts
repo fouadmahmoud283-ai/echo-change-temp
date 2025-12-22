@@ -212,7 +212,12 @@ export function getQuestionTypeLabel(type: QuestionType, language: string): stri
     hidden: { en: 'Hidden', ar: 'مخفي' }
   };
 
-  return language === 'en' ? labels[type].en : labels[type].ar;
+  const label = labels[type];
+  if (!label) {
+    // Fallback for unknown types - capitalize the type name
+    return type.charAt(0).toUpperCase() + type.slice(1).replace(/_/g, ' ');
+  }
+  return language === 'en' ? label.en : label.ar;
 }
 
 // Helper function to check if question type needs options
