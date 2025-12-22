@@ -88,7 +88,7 @@ export function AppLayout({ children }: AppLayoutProps) {
 
         {/* Main Content */}
         <main className="flex-1 overflow-auto bg-background">
-          <div className="container py-6">
+          <div className="w-full px-6 py-6">
             {children}
           </div>
         </main>

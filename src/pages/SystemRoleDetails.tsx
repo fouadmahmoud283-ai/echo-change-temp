@@ -57,7 +57,7 @@ export default function SystemRoleDetails() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto p-6 space-y-6">
+      <div className="w-full space-y-6">
         <Skeleton className="h-10 w-64" />
         <Card>
           <CardHeader>
@@ -75,7 +75,7 @@ export default function SystemRoleDetails() {
 
   if (!roleDetails) {
     return (
-      <div className="container mx-auto p-6">
+      <div className="w-full">
         <Card>
           <CardContent className="text-center py-12">
             <p className="text-muted-foreground">
@@ -93,7 +93,7 @@ export default function SystemRoleDetails() {
   const { role, users, userCount } = roleDetails;
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <div className="w-full space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
