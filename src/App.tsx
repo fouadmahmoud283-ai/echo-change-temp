@@ -27,6 +27,9 @@ import SystemUsers from "./pages/SystemUsers";
 import SystemRoles from "./pages/SystemRoles";
 import SystemRoleForm from "./pages/SystemRoleForm";
 import SystemRoleDetails from "./pages/SystemRoleDetails";
+import SystemSurveyTemplates from "./pages/SystemSurveyTemplates";
+import SystemSurveyTemplateForm from "./pages/SystemSurveyTemplateForm";
+import SystemQuestionLibrary from "./pages/SystemQuestionLibrary";
 import SystemAdminGuard from "./components/SystemAdmin/SystemAdminGuard";
 import PublicReport from "./pages/PublicReport";
 
@@ -118,10 +121,42 @@ const App = () => (
                     } 
                   />
                   <Route 
+                    path="/system-admin/survey-templates" 
+                    element={
+                      <SystemAdminGuard>
+                        <SystemSurveyTemplates />
+                      </SystemAdminGuard>
+                    } 
+                  />
+                  <Route 
+                    path="/system-admin/survey-templates/new" 
+                    element={
+                      <SystemAdminGuard>
+                        <SystemSurveyTemplateForm />
+                      </SystemAdminGuard>
+                    } 
+                  />
+                  <Route 
+                    path="/system-admin/survey-templates/edit/:id" 
+                    element={
+                      <SystemAdminGuard>
+                        <SystemSurveyTemplateForm />
+                      </SystemAdminGuard>
+                    } 
+                  />
+                  <Route 
+                    path="/system-admin/question-library" 
+                    element={
+                      <SystemAdminGuard>
+                        <SystemQuestionLibrary />
+                      </SystemAdminGuard>
+                    } 
+                  />
+                  <Route 
                     path="/system-admin/settings" 
                     element={
                       <SystemAdminGuard>
-                        <div className="container mx-auto p-6">
+                        <div className="w-full">
                           <h1 className="text-2xl font-bold">System Settings - Coming Soon</h1>
                         </div>
                       </SystemAdminGuard>
@@ -131,7 +166,7 @@ const App = () => (
                     path="/system-admin/audit-logs" 
                     element={
                       <SystemAdminGuard>
-                        <div className="container mx-auto p-6">
+                        <div className="w-full">
                           <h1 className="text-2xl font-bold">Audit Logs - Coming Soon</h1>
                         </div>
                       </SystemAdminGuard>

@@ -11,7 +11,9 @@ import {
   Shield,
   Building2,
   Database,
-  UserCog
+  UserCog,
+  FileText,
+  BookOpen
 } from "lucide-react";
 import InlabLogo from "@/assets/inlab-logo.svg";
 import { NavLink, useLocation } from "react-router-dom";
@@ -145,6 +147,28 @@ export function AppSidebar() {
                     >
                       <UserCog className={`h-4 w-4 ${isRTL ? 'ml-2' : 'mr-2'}`} />
                       {open && <span>{language === 'en' ? 'Roles' : 'الأدوار'}</span>}
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild>
+                    <NavLink 
+                      to="/system-admin/survey-templates"
+                      className={({ isActive }) => getNavCls({ isActive })}
+                    >
+                      <FileText className={`h-4 w-4 ${isRTL ? 'ml-2' : 'mr-2'}`} />
+                      {open && <span>{language === 'en' ? 'Survey Templates' : 'قوالب الاستطلاعات'}</span>}
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild>
+                    <NavLink 
+                      to="/system-admin/question-library"
+                      className={({ isActive }) => getNavCls({ isActive })}
+                    >
+                      <BookOpen className={`h-4 w-4 ${isRTL ? 'ml-2' : 'mr-2'}`} />
+                      {open && <span>{language === 'en' ? 'Question Library' : 'مكتبة الأسئلة'}</span>}
                     </NavLink>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
