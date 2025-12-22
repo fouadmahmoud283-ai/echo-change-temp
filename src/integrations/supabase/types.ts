@@ -1317,6 +1317,57 @@ export type Database = {
         }
         Relationships: []
       }
+      question_library: {
+        Row: {
+          category: string
+          created_at: string | null
+          created_by: string | null
+          id: string
+          is_active: boolean | null
+          options: Json | null
+          options_ar: Json | null
+          question_text: string
+          question_text_ar: string | null
+          question_type: string
+          tags: string[] | null
+          title: string
+          title_ar: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          category: string
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          is_active?: boolean | null
+          options?: Json | null
+          options_ar?: Json | null
+          question_text: string
+          question_text_ar?: string | null
+          question_type: string
+          tags?: string[] | null
+          title: string
+          title_ar?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          category?: string
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          is_active?: boolean | null
+          options?: Json | null
+          options_ar?: Json | null
+          question_text?: string
+          question_text_ar?: string | null
+          question_type?: string
+          tags?: string[] | null
+          title?: string
+          title_ar?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       report_schedules: {
         Row: {
           created_at: string | null
@@ -1931,6 +1982,119 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      survey_template_questions: {
+        Row: {
+          created_at: string | null
+          hint: string | null
+          hint_ar: string | null
+          id: string
+          is_required: boolean | null
+          metadata: Json | null
+          options: Json | null
+          options_ar: Json | null
+          order_index: number | null
+          question_text: string
+          question_text_ar: string | null
+          question_type: string
+          template_id: string
+          validation_rules: Json | null
+        }
+        Insert: {
+          created_at?: string | null
+          hint?: string | null
+          hint_ar?: string | null
+          id?: string
+          is_required?: boolean | null
+          metadata?: Json | null
+          options?: Json | null
+          options_ar?: Json | null
+          order_index?: number | null
+          question_text: string
+          question_text_ar?: string | null
+          question_type: string
+          template_id: string
+          validation_rules?: Json | null
+        }
+        Update: {
+          created_at?: string | null
+          hint?: string | null
+          hint_ar?: string | null
+          id?: string
+          is_required?: boolean | null
+          metadata?: Json | null
+          options?: Json | null
+          options_ar?: Json | null
+          order_index?: number | null
+          question_text?: string
+          question_text_ar?: string | null
+          question_type?: string
+          template_id?: string
+          validation_rules?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "survey_template_questions_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "survey_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      survey_templates: {
+        Row: {
+          category: string
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          description_ar: string | null
+          estimated_time: number | null
+          icon: string | null
+          id: string
+          is_active: boolean | null
+          is_system: boolean | null
+          name: string
+          name_ar: string | null
+          source: string | null
+          tags: string[] | null
+          updated_at: string | null
+        }
+        Insert: {
+          category: string
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          description_ar?: string | null
+          estimated_time?: number | null
+          icon?: string | null
+          id?: string
+          is_active?: boolean | null
+          is_system?: boolean | null
+          name: string
+          name_ar?: string | null
+          source?: string | null
+          tags?: string[] | null
+          updated_at?: string | null
+        }
+        Update: {
+          category?: string
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          description_ar?: string | null
+          estimated_time?: number | null
+          icon?: string | null
+          id?: string
+          is_active?: boolean | null
+          is_system?: boolean | null
+          name?: string
+          name_ar?: string | null
+          source?: string | null
+          tags?: string[] | null
+          updated_at?: string | null
+        }
+        Relationships: []
       }
       survey_themes: {
         Row: {
