@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { invokeFn } from '@/lib/api';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -16,7 +17,7 @@ export const useCreateNotification = () => {
 
   const createNotificationMutation = useMutation({
     mutationFn: async (params: CreateNotificationParams) => {
-      const { data, error } = await supabase.functions.invoke('create-notification', {
+      const { data, error } = await invokeFn('create-notification', {
         body: params,
       });
 

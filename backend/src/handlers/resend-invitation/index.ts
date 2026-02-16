@@ -1,0 +1,155 @@
+import { createClient } from '@supabase/supabase-js';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+interface ResendInvitationRequest {
+  user_id: string;
+  email: string;
+  name: string;
+  organization_id: string;
+}
+
+async function handler(req) {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const supabaseAdmin = createClient(
+      process.env['SUPABASE_URL'] ?? '' ?? '',
+      process.env['SUPABASE_SERVICE_ROLE_KEY'] ?? '' ?? '',
+      {
+        auth: {
+          autoRefreshToken: false,
+          persistSession: false
+        }
+      }
+    );
+
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) {
+      throw new Error('Missing authorization header');
+    }
+
+    // Verify the requesting user is authenticated
+    const token = authHeader.replace('Bearer ', '');
+    const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token);
+    
+    if (authError || !user) {
+      throw new Error('Unauthorized');
+    }
+
+    const { user_id, email, name, organization_id }: ResendInvitationRequest = await req.json();
+
+    // Validate required fields
+    if (!user_id || !email || !name || !organization_id) {
+      throw new Error('Missing required fields');
+    }
+
+    // Check if user is org admin
+    const { data: isAdminResult, error: adminCheckError } = await supabaseAdmin
+      .rpc('is_org_admin', {
+        check_user_id: user.id,
+        check_org_id: organization_id
+      });
+
+    if (adminCheckError) {
+      console.error('Error checking admin status:', adminCheckError);
+      throw new Error('Failed to verify admin status');
+    }
+
+    if (!isAdminResult) {
+      throw new Error('Only organization admins can resend invitations');
+    }
+
+    // Get current profile to verify it's invited status
+    const { data: profile, error: profileError } = await supabaseAdmin
+      .from('profiles')
+      .select('status, invitation_resent_count')
+      .eq('user_id', user_id)
+      .single();
+
+    if (profileError || !profile) {
+      throw new Error('User not found');
+    }
+
+    if (profile.status !== 'invited') {
+      throw new Error('Can only resend invitations to users with invited status');
+    }
+
+    // Use Supabase native invitation resend
+    const redirectUrl = `${process.env['SUPABASE_URL'] ?? ''?.replace('.supabase.co', '.lovable.app')}/auth`;
+    
+    const { error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(
+      email,
+      {
+        redirectTo: redirectUrl
+      }
+    );
+
+    if (inviteError) {
+      throw new Error(`Failed to resend invitation: ${inviteError.message}`);
+    }
+
+    // Update invitation tracking fields
+    const newSentAt = new Date();
+    const newExpiresAt = new Date();
+    newExpiresAt.setDate(newExpiresAt.getDate() + 7); // Extend 7 days from now
+
+    const { error: updateError } = await supabaseAdmin
+      .from('profiles')
+      .update({
+        invitation_resent_count: (profile.invitation_resent_count || 0) + 1,
+        invitation_sent_at: newSentAt.toISOString(),
+        invitation_expires_at: newExpiresAt.toISOString()
+      })
+      .eq('user_id', user_id);
+
+    if (updateError) {
+      console.error('Failed to update resent count (non-critical):', updateError);
+    }
+
+    // Log invitation history
+    await supabaseAdmin
+      .from('invitation_history')
+      .insert({
+        user_id,
+        action: 'resent',
+        performed_by: user.id,
+        metadata: { 
+          email,
+          resent_count: (profile.invitation_resent_count || 0) + 1,
+          method: 'native_invite'
+        }
+      });
+
+    console.log('Invitation resent via Supabase magic link for user:', user_id, 'to:', email);
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        message: 'Invitation resent successfully'
+      }),
+      {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 200,
+      }
+    );
+
+  } catch (error) {
+    console.error('Error in resend-invitation function:', error);
+    const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
+    return new Response(
+      JSON.stringify({ error: errorMessage }),
+      {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 400,
+      }
+    );
+  }
+}
+
+export default handler;
